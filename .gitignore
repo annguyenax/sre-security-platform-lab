@@ -1,0 +1,12 @@
+.env
+*.log
+*.tmp
+__pycache__/
+.pytest_cache/
+node_modules/
+.vscode/
+.DS_Store
+screenshots/raw/
+secrets/
+*.pem
+*.key
