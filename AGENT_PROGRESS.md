@@ -28,16 +28,29 @@ Status legend: `NOT STARTED` / `IN PROGRESS` / `BLOCKED` / `DONE`
 
 ## Phase 1 — VM/network design
 
-**Status:** NOT STARTED
+**Status:** IN PROGRESS (design complete, VMs not yet created)
 
-- **Done:** —
-- **Files changed:** —
-- **Commands run:** —
-- **Verification:** —
-- **Errors:** —
-- **Next step:** Decide VM tooling (VirtualBox/Multipass/WSL2/Hyper-V), define IP plan,
-  network topology diagram, and role of each VM (e.g., VM1 = app/LB/monitoring host,
-  VM2 = second backend / DNS / NTP).
+- **Done:** Compared 3 environment options (2 Ubuntu VMs / 1 VM + Docker Compose /
+  WSL2 + Docker Desktop only); recommended 2 Ubuntu VMs (VirtualBox primary, Multipass
+  fallback) with a documented Hyper-V coexistence caveat. Defined hostname table, IP plan
+  (`192.168.56.0/24` host-only network), port table, service placement
+  (`sre-node-1` = edge/LB/app/node_exporter/promtail, `sre-node-2` = Prometheus/Grafana/
+  Loki/DNS/NTP/Ansible control), `/etc/hosts` fallback, network topology diagrams for both
+  primary and single-VM fallback mode, and a step-by-step VM setup guide with verification
+  commands and evidence file naming.
+- **Files changed:** `architecture/architecture.md`, `architecture/network-plan.md`,
+  `architecture/ascii-diagram.md`, `docs/setup-vm.md`, `AGENT_PROGRESS.md`,
+  `DECISIONS.md`, `TODO.md`, `INTERVIEW_NOTES.md`.
+- **Commands run:** None — this phase is design/documentation only, per explicit
+  instruction. No VMs exist yet, so no `ip a`/`ip route`/`ping`/`ss`/`curl`/`dig` output
+  has been produced.
+- **Verification:** N/A yet — verification commands are documented in
+  `docs/setup-vm.md` §4 but not executed. Will be verified once the VMs are actually
+  created (tracked in TODO.md).
+- **Errors:** None.
+- **Next step:** Actually create `sre-node-1` and `sre-node-2` per `docs/setup-vm.md`,
+  run the verification commands, save real evidence under `screenshots/phase-01/`, then
+  mark this phase DONE before starting Phase 2 (Docker app + HAProxy/Nginx load balancer).
 
 ---
 

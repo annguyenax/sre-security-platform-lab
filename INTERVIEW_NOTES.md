@@ -28,3 +28,37 @@ For each phase, capture:
   that reasoning traceable from day one."
 
 *(Further phases: add entries here as they complete.)*
+
+---
+
+## Phase 1 — VM/network design
+
+- **What I built:** A design doc comparing three ways to run the lab (2 VMs, 1 VM +
+  Compose, WSL2-only), a chosen topology (2 Ubuntu VMs with a private host-only network
+  plus per-VM NAT for internet), an IP/hostname/port plan, and a documented fallback for
+  low-resource environments — before creating anything.
+- **Why:** Designing on paper first avoids rework and forces me to justify every choice
+  (hypervisor, IP range, DNS bootstrap method) instead of accepting tool defaults blindly.
+- **Likely question 1:** "Why two VMs instead of just Docker Compose on one machine?"
+  **Answer:** "The role expects real VM/systemd/network experience — two independent
+  Linux hosts that have to route to each other, resolve names, and sync clocks is a much
+  closer simulation of a real small production environment than containers sharing one
+  kernel. I also designed a single-VM Compose fallback in case the laptop can't sustain
+  two VMs, so the design degrades gracefully instead of blocking the whole project."
+- **Likely question 2:** "Why a Host-only adapter plus a separate NAT adapter per VM,
+  instead of just one adapter?"
+  **Answer:** "It separates 'lab data-plane traffic' from 'internet/control-plane access
+  for package installs' — so lab traffic I'm trying to observe and troubleshoot never
+  gets mixed up with unrelated internet traffic, and it mirrors how real environments
+  separate management/internet access from internal service traffic."
+- **Likely question 3:** "Why static `/etc/hosts` instead of building DNS right away?"
+  **Answer:** "I sequenced the project so each phase builds on a stable base — DNS is its
+  own phase later on. `/etc/hosts` is a legitimate, common way small real environments
+  bootstrap name resolution before central DNS exists, so it's not a shortcut I need to
+  hide, it's a deliberate phase boundary."
+- **Likely question 4:** "What would you do differently if this were production?"
+  **Answer:** "I'd want redundant DNS/NTP (not a single node holding both), TLS between
+  nodes, and probably infrastructure-as-code for VM provisioning itself, not just
+  configuration — but for a 7–10 day lab whose goal is demonstrating core SRE skills, that
+  level of redundancy would be over-engineering relative to what I need to explain and
+  defend in an interview."
