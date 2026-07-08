@@ -1,0 +1,100 @@
+=== STEP 1: stop both backends to deliberately induce 502 ===
+
+=== STEP 2: docker compose ps (expect app1/app2 Exited) ===
+NAME       IMAGE                COMMAND                  SERVICE   CREATED         STATUS                              PORTS
+sre-app1   traefik/whoami       "/whoami"                app1      2 minutes ago   Exited (2) Less than a second ago   
+sre-app2   traefik/whoami       "/whoami"                app2      2 minutes ago   Exited (2) Less than a second ago   
+sre-lb     haproxy:2.8-alpine   "docker-entrypoint.s…"   lb        2 minutes ago   Up 2 minutes                        0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:8404->8404/tcp, [::]:8404->8404/tcp
+
+=== STEP 3: curl -v http://localhost/ (expect real 502) ===
+*   Trying 127.0.0.1:80...
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0* Connected to localhost (127.0.0.1) port 80 (#0)
+> GET / HTTP/1.1
+> Host: localhost
+> User-Agent: curl/7.81.0
+> Accept: */*
+> 
+  0     0    0     0    0     0      0      0 --:--:--  0:00:01 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:02 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:03 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:04 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:05 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:06 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:07 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:08 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:09 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:10 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:11 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:12 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:13 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:14 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:15 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:16 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:17 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:18 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:19 --:--:--     0* Mark bundle as not supporting multiuse
+< HTTP/1.1 503 Service Unavailable
+< content-length: 107
+< cache-control: no-cache
+< content-type: text/html
+< 
+{ [107 bytes data]
+100   107  100   107    0     0      5      0  0:00:21  0:00:20  0:00:01    22100   107  100   107    0     0      5      0  0:00:21  0:00:20  0:00:01    28
+* Connection #0 to host localhost left intact
+<html><body><h1>503 Service Unavailable</h1>
+No server is available to handle this request.
+</body></html>
+
+=== STEP 4: docker logs sre-lb --tail 50 (diagnose) ===
+172.18.0.1:38548 [08/Jul/2026:09:49:37.802] http_front app_back/app1 0/0/0/0/0 200 283 - - ---- 1/1/0/0/0 0/0 "GET / HTTP/1.1"
+172.18.0.1:38558 [08/Jul/2026:09:49:37.809] http_front app_back/app2 0/0/0/0/0 200 283 - - ---- 1/1/0/0/0 0/0 "GET / HTTP/1.1"
+172.18.0.1:38574 [08/Jul/2026:09:49:37.815] http_front app_back/app1 0/0/0/0/0 200 283 - - ---- 1/1/0/0/0 0/0 "GET / HTTP/1.1"
+172.18.0.1:38578 [08/Jul/2026:09:49:37.821] http_front app_back/app2 0/0/0/0/0 200 283 - - ---- 1/1/0/0/0 0/0 "GET / HTTP/1.1"
+172.18.0.1:38580 [08/Jul/2026:09:49:37.827] http_front app_back/app1 0/0/0/0/0 200 283 - - ---- 1/1/0/0/0 0/0 "GET / HTTP/1.1"
+172.18.0.1:38582 [08/Jul/2026:09:49:37.831] http_front app_back/app2 0/0/0/0/0 200 283 - - ---- 1/1/0/0/0 0/0 "GET / HTTP/1.1"
+172.18.0.1:36590 [08/Jul/2026:09:49:47.255] stats stats/<STATS> 0/0/0/0/0 200 2788 - - LR-- 1/1/0/0/0 0/0 "GET /stats;csv HTTP/1.1"
+192.168.56.1:60153 [08/Jul/2026:09:50:07.213] http_front app_back/app1 0/0/0/1/1 200 286 - - ---- 1/1/0/0/0 0/0 "GET / HTTP/1.1"
+192.168.56.12:39674 [08/Jul/2026:09:50:07.978] http_front app_back/app2 0/0/0/1/1 200 287 - - ---- 1/1/0/0/0 0/0 "GET / HTTP/1.1"
+172.18.0.1:41300 [08/Jul/2026:09:50:20.844] http_front app_back/app1 0/0/0/0/0 200 283 - - ---- 1/1/0/0/0 0/0 "GET / HTTP/1.1"
+Server app_back/app2 is DOWN, reason: Layer4 timeout, check duration: 2003ms. 1 active and 0 backup servers left. 1 sessions active, 0 requeued, 0 remaining in queue.
+172.18.0.1:41310 [08/Jul/2026:09:50:20.852] http_front app_back/app2 0/0/-1/-1/20008 503 217 - - sC-- 1/1/0/0/3 0/0 "GET / HTTP/1.1"
+172.18.0.1:50388 [08/Jul/2026:09:50:40.874] http_front app_back/app1 0/0/0/1/1 200 283 - - ---- 1/1/0/0/0 0/0 "GET / HTTP/1.1"
+172.18.0.1:50394 [08/Jul/2026:09:50:40.885] http_front app_back/app1 0/0/0/0/0 200 283 - - ---- 1/1/0/0/0 0/0 "GET / HTTP/1.1"
+172.18.0.1:40712 [08/Jul/2026:09:50:41.251] stats stats/<STATS> 0/0/0/0/0 200 2810 - - LR-- 1/1/0/0/0 0/0 "GET /stats;csv HTTP/1.1"
+Server app_back/app2 is UP, reason: Layer7 check passed, code: 200, check duration: 1ms. 2 active and 0 backup servers online. 0 sessions requeued, 0 total in queue.
+172.18.0.1:50106 [08/Jul/2026:09:50:47.202] http_front app_back/app1 0/0/0/0/0 200 283 - - ---- 1/1/0/0/0 0/0 "GET / HTTP/1.1"
+172.18.0.1:50110 [08/Jul/2026:09:50:47.208] http_front app_back/app2 0/0/0/0/0 200 283 - - ---- 1/1/0/0/0 0/0 "GET / HTTP/1.1"
+172.18.0.1:50120 [08/Jul/2026:09:50:47.212] http_front app_back/app1 0/0/0/0/0 200 283 - - ---- 1/1/0/0/0 0/0 "GET / HTTP/1.1"
+172.18.0.1:50122 [08/Jul/2026:09:50:47.217] http_front app_back/app2 0/0/0/0/0 200 283 - - ---- 1/1/0/0/0 0/0 "GET / HTTP/1.1"
+172.18.0.1:50138 [08/Jul/2026:09:50:47.222] http_front app_back/app1 0/0/0/0/0 200 283 - - ---- 1/1/0/0/0 0/0 "GET / HTTP/1.1"
+172.18.0.1:50150 [08/Jul/2026:09:50:47.227] http_front app_back/app2 0/0/0/0/0 200 283 - - ---- 1/1/0/0/0 0/0 "GET / HTTP/1.1"
+Server app_back/app1 is DOWN, reason: Layer4 timeout, check duration: 2002ms. 1 active and 0 backup servers left. 1 sessions active, 0 requeued, 0 remaining in queue.
+Server app_back/app2 is DOWN, reason: Layer4 timeout, check duration: 2002ms. 0 active and 0 backup servers left. 0 sessions active, 0 requeued, 0 remaining in queue.
+backend app_back has no server available!
+172.18.0.1:36688 [08/Jul/2026:09:51:11.820] http_front app_back/app1 0/0/-1/-1/20007 503 217 - - sC-- 1/1/0/0/3 0/0 "GET / HTTP/1.1"
+
+=== STEP 5: haproxy stats during outage (expect both DOWN) ===
+app_back,app1,0,0,0,1,,14,839,3050,,0,,1,0,3,0,DOWN,1,1,0,3,1,10,10,,1,2,1,,11,,2,0,,3,* L4TOUT,,2003,0,10,0,0,0,0,,,,10,0,0,,,,,6,,,0,0,1,1,,,,Layer4 timeout,,2,3,0,,,,,,http,,,,,,,,0,14,0,,,0,,0,0,1,2,0,0,0,0,2,1,,,,0,,,,,,,,,,-,0,0,0,,,,,,,,,,,,,,,,,,,,,,
+app_back,app2,0,0,0,1,,11,612,2202,,0,,1,0,3,0,DOWN,1,1,0,6,2,10,23,,1,2,2,,8,,2,0,,3,* L4TOUT,,2003,0,7,0,0,0,0,,,,7,0,0,,,,,45,,,0,0,1,1,,,,Layer4 timeout,,2,3,0,,,,,,http,,,,,,,,0,11,0,,,0,,0,0,1,1,0,0,0,0,1,1,,,,0,,,,,,,,,,-,0,0,0,,,,,,,,,,,,,,,,,,,,,,
+
+=== STEP 6: fix - restart both backends ===
+
+=== STEP 7: wait for health check recovery, confirm 502 is gone ===
+*   Trying 127.0.0.1:80...
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0* Connected to localhost (127.0.0.1) port 80 (#0)
+> GET / HTTP/1.1
+> Host: localhost
+> User-Agent: curl/7.81.0
+> Accept: */*
+> 
+* Mark bundle as not supporting multiuse
+< HTTP/1.1 200 OK
+< date: Wed, 08 Jul 2026 09:51:39 GMT
+< content-length: 162
+< content-type: text/plain; charset=utf-8
+< 
+{ [162 bytes data]
+100   162  100   162    0     0  20849      0 --:--:-- --:--:-- --:--:-- 27000
+* Connection #0 to host localhost left intact
+Hostname: ce21af5d0be5
+IP: 127.0.0.1
+IP: ::1
+IP: 172.18.0.2
+RemoteAddr: 172.18.0.4:44134
+GET / HTTP/1.1
+Host: localhost
+User-Agent: curl/7.81.0
+Accept: */*
+
+
+=== STEP 8: docker compose ps after recovery ===
+NAME       IMAGE                COMMAND                  SERVICE   CREATED         STATUS         PORTS
+sre-app1   traefik/whoami       "/whoami"                app1      2 minutes ago   Up 6 seconds   80/tcp
+sre-app2   traefik/whoami       "/whoami"                app2      2 minutes ago   Up 6 seconds   80/tcp
+sre-lb     haproxy:2.8-alpine   "docker-entrypoint.s…"   lb        2 minutes ago   Up 2 minutes   0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:8404->8404/tcp, [::]:8404->8404/tcp

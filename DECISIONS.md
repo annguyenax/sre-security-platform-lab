@@ -135,3 +135,26 @@ rather than a shortcut that has to be hidden.
 
 **Revisit if:** Later phases (2–4) turn out to need dynamic/multi-record DNS behavior that
 `/etc/hosts` can't express — would force DNS setup earlier than Phase 5.
+
+---
+
+## 2026-07-08 — Load balancer: HAProxy vs Nginx
+
+**Options considered:** HAProxy, Nginx (both explicitly allowed by the JD: "HAProxy or
+Nginx").
+
+**Decision:** HAProxy (`haproxy:2.8-alpine` via Docker Compose on `sre-node-1`).
+
+**Why:** HAProxy is a purpose-built load balancer, not a general-purpose web server that
+also happens to load balance — that keeps the "one job per component" story simple for an
+interview. It ships with a built-in stats page (`:8404`), which gives immediate visual
+evidence of backend health and request distribution without extra tooling — useful both
+for proving round-robin/failover behavior in Phase 2 and as a first diagnostic stop in the
+502 troubleshooting case. Its health-check configuration (`option httpchk`, `rise`/`fall`
+thresholds) is explicit and easy to explain line by line, which matters more here than
+Nginx's broader feature set (TLS termination, static file serving, etc.) that this lab
+doesn't need yet.
+
+**Revisit if:** A later phase needs TLS termination or serving static content directly
+from the edge node — at that point Nginx (or adding Nginx in front of HAProxy) might be
+reconsidered, but that's out of scope for the current project scope in PROJECT_BRIEF.md.

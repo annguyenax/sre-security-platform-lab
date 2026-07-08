@@ -71,15 +71,55 @@ Status legend: `NOT STARTED` / `IN PROGRESS` / `BLOCKED` / `DONE`
 
 ## Phase 2 — Docker app + HAProxy/Nginx load balancer
 
-**Status:** NOT STARTED
+**Status:** DONE (planning and implementation both complete, verified with real evidence)
 
-- **Done:** —
-- **Files changed:** —
-- **Commands run:** —
-- **Verification:** —
-- **Errors:** —
-- **Next step:** Stand up a simple multi-instance web app behind HAProxy or Nginx with
-  health checks; verify load distribution and failover.
+- **Done — Phase 2A (planning):** Read CLAUDE.md, PROJECT_BRIEF.md, AGENT_PROGRESS.md,
+  TODO.md, DECISIONS.md, architecture/network-plan.md, and the Phase 1 evidence files to
+  ground the plan in what's actually running. Decided HAProxy over Nginx (see
+  DECISIONS.md). Designed the full Phase 2 architecture on `sre-node-1` only: `lb`
+  (`haproxy:2.8-alpine`) fronting `app1`/`app2` (`traefik/whoami`, no custom app code) over
+  a Docker Compose bridge network (`sre-edge`), round-robin balancing, HTTP health check
+  (`GET /`, rise 2/fall 3), LB on `:80` + stats on `:8404` (matching ports already reserved
+  in network-plan.md). Wrote a proactive troubleshooting runbook for a "HAProxy 502 Bad
+  Gateway" case ahead of implementation.
+- **Done — Phase 2B (implementation):** Set up SSH key-based auth from the Windows host
+  to `sre-node-1`/`sre-node-2` (password auth was blocking automation; `sudo` on both VMs
+  still requires an interactive password, so the agent never ran `sudo` — the user
+  installed Docker manually and created the deploy directory). Deploy path changed from
+  the originally planned `/opt/sre-lab/phase-02/` to **`~/sre-lab/phase-02/`** (no `sudo`
+  needed). Copied `docker/docker-compose.yml` and `docker/haproxy/haproxy.cfg` from this
+  repo to `sre-node-1` via `scp`, then `docker compose up -d`. All three containers
+  (`sre-lb`, `sre-app1`, `sre-app2`) came up successfully. Verified with real command
+  output: round-robin load balancing (alternating `Hostname` across 6 curls), HAProxy
+  stats page showing both backends `UP`, listening ports `:80`/`:8404` confirmed, LB
+  reachable cross-host from both the Windows host and `sre-node-2` (each getting a
+  different backend's response), and a full failover test (stopping `app2` removed it
+  from rotation — HAProxy logged `Layer4 timeout` and `DOWN` — all traffic went to `app1`,
+  then `app2` rejoined rotation after restart). Deliberately reproduced the planned
+  backend-outage case by stopping both backends: **actual result was `503 Service
+  Unavailable`, not the originally planned `502 Bad Gateway`** — a real, documented
+  correction (HAProxy returns 503 for "no server available" vs. 502 for "server returned
+  invalid HTTP"), diagnosed via `docker logs sre-lb` and the stats page, then fixed by
+  restarting both backends and confirming recovery with a real `200 OK`.
+- **Files changed:** `docker/docker-compose.yml`, `docker/haproxy/haproxy.cfg`,
+  `docker/README.md`, `docker/phase-02-plan.md`, `docs/phase-02-commands.md`,
+  `troubleshooting/case-01-502-bad-gateway.md` (corrected to reflect the real 503 result),
+  `DECISIONS.md`, `TODO.md`, `INTERVIEW_NOTES.md`, `AGENT_PROGRESS.md`.
+- **Commands run:** `ssh`/`scp` from the Windows host to `sre-node-1` (and `sre-node-2` for
+  cross-host verification): `docker --version`, `docker compose version`,
+  `docker compose up -d`, `docker compose ps` (including `-a`), `docker logs sre-lb --tail
+  50`, repeated `curl` loops to `http://localhost/`, `curl ".../stats;csv"`,
+  `ss -tulnp`, `docker compose stop/start app2`, `docker compose stop/start app1 app2`,
+  `curl -v http://localhost/`. Full list with real output in
+  `docs/phase-02-commands.md` §6.
+- **Verification:** All real, saved as UTF-8 text under `screenshots/phase-02/`:
+  `docker-version.txt`, `compose-ps.txt`, `haproxy-logs.txt`, `curl-roundrobin.txt`,
+  `haproxy-stats.txt`, `ss-tulnp-phase2.txt`, `cross-host-curl.txt`, `failover-test.txt`,
+  `502-troubleshooting.txt`.
+- **Errors:** None blocking. One planning correction (502 assumption → real 503 result),
+  documented rather than hidden. `ss -tulnp` process column empty (no `sudo`), same known
+  limitation as Phase 1.
+- **Next step:** Start Phase 3 (Prometheus + Grafana + Node Exporter).
 
 ---
 

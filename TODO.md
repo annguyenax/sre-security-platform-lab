@@ -3,14 +3,16 @@
 Keep this list short. Do not dump the full backlog here — see AGENT_PROGRESS.md for the
 full phase plan.
 
-1. Decide HAProxy vs Nginx as the Phase 2 load balancer/reverse proxy and record the
-   decision + rationale in `DECISIONS.md` before implementing anything.
-2. Design the Phase 2 layout on `sre-node-1` (which containers, which ports, health-check
-   approach) as a short doc/diagram before writing any Compose file.
-3. Install Docker Engine + Docker Compose on `sre-node-1` (currently only the Windows host
-   has Docker Desktop — the VM itself has nothing installed yet).
-4. Stand up a simple multi-instance app + LB with health checks on `sre-node-1`; verify
-   load distribution and failover with `curl` and `ss`, save evidence under
-   `screenshots/phase-02/`.
-5. Update `AGENT_PROGRESS.md`, `DECISIONS.md`, and `INTERVIEW_NOTES.md` for Phase 2 once
+1. Commit Phase 2 work (docker-compose.yml, haproxy.cfg, docs, evidence) — see
+   `AGENT_PROGRESS.md` Phase 2 entry for the full file list.
+2. Start Phase 3 (Prometheus + Grafana + Node Exporter): decide where each runs
+   (`node_exporter` on `sre-node-1` per network-plan.md; Prometheus/Grafana on
+   `sre-node-2`) and record any non-obvious choices in `DECISIONS.md` before implementing.
+3. Design the Phase 3 scrape/dashboard layout (what `node_exporter` exposes, what
+   Prometheus scrapes, what Grafana dashboards to build) as a short plan doc, same pattern
+   as `docker/phase-02-plan.md`, before installing anything.
+4. Implement and deploy Phase 3 on both VMs via SSH (same key-based auth already set up),
+   verify scrape targets are `UP` in Prometheus and at least one real Grafana dashboard
+   renders host + app metrics, save evidence under `screenshots/phase-03/`.
+5. Update `AGENT_PROGRESS.md`, `DECISIONS.md`, and `INTERVIEW_NOTES.md` for Phase 3 once
    verified.

@@ -1,0 +1,26 @@
+--- docker compose stop app2 ---
+
+--- curl loop x4 while app2 is stopped (expect only one hostname) ---
+Hostname: ce21af5d0be5
+Hostname: ce21af5d0be5
+Hostname: ce21af5d0be5
+
+--- haproxy stats while app2 stopped (expect app2 DOWN) ---
+app_back,app1,0,0,0,1,,7,535,1984,,0,,0,0,0,0,UP,1,1,0,0,0,91,0,,1,2,1,,7,,2,2,,3,L7OK,200,0,0,7,0,0,0,0,,,,7,0,0,,,,,1,,,0,0,1,1,,,,Layer7 check passed,,2,3,4,,,,,,http,,,,,,,,0,7,0,,,2,,0,0,1,2,0,2,0,0,1,1,,,,0,,,,,,,,,,-,0,0,0,,,,,,,,,,,,,,,,,,,,,,
+app_back,app2,0,0,0,1,,8,384,1353,,0,,1,0,3,0,DOWN,1,1,0,3,1,10,10,,1,2,2,,5,,2,0,,3,L4TOUT,,2002,0,4,0,0,0,0,,,,4,0,0,,,,,6,,,0,0,1,1,,,,Layer4 timeout,,2,3,0,,,,,,http,,,,,,,,0,8,0,,,0,,0,0,1,1,0,0,0,0,2,1,,,,0,,,,,,,,,,-,0,0,0,,,,,,,,,,,,,,,,,,,,,,
+
+--- docker compose start app2 ---
+
+--- wait for health check to mark app2 UP again, then curl loop x6 ---
+Hostname: ce21af5d0be5
+Hostname: be766bcf374a
+Hostname: ce21af5d0be5
+Hostname: be766bcf374a
+Hostname: ce21af5d0be5
+Hostname: be766bcf374a
+
+--- docker compose ps after recovery ---
+NAME       IMAGE                COMMAND                  SERVICE   CREATED              STATUS              PORTS
+sre-app1   traefik/whoami       "/whoami"                app1      About a minute ago   Up About a minute   80/tcp
+sre-app2   traefik/whoami       "/whoami"                app2      About a minute ago   Up 6 seconds        80/tcp
+sre-lb     haproxy:2.8-alpine   "docker-entrypoint.s…"   lb        About a minute ago   Up About a minute   0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:8404->8404/tcp, [::]:8404->8404/tcp

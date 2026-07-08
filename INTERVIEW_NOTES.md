@@ -107,3 +107,88 @@ For each phase, capture:
   **Answer:** "Because there's no DNS server yet — that's Phase 5. Running `dig` now would
   either fail in a way that tells me nothing, or I'd have to fake a result, and I don't
   fabricate evidence. It's explicitly listed as 'not done' rather than skipped silently."
+
+---
+
+## Phase 2A — Docker app + load balancer (planning)
+
+- **What I built:** A full design for the HA web service — architecture diagram,
+  container/image/port choices, exact commands, evidence list, and a proactive
+  troubleshooting runbook — before installing anything or writing a single Compose file.
+- **Why:** Same reasoning as Phase 1 — plan first so implementation is a checklist, not a
+  series of ad hoc decisions I'd have to reconstruct the reasoning for afterward.
+- **Likely question 1:** "Why HAProxy over Nginx?"
+  **Answer:** "Both are valid per the JD. I picked HAProxy because it's purpose-built as a
+  load balancer with a built-in stats page and explicit health-check config — that gives
+  me visual, provable evidence of round-robin distribution and failover, which is exactly
+  what this phase needs to demonstrate. Nginx is a fine load balancer too, but it's also a
+  general-purpose web server, and I didn't need that extra surface area for this lab."
+- **Likely question 2:** "Why `traefik/whoami` instead of writing your own app?"
+  **Answer:** "This project's scope is explicitly infrastructure, not application
+  development — the brief calls out 'not an app project' as a non-goal. `whoami` is a tiny
+  official image that echoes its own hostname in the HTTP response, which is exactly the
+  signal I need to prove load balancing is actually alternating between backends, without
+  writing or maintaining any app code."
+- **Likely question 3:** "How will you prove the load balancer actually works, not just
+  that it's running?"
+  **Answer:** "Two ways. First, curling repeatedly and grepping for the `Hostname` field —
+  if it alternates between `app1` and `app2`, that's round-robin working. Second, stopping
+  one backend on purpose and confirming HAProxy's health check detects it, removes it from
+  rotation within a few seconds, and all traffic shifts to the survivor — that's the actual
+  'HA' being proven, not just 'two containers exist.'"
+- **Likely question 4:** "Why write a troubleshooting runbook before anything is even
+  built?"
+  **Answer:** "Because a 502 from a load balancer has several distinct root causes —
+  backend down, failing health check, misconfigured backend address, network isolation
+  between containers — and I wanted to think through the diagnostic order in advance
+  rather than improvise during an actual outage. It also means when I do deliberately break
+  it later, I already know what to check and in what order, which is the same posture I'd
+  want going into an on-call rotation for something I'm new to."
+
+---
+
+## Phase 2B — Docker app + load balancer (implementation, real evidence)
+
+- **What I built:** Actually deployed the planned stack on `sre-node-1` via SSH from the
+  Windows host, and proved every claim from the plan with real command output — round
+  robin, failover, and a deliberately induced backend outage.
+- **Likely question 5:** "Walk me through how you actually deployed this, given Claude
+  Code runs on Windows but the VM is Linux."
+  **Answer:** "I set up SSH key-based auth from the Windows host to both VMs first —
+  generated a keypair, had the public key added to `authorized_keys` on the VM. Then I
+  wrote the Compose file and HAProxy config locally in the Git repo, `scp`'d them to the
+  VM, and ran `docker compose up -d` over SSH. Everything after that — checking container
+  status, curling the load balancer, reading logs — was also done over SSH, so the repo on
+  Windows stays the single source of truth for config, while the VM is just where it
+  actually runs."
+- **Likely question 6:** "You hit a `sudo` password requirement partway through — what did
+  you do?"
+  **Answer:** "I stopped and asked rather than trying to work around it. `sudo` on the VM
+  needs an interactive password, which isn't something I wanted flowing through an
+  automated agent session, so I had the user run the `sudo`-requiring steps themselves —
+  installing Docker, and creating the deploy directory — and I verified the results
+  independently afterward instead of just trusting a paste. I also switched the deploy
+  path from `/opt/sre-lab` to `~/sre-lab` specifically because the user's home directory
+  doesn't need `sudo` to write to, which removed the need for `sudo` entirely for the rest
+  of the phase."
+- **Likely question 7:** "How did you prove the load balancer actually distributes
+  traffic, not just that curl gets a 200?"
+  **Answer:** "`traefik/whoami` echoes its own container hostname in the response body, so
+  curling six times in a row and grepping for `Hostname:` showed two different container
+  IDs alternating — real proof of round-robin, not an assumption. I also checked the
+  HAProxy stats page in CSV form and saw both backends with 3 requests each out of 6."
+- **Likely question 8:** "How did you prove failover works?"
+  **Answer:** "I stopped `app2` on purpose, then curled four more times — every response
+  came back from `app1` only. HAProxy's own log showed `Server app_back/app2 is DOWN,
+  reason: Layer4 timeout`, and the stats page confirmed `app2` as `DOWN`. After I
+  restarted `app2`, curling again showed it back in the rotation. That's the actual 'HA' —
+  not that two containers exist, but that losing one doesn't take the service down."
+- **Likely question 9:** "Did the 502 troubleshooting case go as planned?"
+  **Answer:** "Not exactly, and that's the most useful part of it. I'd planned for HAProxy
+  to return a 502 when both backends were down. When I actually stopped both containers
+  and curled, HAProxy returned 503 Service Unavailable instead. That's actually correct
+  HAProxy behavior — 503 means 'no server available,' while 502 specifically means 'a
+  server responded with invalid HTTP,' which is a different failure mode I didn't
+  reproduce. I corrected the runbook to reflect the real result instead of leaving it
+  saying 502, because the whole point of an evidence-based project is that real output
+  overrides what I assumed beforehand."

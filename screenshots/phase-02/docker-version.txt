@@ -1,0 +1,5 @@
+--- docker --version ---
+Docker version 29.6.1, build 8900f1d
+
+--- docker compose version ---
+Docker Compose version v5.3.1

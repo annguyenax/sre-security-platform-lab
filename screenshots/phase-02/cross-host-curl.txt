@@ -1,0 +1,23 @@
+--- curl from Windows host to http://192.168.56.11/ ---
+Hostname: ce21af5d0be5
+IP: 127.0.0.1
+IP: ::1
+IP: 172.18.0.2
+RemoteAddr: 172.18.0.4:45416
+GET / HTTP/1.1
+Host: 192.168.56.11
+User-Agent: curl/8.9.0
+Accept: */*
+
+
+--- curl from sre-node-2 to http://192.168.56.11/ ---
+Hostname: be766bcf374a
+IP: 127.0.0.1
+IP: ::1
+IP: 172.18.0.3
+RemoteAddr: 172.18.0.4:53358
+GET / HTTP/1.1
+Host: 192.168.56.11
+User-Agent: curl/7.81.0
+Accept: */*
+
