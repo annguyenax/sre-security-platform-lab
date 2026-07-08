@@ -22,16 +22,20 @@ manually configured in the Virtual Network Editor to use subnet `192.168.56.0/24
 | Host | Interface | IP | Notes |
 |---|---|---|---|
 | Windows host | VMnet1 (Host-only) | `192.168.56.1` | Gateway for the lab network only (not internet gateway) |
-| `sre-node-1` | Host-only adapter (`ens34`, VMnet1) | `192.168.56.11` | Static, lab-internal traffic |
-| `sre-node-1` | NAT adapter (`ens33`, VMnet8) | DHCP (VMware NAT) | Internet access for `apt`/Docker pulls only |
-| `sre-node-2` | Host-only adapter (`ens34`, VMnet1) | `192.168.56.12` | Static, lab-internal traffic |
-| `sre-node-2` | NAT adapter (`ens33`, VMnet8) | DHCP (VMware NAT) | Internet access for `apt`/Docker pulls only |
+| `sre-node-1` | Host-only adapter (`ens34`, VMnet1) | `192.168.56.11` | Static, lab-internal traffic — **confirmed** |
+| `sre-node-1` | NAT adapter (`ens33`, VMnet8) | `192.168.77.142` (DHCP) | Internet access for `apt`/Docker pulls only — **confirmed** |
+| `sre-node-2` | Host-only adapter (`ens34`, VMnet1) | `192.168.56.12` | Static, lab-internal traffic — **confirmed** |
+| `sre-node-2` | NAT adapter (`ens33`, VMnet8) | `192.168.77.143` (DHCP) | Internet access for `apt`/Docker pulls only — **confirmed** |
 | *(reserved)* | — | `192.168.56.2`–`.10` | Reserved, unused for now |
 | *(reserved)* | — | `192.168.56.20`+ | Reserved for future nodes if the lab grows |
 
-Interface names (`ens33`/`ens34`) are the typical VMware Workstation guest naming for
-Ubuntu 22.04 (order depends on virtual PCI slot) and will be confirmed with `ip a` once the
-VMs actually exist — do not treat as verified yet.
+Interface names (`ens33` = NAT/VMnet8, `ens34` = Host-only/VMnet1) were the typical VMware
+Workstation guest naming predicted for Ubuntu 22.04, and are now **confirmed** by real
+`ip a`/`ip route` output from both VMs (see
+`screenshots/phase-01/sre-node-1-network.txt` and
+`screenshots/phase-01/sre-node-2-network.txt`). The NAT adapter's DHCP subnet
+(`192.168.77.0/24`) was not predicted in the original design (NAT is DHCP-assigned by
+VMware and wasn't known until the VMs existed) — recorded here now that it's observed.
 
 ## IP address table (fallback single-VM mode)
 
@@ -87,3 +91,7 @@ convenience when curling from the laptop):
 This is intentionally simple and matches how many real small environments bootstrap name
 resolution before central DNS exists — a legitimate interview talking point (see
 INTERVIEW_NOTES.md).
+
+**Confirmed:** both VMs have this exact `/etc/hosts` block applied, and `ping sre-node-1`
+/ `ping sre-node-2` (by hostname, not just IP) succeed in both directions — see
+`screenshots/phase-01/sre-node-1-network.txt` and `sre-node-2-network.txt`.

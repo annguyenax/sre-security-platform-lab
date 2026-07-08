@@ -78,3 +78,32 @@ For each phase, capture:
   VMnet1's subnet IP and mask, and disabled its built-in DHCP since I'm assigning static
   IPs to each VM directly. That's different from VirtualBox, where `192.168.56.0/24`
   happens to be the tool's own default."
+
+### Phase 1B — VM creation and network verification (evidence-based)
+
+- **What I built:** Actually created the two designed VMs and proved the network design
+  works, with real command output saved as evidence rather than just trusting the plan on
+  paper.
+- **Likely question 7:** "What evidence do you have that the two-VM network actually
+  works, not just that you designed it?"
+  **Answer:** "Three things. First, both VMs can ping each other by IP and by hostname
+  with 0% packet loss — the hostname ping proves the `/etc/hosts` fallback resolves
+  correctly, not just that routing works. Second, the Windows host itself can ping both
+  VMs over the host-only network, confirming VMnet1 is wired correctly end-to-end, not
+  just VM-to-VM. Third, both VMs successfully reach the public internet
+  (`curl https://ubuntu.com` returns HTTP 200) over the separate NAT adapter, which proves
+  the two-adapter design — lab traffic on one adapter, internet/package access on the
+  other — actually functions as designed, not just on a diagram."
+- **Likely question 8:** "Did everything go exactly as planned?"
+  **Answer:** "Mostly, with two honest gaps I chose not to paper over. I originally
+  planned to test the load balancer with `curl` at this stage, but there's no load
+  balancer yet — so testing that would only prove an already-known failure. I swapped it
+  for a curl to an external site, which actually proves the thing this phase needed to
+  prove: that the NAT adapter gives real internet access for package installs later. And
+  I ran `ss -tulnp` without `sudo`, so I can see *that* `sshd` is listening on port 22, but
+  not the process name/PID directly — a minor gap I'm noting rather than hiding, and I'd
+  redo it with `sudo` if process-level evidence mattered for a later phase."
+- **Likely question 9:** "Why didn't you test DNS yet?"
+  **Answer:** "Because there's no DNS server yet — that's Phase 5. Running `dig` now would
+  either fail in a way that tells me nothing, or I'd have to fake a result, and I don't
+  fabricate evidence. It's explicitly listed as 'not done' rather than skipped silently."
