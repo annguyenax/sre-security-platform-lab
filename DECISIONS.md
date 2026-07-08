@@ -158,3 +158,73 @@ doesn't need yet.
 **Revisit if:** A later phase needs TLS termination or serving static content directly
 from the edge node — at that point Nginx (or adding Nginx in front of HAProxy) might be
 reconsidered, but that's out of scope for the current project scope in PROJECT_BRIEF.md.
+
+---
+
+## 2026-07-08 — Monitoring stack on sre-node-2: native systemd vs Docker
+
+**Options considered:** Install Docker on `sre-node-2` and run Prometheus/Grafana/
+`node_exporter` as containers (matching the `sre-node-1` pattern), vs. install them as
+native apt packages managed by `systemd`.
+
+**Decision:** Native systemd services on `sre-node-2` (Prometheus and `node_exporter` via
+Ubuntu's own apt packages; Grafana via its official apt repo). No Docker installed on
+`sre-node-2` for this.
+
+**Why:** `sre-node-2` has no Docker installed yet, and introducing it just to run 3
+services adds a whole new daemon to a node whose job is to observe, not host app
+containers — plus it would mean repeating the same manual `sudo`-gated install dance from
+Phase 2B for no clear benefit. Ubuntu ships `prometheus`/`prometheus-node-exporter` as apt
+packages that are systemd-managed out of the box; Grafana's official apt repo does the
+same. This also diversifies what the project demonstrates across phases: Phase 2 showed
+Docker/container orchestration, Phase 3 shows native Linux service management via
+`systemd` — a JD keyword ("systemd") hit a second, distinct way instead of repeating the
+same tool everywhere.
+
+`node_exporter` on `sre-node-1` **does** use Docker, specifically because Docker is
+already installed there from Phase 2 — reusing it for one more container is simpler than
+introducing a second install method (apt) on a node that already has a working one.
+
+**Revisit if:** Ubuntu 22.04's `prometheus`/`prometheus-node-exporter` apt packages turn
+out to be too outdated or broken to use, forcing a switch to Docker images for version
+control instead.
+
+---
+
+## 2026-07-08 — HAProxy Prometheus metrics: built-in exporter vs sidecar
+
+**Options considered:** (a) HAProxy 2.8's built-in Prometheus exporter service
+(`http-request use-service prometheus-exporter`, one line in `haproxy.cfg`), (b) a
+separate community `prometheus/haproxy-exporter` container that scrapes HAProxy's CSV
+stats page and translates it to Prometheus format.
+
+**Decision:** (a) — enable HAProxy's built-in exporter, exposed at the existing stats
+port (`:8404/metrics`), no new container.
+
+**Why:** `haproxy:2.8-alpine` (already deployed in Phase 2) ships this feature natively —
+turning it on is a one-line config change to a file we already own, versus deploying and
+maintaining an entirely separate tool whose only job is translating the first tool's own
+output. Simpler to explain in an interview: "I enabled a feature already built into the
+load balancer," not "I added a second tool to read the first tool's stats page."
+
+**Revisit if:** The built-in exporter's metric set proves insufficient for a specific
+dashboard need that the sidecar exporter would cover instead.
+
+---
+
+## 2026-07-08 — No cAdvisor in the Phase 3 baseline
+
+**Options considered:** Add cAdvisor for per-container CPU/memory metrics on `sre-node-1`,
+or skip it for now.
+
+**Decision:** Skip cAdvisor for the Phase 3 baseline.
+
+**Why:** PROJECT_BRIEF's success criteria only requires host-level CPU/memory/disk plus
+HTTP latency/error rate dashboards — both already covered by `node_exporter` (host) and
+HAProxy's built-in metrics (request-level). Adding cAdvisor now would mean another
+container and port to run and explain without a concrete dashboard requirement driving
+it, which conflicts with the project's explicit "avoid over-engineering" rule.
+
+**Revisit if:** A later phase (e.g. Phase 10 troubleshooting/RCA) needs per-container
+resource attribution to diagnose a specific incident — at that point cAdvisor would earn
+its place with a concrete use case behind it.

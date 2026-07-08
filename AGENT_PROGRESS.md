@@ -125,15 +125,42 @@ Status legend: `NOT STARTED` / `IN PROGRESS` / `BLOCKED` / `DONE`
 
 ## Phase 3 — Prometheus + Grafana + Node Exporter
 
-**Status:** NOT STARTED
+**Status:** IN PROGRESS (Phase 3A planning done, Phase 3B implementation not started)
 
-- **Done:** —
-- **Files changed:** —
-- **Commands run:** —
-- **Verification:** —
-- **Errors:** —
-- **Next step:** Deploy Prometheus + Node Exporter + Grafana; build dashboards for host
-  and app metrics; define basic alert rules.
+- **Done — Phase 3A (planning):** Read CLAUDE.md, PROJECT_BRIEF.md, AGENT_PROGRESS.md,
+  TODO.md, DECISIONS.md, architecture/network-plan.md, docker/phase-02-plan.md,
+  docs/phase-02-commands.md, and INTERVIEW_NOTES.md to ground the plan in the current
+  state (Phase 1B commit `f7a98df`, Phase 2B commit `4338cbd`, sre-node-1 running
+  HAProxy+app1+app2 under `~/sre-lab/phase-02/`). Decided: Prometheus + Grafana +
+  `node_exporter` run as **native systemd services** on `sre-node-2` (no Docker installed
+  there — see DECISIONS.md); `node_exporter` on `sre-node-1` runs as a **Docker container**
+  in a new, separate compose project (`~/sre-lab/phase-03/`) so the existing Phase 2 stack
+  is not touched; HAProxy metrics use HAProxy 2.8's **built-in Prometheus exporter**
+  (one-line `haproxy.cfg` addition) rather than a separate sidecar exporter; **cAdvisor
+  excluded** from the baseline (no concrete dashboard requirement drives it yet). Defined
+  ports, Prometheus scrape targets (`node_sre_node_1`, `node_sre_node_2`, `haproxy`,
+  self), the minimum 6-panel Grafana dashboard (CPU/memory/disk/network per node, target
+  up/down, HAProxy backend health/distribution), exact Phase 3B commands, and the
+  evidence file list for `screenshots/phase-03/`. Flagged the one deliberate, explicit
+  touch of the Phase 2 stack required (adding the HAProxy metrics line + restarting only
+  the `lb` container). Wrote a proactive troubleshooting runbook covering both "Prometheus
+  target down" and "Grafana can't reach Prometheus" symptoms, to be reproduced with real
+  evidence in Phase 3B.
+- **Files changed:** `monitoring/README.md`, `monitoring/phase-03-plan.md`,
+  `troubleshooting/case-02-prometheus-target-down.md`, `DECISIONS.md`, `TODO.md`,
+  `INTERVIEW_NOTES.md`, `AGENT_PROGRESS.md`.
+- **Commands run:** None — planning/documentation only, per explicit instruction. No
+  packages installed on `sre-node-2`, no Docker touched on `sre-node-1`, the existing
+  Phase 2 HAProxy/app stack was not stopped or modified.
+- **Verification:** N/A yet — nothing has been implemented. All verification commands are
+  documented in `monitoring/phase-03-plan.md` §9–10 but not executed.
+- **Errors:** None.
+- **Next step:** Phase 3B — install Prometheus/`node_exporter`/Grafana on `sre-node-2`
+  (user-run, `sudo` required), deploy `node_exporter` on `sre-node-1` via a separate
+  Docker Compose project, add the HAProxy metrics line and restart only `lb`, configure
+  scrape targets, build the Grafana dashboard, save real evidence under
+  `screenshots/phase-03/`, then mark Phase 3 DONE before starting Phase 4 (Loki/Promtail
+  or ELK logging).
 
 ---
 

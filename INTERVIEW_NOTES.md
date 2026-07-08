@@ -192,3 +192,52 @@ For each phase, capture:
   reproduce. I corrected the runbook to reflect the real result instead of leaving it
   saying 502, because the whole point of an evidence-based project is that real output
   overrides what I assumed beforehand."
+
+---
+
+## Phase 3A — Monitoring: Prometheus + Grafana + exporters (planning)
+
+- **What I built:** A monitoring architecture plan spanning both VMs — deliberately
+  choosing a *different* implementation approach on each node instead of copying the
+  Phase 2 pattern everywhere — plus exporter choices, scrape config, dashboard panels, and
+  a second troubleshooting runbook, before installing anything.
+- **Why:** Same discipline as Phases 1 and 2 — decide and justify before touching the
+  running system, especially since Phase 2's HAProxy/app stack is live and must not break.
+- **Likely question 1:** "Why not just install Docker on sre-node-2 and run Prometheus/
+  Grafana as containers, like you did on sre-node-1?"
+  **Answer:** "I could have, but sre-node-2 doesn't have Docker yet, and adding it just for
+  three services means a whole new daemon on a node whose job is to observe, not host app
+  containers — plus repeating the same sudo-gated manual install dance from Phase 2. Ubuntu
+  already packages Prometheus and node_exporter as systemd-managed apt packages, and
+  Grafana has an official apt repo that does the same. It also means I'm demonstrating two
+  different, real operational skills instead of one repeated: Docker orchestration on one
+  node, native systemd service management on the other."
+- **Likely question 2:** "How are you getting HAProxy's metrics into Prometheus?"
+  **Answer:** "HAProxy 2.8, which I'm already running, has a Prometheus exporter built in —
+  I just need to add one line to the existing haproxy.cfg to turn it on, exposed on the
+  stats port I already reserved. I deliberately chose that over deploying a separate
+  haproxy-exporter container, which would just be a second tool translating the first
+  tool's own stats output — more moving parts for no extra information."
+- **Likely question 3:** "Why did you skip cAdvisor?"
+  **Answer:** "The project's success criteria calls for host CPU/memory/disk and HTTP
+  latency/error rate — node_exporter and HAProxy's own metrics already cover both. cAdvisor
+  would add per-container detail that's not actually required yet, and the project
+  explicitly says to avoid over-engineering. If a later troubleshooting scenario needs to
+  know which specific container is eating CPU, that's when cAdvisor would earn its place —
+  not before."
+- **Likely question 4:** "You're modifying a live HAProxy config in this phase — how do
+  you make sure you don't break the load balancer you already proved works?"
+  **Answer:** "I isolated it as the *one* explicitly flagged change in the whole plan,
+  called out by itself in its own section, rather than burying it in a list of 'new
+  stuff.' It's a one-line addition, not a rewrite, and it only requires recreating the `lb`
+  container — `app1`/`app2` aren't touched at all. And the Phase 3 definition of done
+  includes explicitly re-checking `docker compose ps` on sre-node-1 afterward to confirm
+  the original three containers are still healthy, not just assuming they are."
+- **Likely question 5:** "How will you actually prove monitoring works, not just that it's
+  installed?"
+  **Answer:** "Three levels: first, each exporter answers a real `curl` to its own metrics
+  endpoint. Second, Prometheus's own targets API shows all four scrape jobs as 'up,' not
+  just that the processes are running. Third — and this is the one that actually matters —
+  I'm planning to deliberately stop node_exporter on sre-node-2 and watch its target flip
+  to 'down' in real time, then fix it and watch it recover. Proving the *failure detection*
+  works is more convincing than only ever showing the happy path."
