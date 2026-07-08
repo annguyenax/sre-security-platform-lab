@@ -3,19 +3,17 @@
 Keep this list short. Do not dump the full backlog here — see AGENT_PROGRESS.md for the
 full phase plan.
 
-1. Install Prometheus + `prometheus-node-exporter` (apt) and Grafana (official apt repo)
-   on `sre-node-2` — `sudo` required, user runs manually per
-   `monitoring/phase-03-plan.md` §9 (same pattern as Phase 2B).
-2. Deploy `node_exporter` as a standalone Docker container on `sre-node-1`, in a separate
-   compose project under `~/sre-lab/phase-03/` (does not touch the existing
-   `~/sre-lab/phase-02/` stack).
-3. Add the built-in Prometheus exporter line to `docker/haproxy/haproxy.cfg` and restart
-   only the `lb` service (`docker compose up -d lb`) to expose `:8404/metrics` — the one
-   flagged, deliberate touch of the Phase 2 stack (see `monitoring/phase-03-plan.md` §6).
-4. Configure Prometheus scrape targets (both `node_exporter`s, HAProxy, self), verify all
-   `up` via `/api/v1/targets`, build the 6-panel Grafana dashboard, save evidence under
-   `screenshots/phase-03/`. Then deliberately reproduce the target-down case
-   (`troubleshooting/case-02-prometheus-target-down.md`) with real output.
-5. Update `AGENT_PROGRESS.md`, `DECISIONS.md`, and `INTERVIEW_NOTES.md` for Phase 3B once
-   verified; also update `architecture/network-plan.md`'s port table to add
-   `node_exporter:9100` on `sre-node-2` (documented gap from Phase 3A planning).
+1. Commit Phase 3 work (node_exporter compose, haproxy.cfg change, Grafana dashboard,
+   docs, evidence) — see `AGENT_PROGRESS.md` Phase 3 entry for the full file list.
+2. Start Phase 4 (Loki/Promtail or ELK logging): decide Loki/Promtail vs ELK and record
+   the decision + rationale in `DECISIONS.md` before implementing anything.
+3. Design the Phase 4 layout (log sources: app1/app2/lb on sre-node-1, system logs on
+   both nodes; where Loki/Promtail or ELK components run — likely sre-node-2 per its
+   observability role) as a short plan doc, same pattern as `monitoring/phase-03-plan.md`,
+   before installing anything.
+4. Implement and deploy Phase 4 via SSH (same no-`sudo`-by-agent rule applies — flag any
+   install step needing `sudo` and hand it to the user), verify logs are actually
+   queryable end-to-end (e.g. a real HAProxy/app log line searchable in Grafana/Kibana),
+   save evidence under `screenshots/phase-04/`.
+5. Update `AGENT_PROGRESS.md`, `DECISIONS.md`, and `INTERVIEW_NOTES.md` for Phase 4 once
+   verified.

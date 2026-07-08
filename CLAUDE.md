@@ -28,6 +28,29 @@ explainability, and interview-readiness over cleverness.
    Docker Compose is the ceiling of complexity for this project.
 10. **Keep it interview-explainable.** If a design choice can't be explained simply in an
     interview, simplify it.
+11. **Explain every implementation/verification step in Vietnamese, in full, before
+    moving on** — see "Post-step explanation format" below. Do this even when the step
+    succeeded with no errors; success is not a reason to skip the explanation.
+
+## Post-step explanation format (Vietnamese, every implementation/verification step)
+
+After every implementation or verification step (deploying something, running a
+verification command, fixing an issue — anything that changes or checks the running
+system), explain the result to the user in Vietnamese, covering all six of:
+
+1. **Đã thay đổi gì** (what changed).
+2. **Vì sao cần thay đổi đó** (why it is needed).
+3. **Dữ liệu/request/metric đi qua hệ thống như thế nào** (how data/request/metric flows
+   through the system as a result).
+4. **Bằng chứng nào chứng minh nó hoạt động** (what evidence proves it works — point to
+   the real command output, not just "it worked").
+5. **Có thể hỏng ở đâu** (what can go wrong).
+6. **Cách giải thích điều này trong phỏng vấn** (how to explain this in an interview).
+
+Write this for someone **new to DevOps/SRE/infrastructure** — do not assume the user
+already knows the concepts involved (e.g. don't just say "the scrape target is up,"
+explain what a scrape target is first). Do not skip this explanation just because the
+technical task succeeded without errors — a clean success still needs all six points.
 
 ## Environment assumptions
 

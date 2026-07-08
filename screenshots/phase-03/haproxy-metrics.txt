@@ -1,0 +1,33 @@
+--- docker compose ps (confirm app1/app2/lb all healthy after lb restart) ---
+NAME       IMAGE                COMMAND                  SERVICE   CREATED       STATUS          PORTS
+sre-app1   traefik/whoami       "/whoami"                app1      4 hours ago   Up 4 hours      80/tcp
+sre-app2   traefik/whoami       "/whoami"                app2      4 hours ago   Up 4 hours      80/tcp
+sre-lb     haproxy:2.8-alpine   "docker-entrypoint.s…"   lb        4 hours ago   Up 11 seconds   0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:8404->8404/tcp, [::]:8404->8404/tcp
+
+--- curl round-robin sanity check (app1/app2 still serving) ---
+Hostname: ce21af5d0be5
+Hostname: be766bcf374a
+Hostname: ce21af5d0be5
+Hostname: be766bcf374a
+
+--- curl HAProxy /metrics (Prometheus format) ---
+# HELP haproxy_process_nbthread Number of started threads (global.nbthread)
+# TYPE haproxy_process_nbthread gauge
+haproxy_process_nbthread 2
+# HELP haproxy_process_nbproc Number of started worker processes (historical, always 1)
+# TYPE haproxy_process_nbproc gauge
+haproxy_process_nbproc 1
+# HELP haproxy_process_relative_process_id Relative worker process number (1)
+# TYPE haproxy_process_relative_process_id gauge
+haproxy_process_relative_process_id 1
+# HELP haproxy_process_uptime_seconds How long ago this worker process was started (seconds)
+# TYPE haproxy_process_uptime_seconds gauge
+haproxy_process_uptime_seconds 11
+# HELP haproxy_process_pool_failures_total Number of failed pool allocations since this worker was started
+# TYPE haproxy_process_pool_failures_total counter
+haproxy_process_pool_failures_total 0
+# HELP haproxy_process_max_fds Hard limit on the number of per-process file descriptors
+# TYPE haproxy_process_max_fds gauge
+haproxy_process_max_fds 2079
+# HELP haproxy_process_max_sockets Hard limit on the number of per-process sockets
+# TYPE haproxy_process_max_sockets gauge

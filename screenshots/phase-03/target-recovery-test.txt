@@ -1,0 +1,109 @@
+=== systemctl status (read-only, no sudo) ===
+active
+
+=== Direct curl to sre-node-2's node_exporter (expect success again) ===
+# HELP node_uname_info Labeled system information as provided by the uname system call.
+# TYPE node_uname_info gauge
+node_uname_info{domainname="(none)",machine="x86_64",nodename="sre-node-2",release="5.15.0-185-generic",sysname="Linux",version="#195-Ubuntu SMP Fri Jun 19 17:11:50 UTC 2026"} 1
+
+=== Prometheus targets after RESTART (expect health: up again) ===
+{
+    "status": "success",
+    "data": {
+        "activeTargets": [
+            {
+                "discoveredLabels": {
+                    "__address__": "192.168.56.11:8404",
+                    "__metrics_path__": "/metrics",
+                    "__scheme__": "http",
+                    "__scrape_interval__": "15s",
+                    "__scrape_timeout__": "10s",
+                    "job": "haproxy"
+                },
+                "labels": {
+                    "instance": "192.168.56.11:8404",
+                    "job": "haproxy"
+                },
+                "scrapePool": "haproxy",
+                "scrapeUrl": "http://192.168.56.11:8404/metrics",
+                "globalUrl": "http://192.168.56.11:8404/metrics",
+                "lastError": "",
+                "lastScrape": "2026-07-08T14:08:18.942645574Z",
+                "lastScrapeDuration": 0.003495662,
+                "health": "up",
+                "scrapeInterval": "15s",
+                "scrapeTimeout": "10s"
+            },
+            {
+                "discoveredLabels": {
+                    "__address__": "192.168.56.11:9100",
+                    "__metrics_path__": "/metrics",
+                    "__scheme__": "http",
+                    "__scrape_interval__": "15s",
+                    "__scrape_timeout__": "10s",
+                    "job": "node_sre_node_1"
+                },
+                "labels": {
+                    "instance": "192.168.56.11:9100",
+                    "job": "node_sre_node_1"
+                },
+                "scrapePool": "node_sre_node_1",
+                "scrapeUrl": "http://192.168.56.11:9100/metrics",
+                "globalUrl": "http://192.168.56.11:9100/metrics",
+                "lastError": "",
+                "lastScrape": "2026-07-08T14:08:12.090600743Z",
+                "lastScrapeDuration": 0.026779303,
+                "health": "up",
+                "scrapeInterval": "15s",
+                "scrapeTimeout": "10s"
+            },
+            {
+                "discoveredLabels": {
+                    "__address__": "192.168.56.12:9100",
+                    "__metrics_path__": "/metrics",
+                    "__scheme__": "http",
+                    "__scrape_interval__": "15s",
+                    "__scrape_timeout__": "10s",
+                    "job": "node_sre_node_2"
+                },
+                "labels": {
+                    "instance": "192.168.56.12:9100",
+                    "job": "node_sre_node_2"
+                },
+                "scrapePool": "node_sre_node_2",
+                "scrapeUrl": "http://192.168.56.12:9100/metrics",
+                "globalUrl": "http://192.168.56.12:9100/metrics",
+                "lastError": "",
+                "lastScrape": "2026-07-08T14:08:21.97602603Z",
+                "lastScrapeDuration": 0.051442791,
+                "health": "up",
+                "scrapeInterval": "15s",
+                "scrapeTimeout": "10s"
+            },
+            {
+                "discoveredLabels": {
+                    "__address__": "localhost:9090",
+                    "__metrics_path__": "/metrics",
+                    "__scheme__": "http",
+                    "__scrape_interval__": "15s",
+                    "__scrape_timeout__": "10s",
+                    "job": "prometheus"
+                },
+                "labels": {
+                    "instance": "localhost:9090",
+                    "job": "prometheus"
+                },
+                "scrapePool": "prometheus",
+                "scrapeUrl": "http://localhost:9090/metrics",
+                "globalUrl": "http://sre-node-2:9090/metrics",
+                "lastError": "",
+                "lastScrape": "2026-07-08T14:08:11.386154801Z",
+                "lastScrapeDuration": 0.008328371,
+                "health": "up",
+                "scrapeInterval": "15s",
+                "scrapeTimeout": "10s"
+            }
+        ],
+        "droppedTargets": []
+    }
+}

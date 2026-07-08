@@ -1,9 +1,12 @@
 # Case 02 — Prometheus Target Down / Grafana Can't Reach Prometheus
 
-Status: **planned runbook — not yet reproduced.** Written during Phase 3A (planning),
-before anything is deployed, following the same proactive-runbook approach as
-`case-01-502-bad-gateway.md`. Will be deliberately reproduced with real evidence in
-Phase 3B. Nothing in this document is fabricated command output.
+Status: **Reproduced for real on 2026-07-08 (Phase 3B).** Symptom A (target down) was
+deliberately induced and confirmed end-to-end with real evidence. Symptom B (Grafana→
+Prometheus connectivity) was not separately broken this session — Grafana's datasource
+and dashboard queries were verified healthy throughout (see `monitoring/README.md`), so
+Symptom B's diagnostic steps below remain a planned runbook, not yet reproduced. Real
+evidence for Symptom A: `screenshots/phase-03/target-down-test.txt` and
+`target-recovery-test.txt`.
 
 This case covers **two related but distinct symptoms**, since they're often confused with
 each other in practice: (A) a Prometheus scrape target showing `down`, and (B) Grafana
@@ -63,6 +66,12 @@ journalctl -u prometheus --no-pager --since "10 min ago"
 
 ## Symptom B: Grafana can't reach Prometheus
 
+**Not deliberately reproduced this session** — Grafana's datasource health check
+(`/api/datasources/uid/.../health` → `"status": "OK"`) and all 6 dashboard panel queries
+were verified working throughout Phase 3B (see `monitoring/README.md`), so there was no
+real failure of this kind to capture evidence from. The diagnostic steps below remain a
+planned runbook for if/when this symptom actually occurs.
+
 Grafana's dashboards show "No data" or the datasource test (Configuration → Data Sources
 → Prometheus → Test) fails, even though Prometheus itself is up and scraping fine.
 
@@ -99,21 +108,56 @@ curl -s http://localhost:9090/-/healthy
 
 ---
 
-## How this will be deliberately reproduced (Phase 3B, real evidence)
+## How this was actually reproduced (Phase 3B, real evidence)
 
-The most honest, simplest real reproduction — break Symptom A first since it's the root
-of most Symptom B cases too:
+`systemctl stop`/`start` require `sudo`, which the agent does not run — per this
+project's automation rule, the user ran both commands manually on `sre-node-2`, and the
+agent verified the before/during/after state independently via SSH (no `sudo`, read-only
+checks only):
+
 ```bash
-sudo systemctl stop prometheus-node-exporter   # on sre-node-2
-curl -s http://localhost:9090/api/v1/targets | python3 -m json.tool   # expect health: "down"
-# (optionally) check the Grafana dashboard's node panels go blank at the same time,
-# demonstrating how a target-down issue surfaces as a Grafana symptom too
-sudo systemctl start prometheus-node-exporter
-curl -s http://localhost:9090/api/v1/targets | python3 -m json.tool   # expect health: "up" again
+# User ran manually on sre-node-2:
+sudo systemctl stop prometheus-node-exporter
+
+# Agent verified via SSH (no sudo):
+curl -s http://localhost:9090/api/v1/targets | python3 -m json.tool
+curl -v http://localhost:9100/metrics 2>&1     # direct check, not just via Prometheus
+systemctl is-active prometheus-node-exporter    # read-only status check
 ```
-Evidence saved as `screenshots/phase-03/target-down-test.txt`, following the same
-never-fabricate rule as `case-01`: this file will be updated with the real output and
-outcome once Phase 3B actually runs this, not before.
+
+**Real result while stopped** (`screenshots/phase-03/target-down-test.txt`):
+- `node_sre_node_2` target: `"health": "down"`, `"lastError": "Get
+  \"http://192.168.56.12:9100/metrics\": dial tcp 192.168.56.12:9100: connect: connection
+  refused"`.
+- The other 3 targets (`prometheus`, `node_sre_node_1`, `haproxy`) stayed `"health": "up"`
+  throughout — confirming the failure was isolated to the one stopped exporter, not a
+  Prometheus-wide problem.
+- Direct `curl -v http://localhost:9100/metrics` on `sre-node-2` itself confirmed
+  `Connection refused` — matching the root cause (process not running) rather than a
+  network/firewall issue.
+- `systemctl is-active prometheus-node-exporter` → `inactive`.
+
+```bash
+# User ran manually on sre-node-2:
+sudo systemctl start prometheus-node-exporter
+
+# Agent verified via SSH (no sudo):
+systemctl is-active prometheus-node-exporter
+curl -s http://localhost:9100/metrics | grep node_uname_info
+curl -s http://localhost:9090/api/v1/targets | python3 -m json.tool
+```
+
+**Real result after restart** (`screenshots/phase-03/target-recovery-test.txt`):
+- `systemctl is-active` → `active`.
+- Direct `curl` to `:9100/metrics` succeeded again, `node_uname_info` showing
+  `nodename="sre-node-2"` (the real host, confirming the exporter came back up correctly,
+  not just that *a* process is listening).
+- `node_sre_node_2` target: `"health": "up"`, `"lastError": ""` — recovered within one
+  scrape interval (15s), no manual Prometheus restart needed.
+
+This confirms both halves of the failure-detection story: Prometheus correctly flags a
+real outage isolated to the affected target, and correctly clears it the moment the
+exporter is reachable again — without any Prometheus-side intervention.
 
 ## Interview talking point
 

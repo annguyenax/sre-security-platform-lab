@@ -56,12 +56,13 @@ Docker bridge network `sre-lab`, subnet `172.20.0.0/24` (Compose-managed, not ye
 | Service | Node (2-VM mode) | Port | Protocol | Exposed to |
 |---|---|---|---|---|
 | SSH | sre-node-1, sre-node-2 | 22 | TCP | Host-only network (mgmt access) |
-| HTTP entry (LB) | sre-node-1 | 80 | TCP | Lab network / host (test traffic) |
-| LB stats page | sre-node-1 | 8404 | TCP | Lab network (HAProxy stats, if HAProxy chosen) |
-| node_exporter | sre-node-1 | 9100 | TCP | Scraped by Prometheus on sre-node-2 |
+| HTTP entry (LB) | sre-node-1 | 80 | TCP | Lab network / host (test traffic) — **confirmed**, HAProxy, Phase 2 |
+| LB stats page + Prometheus metrics | sre-node-1 | 8404 | TCP | Lab network (HAProxy stats UI at `/stats`, Prometheus metrics at `/metrics` since Phase 3B — **confirmed**, HAProxy's built-in exporter, scraped by Prometheus on sre-node-2) |
+| node_exporter | sre-node-1 | 9100 | TCP | Scraped by Prometheus on sre-node-2 — **confirmed** (Docker, host-namespace config: `network_mode: host`, `pid: host`, `/:/host:ro,rslave`, `--path.rootfs=/host`), Phase 3B |
+| node_exporter | sre-node-2 | 9100 | TCP | Scraped by Prometheus (self-monitoring the monitoring node) — **confirmed** (native systemd, `prometheus-node-exporter` apt package), Phase 3B. Added here; not present in the original Phase 1 table, which only reserved this port for sre-node-1. |
 | promtail | sre-node-1 | 9080 | TCP | Local health/metrics endpoint |
-| Prometheus | sre-node-2 | 9090 | TCP | Lab network (UI) |
-| Grafana | sre-node-2 | 3000 | TCP | Lab network (UI) |
+| Prometheus | sre-node-2 | 9090 | TCP | Lab network (UI) — **confirmed**, native systemd (`prometheus` apt package), Phase 3B |
+| Grafana | sre-node-2 | 3000 | TCP | Lab network (UI) — **confirmed**, native systemd (official Grafana apt repo), Phase 3B |
 | Loki | sre-node-2 | 3100 | TCP | Written to by promtail on sre-node-1 |
 | DNS (dnsmasq/bind9) | sre-node-2 | 53 | TCP+UDP | Lab network (name resolution) |
 | NTP/chrony | sre-node-2 | 123 | UDP | Lab network (time sync) |

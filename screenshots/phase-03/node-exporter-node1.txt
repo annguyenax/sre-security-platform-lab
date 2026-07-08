@@ -1,0 +1,14 @@
+NAME                IMAGE                                     COMMAND                  SERVICE         CREATED          STATUS          PORTS
+sre-node-exporter   quay.io/prometheus/node-exporter:latest   "/bin/node_exporter …"   node-exporter   11 seconds ago   Up 10 seconds   
+---
+# HELP node_filesystem_size_bytes Filesystem size in bytes.
+# TYPE node_filesystem_size_bytes gauge
+node_filesystem_size_bytes{device="/dev/mapper/ubuntu--vg-ubuntu--lv",device_error="",fstype="ext4",mountpoint="/"} 1.0464022528e+10
+node_filesystem_size_bytes{device="/dev/sda2",device_error="",fstype="ext4",mountpoint="/boot"} 1.833099264e+09
+node_filesystem_size_bytes{device="tmpfs",device_error="",fstype="tmpfs",mountpoint="/run"} 2.02125312e+08
+node_filesystem_size_bytes{device="tmpfs",device_error="",fstype="tmpfs",mountpoint="/run/lock"} 5.24288e+06
+node_filesystem_size_bytes{device="tmpfs",device_error="",fstype="tmpfs",mountpoint="/run/snapd/ns"} 2.02125312e+08
+node_filesystem_size_bytes{device="tmpfs",device_error="",fstype="tmpfs",mountpoint="/run/user/1000"} 2.02121216e+08
+# HELP node_uname_info Labeled system information as provided by the uname system call.
+# TYPE node_uname_info gauge
+node_uname_info{domainname="(none)",machine="x86_64",nodename="sre-node-1",release="5.15.0-185-generic",sysname="Linux",version="#195-Ubuntu SMP Fri Jun 19 17:11:50 UTC 2026"} 1

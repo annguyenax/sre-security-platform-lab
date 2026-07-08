@@ -46,6 +46,12 @@ over-engineering.
 - [TODO.md](TODO.md) — next 5 tasks only
 - [INTERVIEW_NOTES.md](INTERVIEW_NOTES.md) — talking points and Q&A prep per phase
 
+## Learning write-ups
+
+- [docs/learning/phase-02-03-explained-for-beginners.md](docs/learning/phase-02-03-explained-for-beginners.md) —
+  beginner-friendly walkthrough of Phase 2 (HAProxy) and Phase 3 (Prometheus/Grafana),
+  in Vietnamese, with diagrams and interview Q&A.
+
 ## Status
 
 Phase 0 (repo bootstrap) in progress. See [AGENT_PROGRESS.md](AGENT_PROGRESS.md).

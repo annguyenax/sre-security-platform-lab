@@ -1,0 +1,7 @@
+NAME       IMAGE                COMMAND                  SERVICE   CREATED       STATUS          PORTS
+sre-app1   traefik/whoami       "/whoami"                app1      4 hours ago   Up 4 hours      80/tcp
+sre-app2   traefik/whoami       "/whoami"                app2      4 hours ago   Up 4 hours      80/tcp
+sre-lb     haproxy:2.8-alpine   "docker-entrypoint.s…"   lb        4 hours ago   Up 36 minutes   0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:8404->8404/tcp, [::]:8404->8404/tcp
+---
+NAME                IMAGE                                     COMMAND                  SERVICE         CREATED          STATUS          PORTS
+sre-node-exporter   quay.io/prometheus/node-exporter:latest   "/bin/node_exporter …"   node-exporter   36 minutes ago   Up 36 minutes   

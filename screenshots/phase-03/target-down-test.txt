@@ -1,0 +1,116 @@
+=== Prometheus targets while prometheus-node-exporter is STOPPED on sre-node-2 ===
+{
+    "status": "success",
+    "data": {
+        "activeTargets": [
+            {
+                "discoveredLabels": {
+                    "__address__": "192.168.56.11:8404",
+                    "__metrics_path__": "/metrics",
+                    "__scheme__": "http",
+                    "__scrape_interval__": "15s",
+                    "__scrape_timeout__": "10s",
+                    "job": "haproxy"
+                },
+                "labels": {
+                    "instance": "192.168.56.11:8404",
+                    "job": "haproxy"
+                },
+                "scrapePool": "haproxy",
+                "scrapeUrl": "http://192.168.56.11:8404/metrics",
+                "globalUrl": "http://192.168.56.11:8404/metrics",
+                "lastError": "",
+                "lastScrape": "2026-07-08T14:07:33.942645574Z",
+                "lastScrapeDuration": 0.006494231,
+                "health": "up",
+                "scrapeInterval": "15s",
+                "scrapeTimeout": "10s"
+            },
+            {
+                "discoveredLabels": {
+                    "__address__": "192.168.56.11:9100",
+                    "__metrics_path__": "/metrics",
+                    "__scheme__": "http",
+                    "__scrape_interval__": "15s",
+                    "__scrape_timeout__": "10s",
+                    "job": "node_sre_node_1"
+                },
+                "labels": {
+                    "instance": "192.168.56.11:9100",
+                    "job": "node_sre_node_1"
+                },
+                "scrapePool": "node_sre_node_1",
+                "scrapeUrl": "http://192.168.56.11:9100/metrics",
+                "globalUrl": "http://192.168.56.11:9100/metrics",
+                "lastError": "",
+                "lastScrape": "2026-07-08T14:07:42.090600743Z",
+                "lastScrapeDuration": 0.013592859,
+                "health": "up",
+                "scrapeInterval": "15s",
+                "scrapeTimeout": "10s"
+            },
+            {
+                "discoveredLabels": {
+                    "__address__": "192.168.56.12:9100",
+                    "__metrics_path__": "/metrics",
+                    "__scheme__": "http",
+                    "__scrape_interval__": "15s",
+                    "__scrape_timeout__": "10s",
+                    "job": "node_sre_node_2"
+                },
+                "labels": {
+                    "instance": "192.168.56.12:9100",
+                    "job": "node_sre_node_2"
+                },
+                "scrapePool": "node_sre_node_2",
+                "scrapeUrl": "http://192.168.56.12:9100/metrics",
+                "globalUrl": "http://192.168.56.12:9100/metrics",
+                "lastError": "Get \"http://192.168.56.12:9100/metrics\": dial tcp 192.168.56.12:9100: connect: connection refused",
+                "lastScrape": "2026-07-08T14:07:36.976527572Z",
+                "lastScrapeDuration": 0.002317256,
+                "health": "down",
+                "scrapeInterval": "15s",
+                "scrapeTimeout": "10s"
+            },
+            {
+                "discoveredLabels": {
+                    "__address__": "localhost:9090",
+                    "__metrics_path__": "/metrics",
+                    "__scheme__": "http",
+                    "__scrape_interval__": "15s",
+                    "__scrape_timeout__": "10s",
+                    "job": "prometheus"
+                },
+                "labels": {
+                    "instance": "localhost:9090",
+                    "job": "prometheus"
+                },
+                "scrapePool": "prometheus",
+                "scrapeUrl": "http://localhost:9090/metrics",
+                "globalUrl": "http://sre-node-2:9090/metrics",
+                "lastError": "",
+                "lastScrape": "2026-07-08T14:07:41.384033418Z",
+                "lastScrapeDuration": 0.002469469,
+                "health": "up",
+                "scrapeInterval": "15s",
+                "scrapeTimeout": "10s"
+            }
+        ],
+        "droppedTargets": []
+    }
+}
+
+=== Direct curl to sre-node-2's node_exporter (expect connection refused/failure) ===
+*   Trying 127.0.0.1:9100...
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0* connect to 127.0.0.1 port 9100 failed: Connection refused
+*   Trying ::1:9100...
+* connect to ::1 port 9100 failed: Connection refused
+* Failed to connect to localhost port 9100 after 6 ms: Connection refused
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+* Closing connection 0
+curl: (7) Failed to connect to localhost port 9100 after 6 ms: Connection refused
+
+=== systemctl status (read-only, no sudo) ===
+inactive

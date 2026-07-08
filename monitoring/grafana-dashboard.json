@@ -1,0 +1,125 @@
+{
+  "dashboard": {
+    "id": null,
+    "uid": "sre-lab-overview",
+    "title": "SRE Lab Overview",
+    "timezone": "browser",
+    "schemaVersion": 39,
+    "version": 1,
+    "refresh": "15s",
+    "time": { "from": "now-30m", "to": "now" },
+    "panels": [
+      {
+        "id": 1,
+        "title": "Node CPU usage (%)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+        "datasource": { "type": "prometheus", "uid": "ffrhv9oj2q9dsb" },
+        "targets": [
+          {
+            "expr": "100 - (avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)",
+            "legendFormat": "{{instance}}",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": { "defaults": { "unit": "percent" }, "overrides": [] }
+      },
+      {
+        "id": 2,
+        "title": "Node memory usage (%)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+        "datasource": { "type": "prometheus", "uid": "ffrhv9oj2q9dsb" },
+        "targets": [
+          {
+            "expr": "(1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100",
+            "legendFormat": "{{instance}}",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": { "defaults": { "unit": "percent" }, "overrides": [] }
+      },
+      {
+        "id": 3,
+        "title": "Node disk usage - root fs (%)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+        "datasource": { "type": "prometheus", "uid": "ffrhv9oj2q9dsb" },
+        "targets": [
+          {
+            "expr": "100 - (node_filesystem_avail_bytes{mountpoint=\"/\",fstype=\"ext4\"} / node_filesystem_size_bytes{mountpoint=\"/\",fstype=\"ext4\"} * 100)",
+            "legendFormat": "{{instance}}",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": { "defaults": { "unit": "percent" }, "overrides": [] }
+      },
+      {
+        "id": 4,
+        "title": "Node network I/O (bytes/s)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+        "datasource": { "type": "prometheus", "uid": "ffrhv9oj2q9dsb" },
+        "targets": [
+          {
+            "expr": "rate(node_network_receive_bytes_total{device!=\"lo\"}[5m])",
+            "legendFormat": "{{instance}} {{device}} rx",
+            "refId": "A"
+          },
+          {
+            "expr": "rate(node_network_transmit_bytes_total{device!=\"lo\"}[5m])",
+            "legendFormat": "{{instance}} {{device}} tx",
+            "refId": "B"
+          }
+        ],
+        "fieldConfig": { "defaults": { "unit": "Bps" }, "overrides": [] }
+      },
+      {
+        "id": 5,
+        "title": "Scrape target up/down",
+        "type": "table",
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+        "datasource": { "type": "prometheus", "uid": "ffrhv9oj2q9dsb" },
+        "targets": [
+          {
+            "expr": "up",
+            "format": "table",
+            "instant": true,
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "custom": { "displayMode": "color-background" },
+            "mappings": [
+              { "type": "value", "options": { "0": { "text": "DOWN", "color": "red" } } },
+              { "type": "value", "options": { "1": { "text": "UP", "color": "green" } } }
+            ]
+          },
+          "overrides": []
+        }
+      },
+      {
+        "id": 6,
+        "title": "HAProxy backend health & request distribution",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+        "datasource": { "type": "prometheus", "uid": "ffrhv9oj2q9dsb" },
+        "targets": [
+          {
+            "expr": "haproxy_server_status{state=\"UP\"}",
+            "legendFormat": "{{server}} up",
+            "refId": "A"
+          },
+          {
+            "expr": "rate(haproxy_server_sessions_total[5m])",
+            "legendFormat": "{{server}} sessions/s",
+            "refId": "B"
+          }
+        ],
+        "fieldConfig": { "defaults": {}, "overrides": [] }
+      }
+    ]
+  },
+  "overwrite": true
+}

@@ -1,0 +1,100 @@
+{
+    "status": "success",
+    "data": {
+        "activeTargets": [
+            {
+                "discoveredLabels": {
+                    "__address__": "192.168.56.11:8404",
+                    "__metrics_path__": "/metrics",
+                    "__scheme__": "http",
+                    "__scrape_interval__": "15s",
+                    "__scrape_timeout__": "10s",
+                    "job": "haproxy"
+                },
+                "labels": {
+                    "instance": "192.168.56.11:8404",
+                    "job": "haproxy"
+                },
+                "scrapePool": "haproxy",
+                "scrapeUrl": "http://192.168.56.11:8404/metrics",
+                "globalUrl": "http://192.168.56.11:8404/metrics",
+                "lastError": "",
+                "lastScrape": "2026-07-08T14:01:18.942645574Z",
+                "lastScrapeDuration": 0.006014127,
+                "health": "up",
+                "scrapeInterval": "15s",
+                "scrapeTimeout": "10s"
+            },
+            {
+                "discoveredLabels": {
+                    "__address__": "192.168.56.11:9100",
+                    "__metrics_path__": "/metrics",
+                    "__scheme__": "http",
+                    "__scrape_interval__": "15s",
+                    "__scrape_timeout__": "10s",
+                    "job": "node_sre_node_1"
+                },
+                "labels": {
+                    "instance": "192.168.56.11:9100",
+                    "job": "node_sre_node_1"
+                },
+                "scrapePool": "node_sre_node_1",
+                "scrapeUrl": "http://192.168.56.11:9100/metrics",
+                "globalUrl": "http://192.168.56.11:9100/metrics",
+                "lastError": "",
+                "lastScrape": "2026-07-08T14:01:12.090600743Z",
+                "lastScrapeDuration": 0.029379684,
+                "health": "up",
+                "scrapeInterval": "15s",
+                "scrapeTimeout": "10s"
+            },
+            {
+                "discoveredLabels": {
+                    "__address__": "192.168.56.12:9100",
+                    "__metrics_path__": "/metrics",
+                    "__scheme__": "http",
+                    "__scrape_interval__": "15s",
+                    "__scrape_timeout__": "10s",
+                    "job": "node_sre_node_2"
+                },
+                "labels": {
+                    "instance": "192.168.56.12:9100",
+                    "job": "node_sre_node_2"
+                },
+                "scrapePool": "node_sre_node_2",
+                "scrapeUrl": "http://192.168.56.12:9100/metrics",
+                "globalUrl": "http://192.168.56.12:9100/metrics",
+                "lastError": "",
+                "lastScrape": "2026-07-08T14:01:21.973570705Z",
+                "lastScrapeDuration": 0.061904154,
+                "health": "up",
+                "scrapeInterval": "15s",
+                "scrapeTimeout": "10s"
+            },
+            {
+                "discoveredLabels": {
+                    "__address__": "localhost:9090",
+                    "__metrics_path__": "/metrics",
+                    "__scheme__": "http",
+                    "__scrape_interval__": "15s",
+                    "__scrape_timeout__": "10s",
+                    "job": "prometheus"
+                },
+                "labels": {
+                    "instance": "localhost:9090",
+                    "job": "prometheus"
+                },
+                "scrapePool": "prometheus",
+                "scrapeUrl": "http://localhost:9090/metrics",
+                "globalUrl": "http://sre-node-2:9090/metrics",
+                "lastError": "",
+                "lastScrape": "2026-07-08T14:01:11.384033418Z",
+                "lastScrapeDuration": 0.009000144,
+                "health": "up",
+                "scrapeInterval": "15s",
+                "scrapeTimeout": "10s"
+            }
+        ],
+        "droppedTargets": []
+    }
+}

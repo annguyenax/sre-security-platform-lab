@@ -1,0 +1,442 @@
+# Phase 2 & Phase 3 — Giải thích cho người mới bắt đầu
+
+Tài liệu này viết cho người **mới học DevOps/SRE/infrastructure** — đã biết Linux cơ bản
+và mạng cơ bản (IP, port, `curl`...), nhưng **chưa biết** HAProxy, Prometheus, Grafana,
+exporter, hay kiến trúc monitoring là gì.
+
+Mọi số liệu, log, kết quả trong bài này đều lấy từ **evidence thật** đã lưu tại
+`screenshots/phase-02/` và `screenshots/phase-03/` — không có gì bịa ra. Mỗi phần đều trỏ
+lại đúng file bằng chứng để bạn có thể tự mở ra đọc.
+
+---
+
+# PHẦN 1 — PHASE 2: HAProxy Load Balancer
+
+## HAProxy là gì?
+
+HAProxy là một phần mềm **cân bằng tải (load balancer)** — nó đứng ở "cửa vào" của hệ
+thống, nhận request từ client, rồi quyết định chuyển request đó cho server nào phía sau
+xử lý.
+
+Hãy tưởng tượng HAProxy như một **lễ tân nhà hàng**: khách đến cửa (client gửi request),
+lễ tân không tự nấu ăn, mà dẫn khách tới một trong các bàn (server) đang trống để phục vụ.
+Nếu một bàn "hỏng" (server chết), lễ tân sẽ ngừng dẫn khách tới đó và chỉ dùng các bàn còn
+tốt.
+
+Trong dự án này, HAProxy chạy trong container tên `sre-lb`, lắng nghe ở cổng `:80` (nhận
+traffic thật) và `:8404` (trang thống kê + metrics — nói ở Phần 2).
+
+## `app1`/`app2` là gì?
+
+`app1` và `app2` là hai container backend — hai "bàn" phía sau lễ tân. Cả hai đều chạy
+image `traefik/whoami`, một chương trình web cực nhỏ chỉ làm một việc: trả lời request
+bằng một đoạn text ghi rõ **hostname của chính container đó**.
+
+Đây không phải app "thật" — dự án này không viết code ứng dụng, chỉ cần một thứ đủ đơn
+giản để **chứng minh HAProxy có thực sự phân phối request qua nhiều server hay không**.
+Vì mỗi `whoami` trả lời bằng hostname khác nhau, ta chỉ cần nhìn vào response để biết
+request vừa rồi được server nào xử lý.
+
+Quan trọng: `app1`/`app2` **không mở port ra ngoài host** — chỉ HAProxy mới gọi được
+chúng qua mạng nội bộ của Docker Compose. Client bên ngoài chỉ nói chuyện với HAProxy,
+không bao giờ chạm trực tiếp vào backend.
+
+## Docker Compose làm gì?
+
+Docker Compose là công cụ để định nghĩa **nhiều container cùng chạy với nhau như một
+nhóm**, bằng một file YAML duy nhất (`docker/docker-compose.yml`). Thay vì gõ tay từng
+lệnh `docker run` phức tạp cho `lb`, `app1`, `app2`, ta chỉ cần một lệnh:
+
+```
+docker compose up -d
+```
+
+Compose sẽ tự tạo mạng nội bộ, đặt tên container, mount file cấu hình, và khởi động đúng
+thứ tự. Đây là lý do cả 3 container (`sre-lb`, `sre-app1`, `sre-app2`) luôn được quản lý
+và khởi động lại cùng nhau.
+
+## Round-robin nghĩa là gì?
+
+"Round-robin" là một cách chia việc đơn giản: request thứ 1 → server A, request thứ 2 →
+server B, request thứ 3 → server A, request thứ 4 → server B... xoay vòng đều đặn.
+
+Bằng chứng thật trong `screenshots/phase-02/curl-roundrobin.txt` — gọi `curl` 6 lần liên
+tiếp:
+
+```
+Hostname: ce21af5d0be5
+Hostname: be766bcf374a
+Hostname: ce21af5d0be5
+Hostname: be766bcf374a
+Hostname: ce21af5d0be5
+Hostname: be766bcf374a
+```
+
+Thấy rõ 2 hostname xen kẽ đều đặn — đúng là `app1` và `app2` thay nhau trả lời, không phải
+lúc nào cũng chỉ một container xử lý.
+
+## Health check nghĩa là gì?
+
+Health check là việc HAProxy **tự động hỏi thăm** từng backend định kỳ: "còn sống không?"
+Trong cấu hình (`docker/haproxy/haproxy.cfg`), HAProxy gửi `GET /` tới `app1:80` và
+`app2:80` mỗi 2 giây (`inter 2s`). Nếu 1 backend thất bại 3 lần liên tiếp (`fall 3`),
+HAProxy đánh dấu nó `DOWN` và ngừng gửi traffic tới đó. Nếu backend trả lời tốt 2 lần liên
+tiếp (`rise 2`), HAProxy đánh dấu lại `UP`.
+
+Đây chính là "cảm biến sức khỏe" giúp HAProxy biết khi nào nên tránh một server đang gặp
+sự cố, mà không cần con người can thiệp.
+
+## Failover nghĩa là gì?
+
+Failover là khi một backend chết, hệ thống **vẫn tiếp tục phục vụ được** nhờ backend còn
+lại — không có gián đoạn dịch vụ.
+
+Bằng chứng thật trong `screenshots/phase-02/failover-test.txt`: sau khi chạy
+`docker compose stop app2`, gọi `curl` 4 lần liên tiếp — **chỉ** thấy `app1` trả lời:
+
+```
+Hostname: ce21af5d0be5
+Hostname: ce21af5d0be5
+Hostname: ce21af5d0be5
+```
+
+Log thật của HAProxy ghi rõ:
+```
+Server app_back/app2 is DOWN, reason: Layer4 timeout
+```
+
+Sau khi chạy `docker compose start app2`, round-robin quay lại xen kẽ bình thường — chứng
+minh backend tự "hồi phục vai trò" mà không cần khởi động lại HAProxy.
+
+## Vì sao case backend-down trả về 503 chứ không phải 502?
+
+Ban đầu, kế hoạch dự đoán khi cả `app1` và `app2` đều bị dừng, HAProxy sẽ trả lỗi
+**502 Bad Gateway**. Nhưng khi thực sự dừng cả hai và gọi `curl`, kết quả thật (xem
+`screenshots/phase-02/502-troubleshooting.txt`) là:
+
+```
+< HTTP/1.1 503 Service Unavailable
+<html><body><h1>503 Service Unavailable</h1>
+No server is available to handle this request.
+</body></html>
+```
+
+Lý do — hai mã lỗi này nghĩa khác nhau:
+
+| Mã lỗi | Ý nghĩa |
+|---|---|
+| **503 Service Unavailable** | HAProxy **không còn backend nào sống** để gửi request tới (đúng trường hợp ở đây — cả 2 container bị dừng hẳn) |
+| **502 Bad Gateway** | HAProxy **có** kết nối được tới backend, nhưng backend trả lời một thứ **không hợp lệ** (không phải HTTP đúng chuẩn) — một lỗi khác, không phải "backend bị tắt" |
+
+Đây là một bài học thật: giả định ban đầu sai, nhưng thay vì sửa lại tài liệu cho khớp với
+giả định, dự án **giữ nguyên kết quả thật** và giải thích tại sao nó khác — đúng tinh thần
+"không bịa bằng chứng."
+
+## Evidence files chứng minh gì?
+
+| File | Chứng minh |
+|---|---|
+| `docker-version.txt` | Docker/Docker Compose đã cài đúng phiên bản |
+| `compose-ps.txt` | Cả 3 container (`sre-lb`, `sre-app1`, `sre-app2`) đang `Up` |
+| `curl-roundrobin.txt` | Round-robin hoạt động thật (xen kẽ 2 hostname) |
+| `haproxy-stats.txt` | Trang thống kê HAProxy xác nhận cả 2 backend `UP`, đếm đúng số request |
+| `ss-tulnp-phase2.txt` | Cổng `:80` và `:8404` thực sự đang lắng nghe |
+| `cross-host-curl.txt` | Gọi từ máy khác (Windows host, `sre-node-2`) vẫn tới được HAProxy — không chỉ hoạt động trên `localhost` |
+| `failover-test.txt` | Failover hoạt động thật khi tắt 1 backend |
+| `haproxy-logs.txt` | Log nội bộ HAProxy xác nhận trạng thái tải lên/xuống |
+| `502-troubleshooting.txt` | Case backend-down tái hiện thật, cho kết quả 503 (không phải 502 như dự đoán) |
+
+## Sơ đồ luồng request — Phase 2
+
+```
+        Client (curl / trình duyệt)
+                    │
+                    │  GET http://sre-node-1/
+                    ▼
+        ┌─────────────────────────┐
+        │   HAProxy  (sre-lb)       │   :80  ← nhận traffic thật
+        │   thuật toán: round-robin │   :8404 ← trang thống kê + metrics
+        └─────────────┬─────────────┘
+                       │
+          ┌────────────┴────────────┐
+          ▼                         ▼
+   ┌─────────────┐           ┌─────────────┐
+   │   app1        │           │   app2        │   traefik/whoami
+   │   :80 (nội bộ)│           │   :80 (nội bộ)│   không lộ ra ngoài host
+   └─────────────┘           └─────────────┘
+```
+
+---
+
+# PHẦN 2 — PHASE 3: Monitoring (Prometheus + Grafana + Exporter)
+
+## Prometheus là gì?
+
+Prometheus là một hệ thống **thu thập và lưu trữ số liệu (metrics)** theo thời gian. Nó
+không tự "biết" máy chủ đang khỏe hay yếu — nó chỉ định kỳ **đi hỏi** các nguồn dữ liệu
+(gọi là "exporter") "hiện tại số liệu của bạn là bao nhiêu?", rồi lưu lại kèm mốc thời
+gian, để sau này vẽ biểu đồ hoặc cảnh báo.
+
+Trong dự án, Prometheus chạy trên `sre-node-2`, cổng `:9090`, dạng **service hệ thống**
+(`systemctl status prometheus`), không phải Docker.
+
+## Grafana là gì?
+
+Grafana là công cụ **vẽ biểu đồ** từ dữ liệu Prometheus đã lưu. Bản thân Grafana không đo
+đạc gì cả — nó chỉ hỏi Prometheus "cho tôi xem dữ liệu X trong 30 phút qua" rồi vẽ thành
+đồ thị đẹp, dễ nhìn.
+
+Trong dự án, Grafana chạy trên `sre-node-2`, cổng `:3000`, cũng là service hệ thống. Ta đã
+tạo 1 dashboard tên **"SRE Lab Overview"** với 6 panel (xem `monitoring/grafana-dashboard.json`).
+
+## `node_exporter` là gì?
+
+`node_exporter` là một chương trình nhỏ chạy **trên chính máy chủ cần theo dõi**, có nhiệm
+vụ đọc các số liệu hệ thống (CPU, RAM, ổ đĩa, mạng...) và "phơi bày" (expose) chúng ở dạng
+mà Prometheus hiểu được, qua HTTP, tại `/metrics`.
+
+Nói đơn giản: `node_exporter` giống một **cảm biến đo nhiệt độ** gắn trên máy — nó không
+tự gửi dữ liệu đi đâu cả, nó chỉ đứng đó và trả lời khi có ai hỏi (`curl` hoặc Prometheus).
+
+Dự án có **2 `node_exporter`**, chạy khác cách trên mỗi node (xem giải thích bên dưới).
+
+## HAProxy `/metrics` là gì?
+
+HAProxy 2.8 (phiên bản đang dùng) có sẵn tính năng "xuất số liệu kiểu Prometheus" — chỉ
+cần bật một dòng cấu hình:
+
+```
+http-request use-service prometheus-exporter if { path /metrics }
+```
+
+Sau khi bật, gọi `curl http://sre-node-1:8404/metrics` sẽ trả về số liệu như: bao nhiêu
+request đã qua, backend nào đang `UP`/`DOWN`, bao nhiêu session đang mở cho `app1`/`app2`...
+— dùng chung cổng `:8404` với trang thống kê cũ (`/stats`), chỉ thêm đường dẫn `/metrics`
+mới.
+
+## Scrape target nghĩa là gì?
+
+"Scrape" nghĩa là hành động Prometheus **chủ động đi lấy** số liệu (khác với việc exporter
+tự gửi tới). Một "target" là **một địa chỉ cụ thể** mà Prometheus được cấu hình để ghé qua
+định kỳ (mặc định 15 giây/lần).
+
+Dự án có đúng 4 target, khai báo trong `prometheus.yml`:
+
+| Tên job | Địa chỉ | Lấy số liệu gì |
+|---|---|---|
+| `prometheus` | `localhost:9090` | Prometheus tự theo dõi chính nó |
+| `node_sre_node_1` | `192.168.56.11:9100` | CPU/RAM/disk/network của `sre-node-1` |
+| `node_sre_node_2` | `192.168.56.12:9100` | CPU/RAM/disk/network của `sre-node-2` |
+| `haproxy` | `192.168.56.11:8404` | Số liệu tải/backend của HAProxy |
+
+## Target UP/DOWN nghĩa là gì?
+
+Sau mỗi lần "ghé qua" một target, Prometheus tự đánh giá:
+- **`up`** — target trả lời được (HTTP 200 + đúng định dạng) → dữ liệu mới được lưu lại.
+- **`down`** — target không trả lời được (timeout, connection refused, sai định dạng...) →
+  Prometheus **không có dữ liệu mới** từ target đó, và tự ghi lại lý do lỗi
+  (`lastError`).
+
+Đây chính là cơ chế "tự phát hiện sự cố" của Prometheus — không cần ai báo, nó tự biết một
+nguồn dữ liệu vừa biến mất.
+
+## Vì sao `node_exporter` trên `sre-node-1` chạy Docker, còn Prometheus/Grafana trên `sre-node-2` chạy native (systemd)?
+
+Đây là một quyết định có chủ đích, không phải ngẫu nhiên:
+
+- **`sre-node-1` đã có sẵn Docker** (từ Phase 2, để chạy HAProxy/app1/app2) — nên thêm 1
+  container `node_exporter` nữa là tận dụng công cụ đã có, không cần cài gì mới.
+- **`sre-node-2` chưa có Docker.** Nếu chỉ để chạy 3 service (Prometheus, Grafana,
+  `node_exporter`) mà phải cài thêm cả Docker, đó là một "cỗ máy" mới không cần thiết
+  cho một node chỉ làm nhiệm vụ quan sát. Ubuntu đã có sẵn gói `prometheus` và
+  `prometheus-node-exporter` cài qua `apt`, tự động chạy như **systemd service**
+  (`systemctl status prometheus`) — không cần Docker.
+- Việc này còn giúp thể hiện **2 kỹ năng khác nhau** trong cùng dự án: quản lý container
+  (Phase 2) và quản lý service Linux qua `systemd` (Phase 3) — thay vì lặp lại một cách
+  làm ở mọi nơi.
+
+## Target-down test chứng minh gì?
+
+Đây là bài kiểm tra quan trọng nhất của Phase 3: **chủ động** dừng `node_exporter` trên
+`sre-node-2` (`sudo systemctl stop prometheus-node-exporter`) để xem Prometheus có phát
+hiện đúng không.
+
+Bằng chứng thật trong `screenshots/phase-03/target-down-test.txt`:
+
+```
+"job":"node_sre_node_2"
+"health":"down"
+"lastError":"Get \"http://192.168.56.12:9100/metrics\": dial tcp 192.168.56.12:9100: connect: connection refused"
+```
+
+Trong khi đó, **3 target còn lại vẫn `"health":"up"`** — chứng minh sự cố chỉ ảnh hưởng
+đúng 1 nguồn, không làm sập cả hệ thống giám sát.
+
+Sau khi khởi động lại (`sudo systemctl start prometheus-node-exporter`), bằng chứng trong
+`target-recovery-test.txt` cho thấy target quay lại `"health":"up"`, `"lastError":""` —
+**tự phục hồi trong vòng 1 chu kỳ scrape (15 giây)**, không cần khởi động lại Prometheus.
+
+Đây là điều đáng nhớ nhất: **monitoring tốt không chỉ là "có biểu đồ đẹp"**, mà là khi có
+sự cố thật, hệ thống phải tự phát hiện đúng, cô lập đúng, và tự hết báo lỗi khi sự cố qua
+đi — không cần con người can thiệp vào phía Prometheus.
+
+## Sơ đồ luồng số liệu (metrics) — Phase 3
+
+```
+        sre-node-1 (192.168.56.11)                     sre-node-2 (192.168.56.12)
+   ┌─────────────────────────────┐                ┌─────────────────────────────┐
+   │  node_exporter (Docker)       │  scrape :9100  │   Prometheus (systemd) :9090  │
+   │   :9100                       │◄───────────────┤   (đi "hỏi thăm" 4 target      │
+   │                               │                │    mỗi 15 giây)                │
+   │  HAProxy /metrics (:8404)     │  scrape :8404  │                                │
+   │   (bật thêm trên container    │◄───────────────┤   node_exporter (systemd)      │
+   │    sre-lb đã có từ Phase 2)   │                │    :9100 (tự giám sát chính nó)│
+   └─────────────────────────────┘                │                                │
+                                                    │   Grafana (systemd) :3000      │
+                                                    │    đọc dữ liệu từ Prometheus,   │
+                                                    │    vẽ thành 6 biểu đồ            │
+                                                    └─────────────────────────────┘
+```
+
+---
+
+# PHẦN 3 — Sơ đồ luồng xử lý sự cố (troubleshooting)
+
+Khi có vấn đề ("client báo lỗi/chậm"), đây là thứ tự kiểm tra hợp lý từ ngoài vào trong:
+
+```
+   Client báo lỗi / chậm
+          │
+          ▼
+   ① HAProxy (:80) trả lời gì?
+      ├─ 200 OK             → không phải lỗi ở LB, kiểm tra tiếp phía dưới
+      ├─ 503 Service Unavail→ HAProxy còn sống, nhưng KHÔNG CÒN backend nào khỏe
+      └─ Không trả lời gì   → HAProxy có thể đã chết → docker compose ps
+          │
+          ▼
+   ② Backend app1/app2 có đang chạy không?
+      docker compose ps   → xem trạng thái Up/Exited
+      docker logs sre-lb  → xem HAProxy tự ghi nhận backend nào DOWN, vì sao (Layer4/Layer7)
+          │
+          ▼
+   ③ node_exporter / HAProxy /metrics có trả lời không?
+      curl :9100/metrics   (node_exporter)
+      curl :8404/metrics   (HAProxy)
+      → nếu không trả lời: có thể container/service đã chết, hoặc bị chặn mạng
+          │
+          ▼
+   ④ Prometheus có thấy target đó "up" không?
+      curl :9090/api/v1/targets
+      → "health":"down" + lastError cho biết chính xác lý do (timeout, connection refused...)
+          │
+          ▼
+   ⑤ Grafana có hiển thị đúng không?
+      → nếu Prometheus đã "down" ở bước ④, panel Grafana cũng sẽ trống/"No data" —
+        đây là hệ quả, KHÔNG PHẢI nguyên nhân gốc. Đừng debug Grafana trước khi
+        chắc chắn bước ③-④ đã ổn.
+```
+
+Nguyên tắc chung: **luôn đi từ trong ra ngoài theo đúng thứ tự phụ thuộc** — không đoán mò,
+không sửa Grafana trước khi biết chắc Prometheus/exporter có vấn đề hay không.
+
+---
+
+# PHẦN 4 — Cách giải thích trong phỏng vấn
+
+## Trả lời 30 giây
+
+> "Tôi dựng một load balancer HAProxy trước 2 backend, chứng minh nó tự chia đều traffic
+> (round-robin) và tự chuyển traffic khi 1 backend chết (failover) bằng bằng chứng thật,
+> không chỉ lý thuyết. Sau đó tôi thêm Prometheus + Grafana để theo dõi cả 2 máy chủ và
+> chính HAProxy, và chủ động tắt một cảm biến giám sát để chứng minh hệ thống tự phát
+> hiện và tự phục hồi khi sự cố qua đi."
+
+## Trả lời 2 phút
+
+> "Ở Phase 2, tôi dùng Docker Compose để chạy HAProxy làm load balancer trước 2 container
+> backend (`app1`, `app2`), dùng thuật toán round-robin và health check HTTP để HAProxy tự
+> biết backend nào còn sống. Tôi chứng minh round-robin hoạt động bằng cách gọi `curl`
+> nhiều lần liên tiếp và thấy 2 hostname xen kẽ nhau — không chỉ tin vào cấu hình, mà nhìn
+> vào output thật. Tôi cũng chủ động tắt cả 2 backend để xem HAProxy phản ứng ra sao — kết
+> quả thật là lỗi 503, không phải 502 như tôi dự đoán ban đầu, và tôi giữ nguyên kết quả
+> thật đó trong tài liệu thay vì sửa cho khớp giả định.
+>
+> Ở Phase 3, tôi thêm Prometheus và Grafana để giám sát. Điểm tôi chủ động thiết kế khác
+> nhau: `node_exporter` trên node đã có Docker thì chạy bằng Docker, còn Prometheus/Grafana
+> trên node chưa có Docker thì tôi chọn cài native qua `systemd`, tránh phải cài thêm cả
+> Docker chỉ để chạy 3 service giám sát. Tôi cũng bật tính năng xuất số liệu Prometheus có
+> sẵn trong HAProxy thay vì dùng thêm 1 công cụ riêng để dịch dữ liệu. Cuối cùng, tôi chủ
+> động tắt một `node_exporter` để xem Prometheus có phát hiện đúng không — kết quả là
+> target đó chuyển 'down' với lỗi connection refused rõ ràng, 3 target còn lại không bị
+> ảnh hưởng, và khi tôi bật lại, nó tự phục hồi trong vòng 15 giây mà không cần khởi động
+> lại Prometheus."
+
+## Câu hỏi thường gặp
+
+**Hỏi: Vì sao chọn HAProxy chứ không phải Nginx?**
+Đáp: HAProxy là công cụ chuyên biệt cho load balancing, có sẵn trang thống kê và cấu hình
+health check tường minh — dễ chứng minh và giải thích hơn so với việc cấu hình Nginx làm
+việc tương tự.
+
+**Hỏi: `app1`/`app2` có phải ứng dụng thật không?**
+Đáp: Không — đây là dự án hạ tầng, không phải phát triển ứng dụng, nên tôi dùng
+`traefik/whoami`, một image có sẵn chỉ để trả về hostname của chính nó, đủ để chứng minh
+load balancing hoạt động mà không cần viết code.
+
+**Hỏi: Sự khác biệt giữa 502 và 503 là gì?**
+Đáp: 503 nghĩa là "không còn server nào khả dụng" (đúng khi cả 2 backend bị tắt hẳn). 502
+nghĩa là "có kết nối được tới server, nhưng server trả lời không hợp lệ" — một lỗi khác,
+không phải lỗi "server đã tắt".
+
+**Hỏi: Prometheus và Grafana khác nhau ở đâu?**
+Đáp: Prometheus thu thập và lưu số liệu; Grafana chỉ đọc lại số liệu đó và vẽ biểu đồ.
+Grafana không tự đo đạc gì cả.
+
+**Hỏi: Làm sao biết node_exporter trong Docker thật sự đọc đúng máy thật, không phải chỉ
+đọc trong container?**
+Đáp: Container mặc định có "thế giới riêng" (namespace riêng) — nếu chỉ chạy bình thường,
+nó sẽ báo cáo CPU/disk của chính nó, không phải của máy ảo. Tôi phải cấu hình thêm
+`network_mode: host`, `pid: host`, mount `/` của máy thật vào `/host` trong container, và
+chỉ định `--path.rootfs=/host` để nó đọc đúng dữ liệu thật. Tôi xác nhận bằng cách kiểm tra
+metric `node_uname_info` trả về đúng tên host thật (`sre-node-1`), không phải ID container.
+
+**Hỏi: Vì sao lại chủ động tắt một service để test thay vì chỉ tin là nó chạy đúng?**
+Đáp: Vì "cài xong và service đang chạy" không chứng minh được hệ thống giám sát *phát hiện
+lỗi* đúng cách. Chỉ khi tôi chủ động gây lỗi thật và xem hệ thống phản ứng ra sao, tôi mới
+thực sự tin — và có bằng chứng thật để trình bày, không chỉ là lời khẳng định suông.
+
+---
+
+# PHẦN 5 — Lệnh cần nhớ
+
+| Lệnh | Dùng để làm gì |
+|---|---|
+| `docker compose ps` | Xem trạng thái các container (Up/Exited) trong 1 project Compose |
+| `curl http://localhost/` | Gọi thử tới HAProxy — xem backend nào trả lời (dùng lặp lại để thấy round-robin) |
+| `curl "http://localhost:8404/stats;csv"` | Xem trang thống kê HAProxy dạng CSV (đếm request, trạng thái UP/DOWN từng backend) |
+| `curl http://localhost:8404/metrics` | Xem số liệu HAProxy dạng Prometheus (sau khi đã bật tính năng exporter) |
+| `systemctl status prometheus --no-pager` | Kiểm tra service Prometheus có đang chạy không (native, không cần Docker) |
+| `systemctl status grafana-server --no-pager` | Kiểm tra service Grafana |
+| `systemctl status prometheus-node-exporter --no-pager` | Kiểm tra service `node_exporter` (bản native trên `sre-node-2`) |
+| `curl http://localhost:9090/api/v1/targets` | Hỏi Prometheus: "hiện tại các target của mày đang up hay down?" — lệnh quan trọng nhất để chẩn đoán monitoring |
+
+---
+
+## Bằng chứng gốc (không tự diễn giải thêm)
+
+Toàn bộ nội dung phía trên tham chiếu tới các file thật sau, đã commit trong repo:
+
+- `screenshots/phase-02/` — `docker-version.txt`, `compose-ps.txt`, `curl-roundrobin.txt`,
+  `haproxy-stats.txt`, `ss-tulnp-phase2.txt`, `cross-host-curl.txt`, `failover-test.txt`,
+  `haproxy-logs.txt`, `502-troubleshooting.txt`
+- `screenshots/phase-03/` — `node-exporter-node1.txt`, `node-exporter-node2.txt`,
+  `haproxy-metrics.txt`, `systemctl-status-node2.txt`,
+  `prometheus-grafana-health-node2.txt`, `prometheus-targets.txt`,
+  `prometheus-targets-raw.txt`, `grafana-datasource-health.txt`,
+  `grafana-dashboard-export.txt`, `grafana-panel-queries-verify.txt`,
+  `target-down-test.txt`, `target-recovery-test.txt`,
+  `final-health-check-node1.txt`, `compose-ps-phase03-partial.txt`
+
+Xem thêm phân tích kỹ thuật chi tiết hơn (không dành cho người mới) tại
+[`AGENT_PROGRESS.md`](../../AGENT_PROGRESS.md), [`DECISIONS.md`](../../DECISIONS.md), và
+[`INTERVIEW_NOTES.md`](../../INTERVIEW_NOTES.md).
