@@ -11,24 +11,34 @@ From `screenshots/phase-00/local-env-versions.txt`:
 - A `docker-desktop` WSL distro exists (state: Stopped) — meaning the Windows Hypervisor
   Platform / WSL2 backend is already enabled on this machine.
 - Windows 10 Pro, build 10.0.26100.1, x64.
+- VMware Workstation is already installed and used for other (security) labs on this
+  machine — chosen as the hypervisor for this project too, so there is no new tool to
+  install (see [DECISIONS.md](../DECISIONS.md)).
 
-**Caveat to check before installing VirtualBox:** because Hyper-V/WSL2 is already active
-(required by Docker Desktop), VirtualBox must run in Hyper-V-compatible mode. This works
-on modern VirtualBox (6.x/7.x) but with a performance penalty versus disabling Hyper-V
-entirely. If VirtualBox VMs fail to start or are unusably slow, fall back to **Multipass**
-(which uses Hyper-V natively on Windows, so no conflict) before falling back further to
-the single-VM Docker Compose mode.
+**Caveat to be aware of (not expected to block anything):** because Hyper-V/WSL2 is
+already active (required by Docker Desktop), VMware Workstation runs its VMs through the
+Windows Hypervisor Platform integration (VMware Workstation 16+/17 supports this
+side-by-side mode). Since VMware Workstation is already in daily use on this machine for
+other labs, this coexistence is presumably already validated — if a VM unexpectedly fails
+to start or is unusably slow after enabling something new, that's the first thing to
+check, not assumed working by default.
 
-## 1. Install the hypervisor (not yet done)
+## 1. Configure VMware Workstation networking (not yet done)
 
-Pick one:
-- **VirtualBox** (preferred — full control over network adapters): install from the
-  official VirtualBox site, no config yet.
-- **Multipass** (fallback if VirtualBox conflicts with Hyper-V): install from the official
-  Canonical Multipass site.
+VMware Workstation is already installed, so this step is networking configuration only,
+via **Edit → Virtual Network Editor** (run as Administrator):
 
-Do not install both unless troubleshooting — pick one and note the choice in
-DECISIONS.md once actually installed.
+1. Select **VMnet1** (the default Host-only network) and set:
+   - Subnet IP: `192.168.56.0`, Subnet mask: `255.255.255.0`.
+   - Leave "Connect a host virtual adapter to this network" checked (gives the Windows
+     host `192.168.56.1`).
+   - Disable "Use local DHCP service" — IPs are assigned statically inside each guest
+     (§2), so there's no ambiguity about which address a VM gets.
+2. Confirm **VMnet8** (the default NAT network) exists and is enabled with its own DHCP —
+   this is only used for internet/`apt`/Docker pulls, left at VMware's default settings.
+
+Do not create additional custom VMnets unless troubleshooting — VMnet1 (host-only) +
+VMnet8 (NAT) is the full network footprint needed for this lab.
 
 ## 2. Create the two VMs (not yet done)
 
@@ -36,10 +46,11 @@ Target spec for both `sre-node-1` and `sre-node-2`:
 - Ubuntu 22.04 LTS Server (minimal ISO, no desktop environment).
 - 2 vCPU, 2 GB RAM, 20 GB disk each (adjust down if laptop RAM is tight — 2×2GB + host
   overhead should fit on a laptop with 16 GB RAM; on 8 GB RAM, prefer the fallback mode).
-- Two network adapters each:
-  1. **Host-only adapter** → static IP per [network-plan.md](../architecture/network-plan.md)
-     (`192.168.56.11` / `192.168.56.12`).
-  2. **NAT adapter** → DHCP, internet access for `apt`/Docker only.
+- Two network adapters each, added via VM Settings → Network Adapter:
+  1. **Network Adapter** → Custom: **VMnet1 (Host-only)** → static IP per
+     [network-plan.md](../architecture/network-plan.md) (`192.168.56.11` / `192.168.56.12`),
+     configured inside the guest via netplan (not DHCP, since VMnet1 DHCP is disabled).
+  2. **Network Adapter 2** → **NAT (VMnet8)** → DHCP, internet access for `apt`/Docker only.
 - Hostnames set to `sre-node-1` / `sre-node-2` respectively during install or via
   `hostnamectl set-hostname`.
 - A non-root sudo user with SSH key auth (password auth to be disabled later in the

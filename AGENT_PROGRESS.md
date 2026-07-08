@@ -31,13 +31,15 @@ Status legend: `NOT STARTED` / `IN PROGRESS` / `BLOCKED` / `DONE`
 **Status:** IN PROGRESS (design complete, VMs not yet created)
 
 - **Done:** Compared 3 environment options (2 Ubuntu VMs / 1 VM + Docker Compose /
-  WSL2 + Docker Desktop only); recommended 2 Ubuntu VMs (VirtualBox primary, Multipass
-  fallback) with a documented Hyper-V coexistence caveat. Defined hostname table, IP plan
-  (`192.168.56.0/24` host-only network), port table, service placement
-  (`sre-node-1` = edge/LB/app/node_exporter/promtail, `sre-node-2` = Prometheus/Grafana/
-  Loki/DNS/NTP/Ansible control), `/etc/hosts` fallback, network topology diagrams for both
-  primary and single-VM fallback mode, and a step-by-step VM setup guide with verification
-  commands and evidence file naming.
+  WSL2 + Docker Desktop only); recommended 2 Ubuntu VMs on **VMware Workstation** (already
+  installed/used for other security labs on this machine) — VMnet1 Host-only
+  (`192.168.56.0/24`) for lab-internal traffic + VMnet8 NAT for internet/`apt` access.
+  Defined hostname table, IP plan, port table, service placement (`sre-node-1` =
+  edge/LB/app/node_exporter/promtail, `sre-node-2` = Prometheus/Grafana/Loki/DNS/NTP/
+  Ansible control), `/etc/hosts` fallback, network topology diagrams for both primary and
+  single-VM fallback mode, and a step-by-step VM setup guide with verification commands
+  and evidence file naming. Initial draft used VirtualBox/Multipass; superseded same day
+  by the VMware Workstation decision (see DECISIONS.md) and synced across all Phase 1 docs.
 - **Files changed:** `architecture/architecture.md`, `architecture/network-plan.md`,
   `architecture/ascii-diagram.md`, `docs/setup-vm.md`, `AGENT_PROGRESS.md`,
   `DECISIONS.md`, `TODO.md`, `INTERVIEW_NOTES.md`.

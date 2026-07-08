@@ -62,3 +62,19 @@ For each phase, capture:
   configuration — but for a 7–10 day lab whose goal is demonstrating core SRE skills, that
   level of redundancy would be over-engineering relative to what I need to explain and
   defend in an interview."
+- **Likely question 5:** "Why VMware Workstation instead of VirtualBox?"
+  **Answer:** "I already run VMware Workstation for other security labs on this machine,
+  so it's a tool I know well and don't need to newly install or debug — reusing it removes
+  a variable without changing the design at all. The architecture is identical either way:
+  2 Ubuntu VMs, a private host-only network for lab traffic, and a NAT network for
+  internet access. Only the implementation changed — VMware's VMnet1 (host-only) and
+  VMnet8 (NAT) instead of VirtualBox's Host-only/NAT adapters. I kept the original
+  VirtualBox decision in DECISIONS.md marked as superseded rather than deleting it, so
+  there's a record of why the switch happened."
+- **Likely question 6:** "How did you get a fixed `192.168.56.0/24` subnet in VMware,
+  since that's not its default?"
+  **Answer:** "VMware's out-of-the-box host-only subnet isn't guaranteed to be
+  `192.168.56.0/24` — I set that explicitly in VMware's Virtual Network Editor by editing
+  VMnet1's subnet IP and mask, and disabled its built-in DHCP since I'm assigning static
+  IPs to each VM directly. That's different from VirtualBox, where `192.168.56.0/24`
+  happens to be the tool's own default."

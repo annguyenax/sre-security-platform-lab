@@ -54,6 +54,9 @@ single-VM mode already documented in architecture/architecture.md §4.
 
 ## 2026-07-07 — Hypervisor: VirtualBox (primary) vs Multipass (fallback)
 
+**Status: SUPERSEDED** by the 2026-07-07 "Hypervisor: VMware Workstation" entry below —
+kept here for history, not as the active decision.
+
 **Options considered:** VirtualBox, Multipass, Hyper-V directly.
 
 **Decision:** VirtualBox is the default hypervisor; Multipass is the named fallback if
@@ -70,20 +73,47 @@ conflict becomes a real problem.
 
 **Revisit if:** VirtualBox fails to create/start VMs on this machine, or performance is
 unacceptably slow — switch to Multipass and update this entry with the real outcome.
+*(Resolved: revisited same day — switched to VMware Workstation, see below.)*
+
+---
+
+## 2026-07-07 — Hypervisor: VMware Workstation (supersedes VirtualBox decision above)
+
+**Options considered:** Keep VirtualBox as planned, or switch to VMware Workstation.
+
+**Decision:** Use VMware Workstation as the primary hypervisor for both `sre-node-1` and
+`sre-node-2`. No fallback hypervisor is defined for now (Multipass is dropped; the
+fallback path for this project is the single-VM Compose mode, not a different hypervisor).
+
+**Why:** The user already runs VMware Workstation for other security labs on this laptop.
+Reusing a hypervisor that's already installed, licensed, and known to work removes a
+setup step and a source of new unknowns, without changing the architecture at all — the
+design still calls for 2 Ubuntu VMs, a Host-only network for lab-internal traffic, and a
+NAT network for internet/package access; only the tool implementing those concepts
+changes (VMware's `VMnet1`/`VMnet8` instead of VirtualBox's Host-only/NAT adapters).
+
+**Revisit if:** VMware Workstation turns out not to coexist cleanly with the Hyper-V/WSL2
+platform already enabled by Docker Desktop on this machine — in that case, fall back to
+the single-VM Docker Compose mode rather than introducing a second hypervisor.
 
 ---
 
 ## 2026-07-07 — Private lab network range: 192.168.56.0/24
 
-**Options considered:** VirtualBox default Host-only range (`192.168.56.0/24`) vs a custom
-private range (e.g. `10.10.10.0/24`).
+**Options considered:** A custom-configured Host-only subnet at `192.168.56.0/24` vs a
+different private range (e.g. `10.10.10.0/24`).
 
-**Decision:** Use VirtualBox's default Host-only range, `192.168.56.0/24`.
+**Decision:** Manually configure VMware's Host-only network (**VMnet1**) to use subnet
+`192.168.56.0/24`, via Virtual Network Editor.
 
-**Why:** It's VirtualBox's documented default, so it needs no extra adapter
-configuration, and it's visibly distinct from typical home/office LANs (usually
-`192.168.0.0/24` or `192.168.1.0/24`), reducing the chance of confusing lab traffic with
-the host's regular home network traffic when reading `ip a`/`ip route` output.
+**Why:** `192.168.56.0/24` is a well-known convention for private lab/host-only networks
+(originally VirtualBox's default), so keeping it even after switching hypervisors avoids
+re-deriving IP addressing decisions already made in network-plan.md. Note this is *not*
+VMware's own out-of-the-box default subnet — it must be set explicitly in the Virtual
+Network Editor (unlike the VirtualBox-default assumption in the original entry above). It
+remains visibly distinct from typical home/office LANs (`192.168.0.0/24`/`192.168.1.0/24`),
+reducing the chance of confusing lab traffic with the host's regular network traffic when
+reading `ip a`/`ip route` output.
 
 **Revisit if:** The host's own LAN happens to already use `192.168.56.0/24` (unlikely but
 checkable with `ip route` on the Windows host before VM creation).

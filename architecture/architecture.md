@@ -7,7 +7,7 @@ This document decides *what* we are going to build in Phase 1+ setup and *why*.
 
 | Option | Description | Pros | Cons |
 |---|---|---|---|
-| **A. 2 Ubuntu VMs** | Two independent Ubuntu VMs (via VirtualBox/Multipass) on the Windows host, connected by a private network. Each VM is a real, separate Linux host with its own kernel, systemd, network stack. | Most production-like: real multi-host networking, real routing/firewall between nodes, true systemd services, matches JD's literal "VM" requirement. Lets us practice `ip a`/`ip route`/`ss`/`tcpdump`/DNS/NTP across real hosts, not just containers. Failure scenarios (node down, network partition) are realistic. | Heavier on RAM/CPU (2 VMs running simultaneously). Requires a working hypervisor. Slower to rebuild from scratch than a container. |
+| **A. 2 Ubuntu VMs** | Two independent Ubuntu VMs (via VMware Workstation) on the Windows host, connected by a private network. Each VM is a real, separate Linux host with its own kernel, systemd, network stack. | Most production-like: real multi-host networking, real routing/firewall between nodes, true systemd services, matches JD's literal "VM" requirement. Lets us practice `ip a`/`ip route`/`ss`/`tcpdump`/DNS/NTP across real hosts, not just containers. Failure scenarios (node down, network partition) are realistic. | Heavier on RAM/CPU (2 VMs running simultaneously). Requires a working hypervisor. Slower to rebuild from scratch than a container. |
 | **B. 1 Ubuntu VM + Docker Compose** | Single Ubuntu VM running all services as containers via Compose, containers talk over a Docker bridge network. | Lighter than two VMs. Still teaches Docker/Compose, Linux CLI, systemd for the VM itself. Fast to rebuild. | Only one real "host" — no true multi-host network hop, no second independent kernel/systemd to harden, weaker story for JD's "VM" and multi-host troubleshooting keywords. DNS/NTP between "nodes" is simulated via container names, not real routing. |
 | **C. WSL2 + Docker Desktop only** | No VM at all from the user's point of view; everything runs as containers under WSL2/Docker Desktop directly on Windows. | Fastest to start (Docker Desktop is already installed on this laptop — see `screenshots/phase-00/local-env-versions.txt`). Lowest resource use. | Weakest interview story: WSL2 is a hidden lightweight VM, not something you configured; no independent Ubuntu host to hardened, no believable "2-node" network to diagnose; systemd support in WSL2 is inconsistent depending on config. Not recommended as the primary environment for this project. |
 
@@ -22,13 +22,16 @@ other. This is also the most interview-credible setup: "I ran two Ubuntu VMs and
 them talk to each other" is a stronger sentence than "I ran everything in one container
 network."
 
-**Hypervisor choice:** VirtualBox is the default choice, because it gives full manual
-control over network adapters (a Host-only adapter for the private lab network + a NAT
-adapter for internet/apt access) — this matters for the network-design and DNS/NTP phases
-where we want static, predictable IPs. Multipass is the fallback hypervisor if VirtualBox
-conflicts with the Hyper-V platform already enabled on this laptop (Docker Desktop uses a
-WSL2 backend, which requires the Windows Hypervisor Platform — see caveat in
-[docs/setup-vm.md](../docs/setup-vm.md)).
+**Hypervisor choice:** VMware Workstation is the chosen hypervisor, because it's already
+installed and in daily use on this laptop for other security labs, and because it gives
+full manual control over network adapters — a **VMnet1 Host-only** network for the
+private lab traffic (`192.168.56.0/24`) + a **VMnet8 NAT** network for internet/`apt`
+access — this matters for the network-design and DNS/NTP phases where we want static,
+predictable IPs. No separate fallback hypervisor is defined; if VMware Workstation turns
+out not to coexist cleanly with the Hyper-V/WSL2 platform already enabled by Docker
+Desktop on this machine, the fallback path is the single-VM Compose mode (§4), not a
+different hypervisor. See [DECISIONS.md](../DECISIONS.md) and
+[docs/setup-vm.md](../docs/setup-vm.md) for the full rationale and setup steps.
 
 ## 3. Default service placement
 

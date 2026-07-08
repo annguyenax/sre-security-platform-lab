@@ -14,21 +14,24 @@ separately from this design doc.
 
 ## IP address table (2-VM mode)
 
-Private lab network uses VirtualBox's default Host-only range `192.168.56.0/24` so it
-never collides with the laptop's home/office LAN.
+Private lab network uses a custom VMware Workstation Host-only network (**VMnet1**),
+manually configured in the Virtual Network Editor to use subnet `192.168.56.0/24` (this is
+*not* VMware's out-of-the-box default — it must be set explicitly, see
+[../docs/setup-vm.md](../docs/setup-vm.md)).
 
 | Host | Interface | IP | Notes |
 |---|---|---|---|
-| Windows host | Host-only adapter | `192.168.56.1` | Gateway for the lab network only (not internet gateway) |
-| `sre-node-1` | Host-only adapter (`enp0s8`) | `192.168.56.11` | Static, lab-internal traffic |
-| `sre-node-1` | NAT adapter (`enp0s3`) | DHCP (VirtualBox NAT) | Internet access for `apt`/Docker pulls only |
-| `sre-node-2` | Host-only adapter (`enp0s8`) | `192.168.56.12` | Static, lab-internal traffic |
-| `sre-node-2` | NAT adapter (`enp0s3`) | DHCP (VirtualBox NAT) | Internet access for `apt`/Docker pulls only |
+| Windows host | VMnet1 (Host-only) | `192.168.56.1` | Gateway for the lab network only (not internet gateway) |
+| `sre-node-1` | Host-only adapter (`ens34`, VMnet1) | `192.168.56.11` | Static, lab-internal traffic |
+| `sre-node-1` | NAT adapter (`ens33`, VMnet8) | DHCP (VMware NAT) | Internet access for `apt`/Docker pulls only |
+| `sre-node-2` | Host-only adapter (`ens34`, VMnet1) | `192.168.56.12` | Static, lab-internal traffic |
+| `sre-node-2` | NAT adapter (`ens33`, VMnet8) | DHCP (VMware NAT) | Internet access for `apt`/Docker pulls only |
 | *(reserved)* | — | `192.168.56.2`–`.10` | Reserved, unused for now |
 | *(reserved)* | — | `192.168.56.20`+ | Reserved for future nodes if the lab grows |
 
-Interface names (`enp0s3`/`enp0s8`) are the typical VirtualBox default naming and will be
-confirmed with `ip a` once the VMs actually exist — do not treat as verified yet.
+Interface names (`ens33`/`ens34`) are the typical VMware Workstation guest naming for
+Ubuntu 22.04 (order depends on virtual PCI slot) and will be confirmed with `ip a` once the
+VMs actually exist — do not treat as verified yet.
 
 ## IP address table (fallback single-VM mode)
 
