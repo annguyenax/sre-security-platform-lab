@@ -3,18 +3,17 @@
 Keep this list short. Do not dump the full backlog here — see AGENT_PROGRESS.md for the
 full phase plan.
 
-1. Commit Phase 4A planning work (logging/phase-04-plan.md, logging/README.md,
-   troubleshooting/case-03, DECISIONS.md, docs updates) — see `AGENT_PROGRESS.md` Phase 4
-   entry for the full file list.
-2. Phase 4B: have the user manually run `sudo apt install -y loki alloy` on `sre-node-2`
-   (Grafana apt repo already trusted from Phase 3) and write `/etc/alloy/config.alloy`
-   from the content the agent provides — `sudo` required, agent will not run it.
-3. Phase 4B: deploy Alloy as a Docker container on `sre-node-1` (separate Compose project
-   under `~/sre-lab/phase-04/`, does not touch `~/sre-lab/phase-02/` or `~/sre-lab/phase-03/`),
-   mounting `/var/run/docker.sock` and `/var/log/journal` read-only.
-4. Phase 4B: add the Grafana Loki datasource, confirm real log lines from
-   `sre-lb`/`sre-app1`/`sre-app2` and both nodes' journals are queryable via LogQL, save
-   evidence under `screenshots/phase-04/`. Then deliberately reproduce the pipeline-down
-   case (`troubleshooting/case-03-loki-alloy-log-pipeline-down.md`) with real output.
-5. Update `AGENT_PROGRESS.md`, `DECISIONS.md`, and `INTERVIEW_NOTES.md` for Phase 4B once
-   verified; mark Phase 4 DONE, then start Phase 5 (DNS with dnsmasq or bind9).
+1. Commit Phase 4B work (Loki/Alloy configs, troubleshooting case-03 real results,
+   network-plan.md port updates, evidence) — see `AGENT_PROGRESS.md` Phase 4 entry for the
+   full file list.
+2. Start Phase 5 (DNS with dnsmasq or bind9): decide dnsmasq vs bind9 and record the
+   decision + rationale in `DECISIONS.md` before implementing anything.
+3. Design the Phase 5 layout (where the DNS server runs — likely `sre-node-2` per its
+   original core/observability role; which lab hostnames it resolves; how it coexists with
+   the existing `/etc/hosts` fallback) as a short plan doc, same pattern as
+   `logging/phase-04-plan.md`, before installing anything.
+4. Implement and deploy Phase 5 via SSH (same no-`sudo`-by-agent rule — flag any install
+   step needing `sudo` and hand it to the user), verify resolution with `dig`/`nslookup`
+   from both nodes, save evidence under `screenshots/phase-05/`.
+5. Update `AGENT_PROGRESS.md`, `DECISIONS.md`, and `INTERVIEW_NOTES.md` for Phase 5 once
+   verified.

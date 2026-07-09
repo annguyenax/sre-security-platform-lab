@@ -232,7 +232,8 @@ across both nodes)
 
 ## Phase 4 — Loki/Alloy or ELK logging
 
-**Status:** IN PROGRESS (Phase 4A planning done, Phase 4B implementation not started)
+**Status:** DONE (planning and implementation both complete, verified with real evidence
+across both nodes)
 
 - **Done — Phase 4A (planning):** Read CLAUDE.md, PROJECT_BRIEF.md, AGENT_PROGRESS.md,
   TODO.md, DECISIONS.md, INTERVIEW_NOTES.md, README.md,
@@ -261,23 +262,73 @@ across both nodes)
   short beginner-friendly Vietnamese explanation of logs vs. metrics, why logs help RCA,
   and how a request becomes a searchable log line — plus a short "Phase 4 preview"
   section in the existing beginner learning doc (not a rewrite).
-- **Files changed:** `logging/phase-04-plan.md` (new), `logging/README.md`,
-  `troubleshooting/case-03-loki-alloy-log-pipeline-down.md` (new), `DECISIONS.md`,
-  `TODO.md`, `INTERVIEW_NOTES.md`,
-  `docs/learning/phase-02-03-explained-for-beginners.md` (short addition only),
-  `AGENT_PROGRESS.md`.
-- **Commands run:** None — planning/documentation only, per explicit instruction. No
-  packages installed, no `sudo` used, and the Phase 2/Phase 3 stacks on both VMs were not
-  touched or modified.
-- **Verification:** N/A yet — nothing has been implemented. All verification commands are
-  documented in `logging/phase-04-plan.md` §10–11 but not executed.
-- **Errors:** None.
-- **Next step:** Phase 4B — user manually installs `loki`/`alloy` on `sre-node-2` (`sudo`
-  required), agent deploys Alloy as a Docker container on `sre-node-1`, configures both
-  Alloy instances to ship to the one Loki, adds the Grafana Loki datasource, verifies real
-  log lines are queryable, reproduces the pipeline-down case, saves evidence under
-  `screenshots/phase-04/`, then marks Phase 4 DONE before starting Phase 5 (DNS with
-  dnsmasq or bind9).
+- **Done — Phase 4B (implementation):** Before touching anything, discovered both VMs
+  were powered off (`vmrun list` showed 0 running VMs — a real infrastructure gap, not a
+  network/SSH issue); user powered them back on and confirmed Phase 2/3 were still healthy
+  after restart (`sre-lb`/`sre-app1`/`sre-app2` auto-recovered via `restart:
+  unless-stopped`; all Phase 3 systemd services `active`; round-robin curl still
+  alternated correctly). User manually ran the `sudo`-gated install
+  (`apt install -y loki alloy`, versions 3.7.2/1.17.1, via the Grafana apt repo already
+  trusted from Phase 3) and applied the agent-provided configs (`/etc/loki/config.yml` —
+  24h retention, `tsdb`/filesystem storage; `/etc/alloy/config.alloy` — journal source
+  only) — the agent never ran `sudo`. One real correction during install: the `loki` apt
+  package creates its system user with group `nogroup`, not `loki` as assumed in the
+  original `chown` command; user fixed it live (`chown -R loki:nogroup`), documented here
+  rather than silently ignored. Agent independently verified via SSH (no `sudo`):
+  `systemctl is-active loki alloy` → `active`/`active`; `curl :3100/ready` → `ready`;
+  Alloy's own logs showed clean component evaluation with no config errors. Deployed
+  `sre-alloy` as a **separate** Docker Compose project on `sre-node-1`
+  (`logging/alloy/docker-compose.yml` + `sre-node-1-config.alloy` in the repo →
+  `~/sre-lab/phase-04/`), mounting only `/var/run/docker.sock:ro` (the required baseline
+  mount — journal collection from `sre-node-1` was intentionally not pursued, per the
+  plan's "optional" designation) — confirmed clean startup, no config errors, and that
+  `sre-lb`/`sre-app1`/`sre-app2` were completely unaffected. Added the Grafana Loki
+  datasource via API (`http://localhost:3100`) — confirmed healthy ("Data source
+  successfully connected"). **Proved the full pipeline end-to-end with real data**: sent
+  a real HTTP request through HAProxy, confirmed its exact log line (`app_back/app2 ...
+  200 ...`) was found via a real LogQL query
+  (`{compose_project="phase-02", service="lb"}`) after crossing from `sre-node-1` to
+  Loki on `sre-node-2`; also found a real `sshd` session log line from `sre-node-2`'s own
+  journal via LogQL. **Deliberately reproduced the pipeline-down case**: stopped
+  `sre-alloy` on `sre-node-1`, sent a new real request through HAProxy (confirmed logged
+  locally by Docker, independent of Alloy), confirmed that request's log line was
+  **absent** from Loki while Alloy was down (the predicted gap), then restarted Alloy and
+  found — a real, documented correction to the original plan — that the missed log line
+  **was recovered retroactively** once Alloy restarted (it re-reads Docker's retained log
+  file on startup, not just new lines going forward), rather than being permanently lost
+  as the plan assumed. Final health check confirmed Phase 2, Phase 3, and Phase 4 all
+  healthy together at the end.
+- **Files changed:** `logging/phase-04-plan.md` (new, Phase 4A), `logging/README.md`,
+  `troubleshooting/case-03-loki-alloy-log-pipeline-down.md` (new in 4A, updated with real
+  results in 4B), `logging/loki/config.yml` (new), `logging/alloy/sre-node-2-config.alloy`
+  (new), `logging/alloy/sre-node-1-config.alloy` (new), `logging/alloy/docker-compose.yml`
+  (new), `architecture/network-plan.md` (added/confirmed Loki `:3100` and Alloy `:12345`
+  x2 ports, replaced the stale Phase-1 "promtail" placeholder), `DECISIONS.md`, `TODO.md`,
+  `INTERVIEW_NOTES.md`, `docs/learning/phase-02-03-explained-for-beginners.md` (short
+  addition only), `AGENT_PROGRESS.md`.
+- **Commands run (real, via SSH, no `sudo` by the agent):** `vmrun list` (Windows host,
+  discovered VMs were off), `docker compose ps`/`up -d`/`stop`/`start` (both `~/sre-lab/
+  phase-04/` on sre-node-1 and cross-checks of phase-02/phase-03), `systemctl is-active`/
+  `status` (read-only), `curl` to Loki's `/ready`, `/loki/api/v1/query_range`,
+  `/loki/api/v1/label/*/values`, Alloy's `/-/ready`, Grafana's datasource API, and
+  `docker logs sre-lb`/`sre-alloy`. Full real output saved under `screenshots/phase-04/`:
+  `loki-version.txt`, `alloy-version-node1.txt`, `alloy-version-node2.txt`,
+  `loki-query-docker-logs.txt`, `loki-query-journal.txt`,
+  `grafana-loki-datasource-health.txt`, `compose-ps-phase04-node1.txt`,
+  `pipeline-down-test.txt`.
+- **Verification:** All real, both nodes. Definition of done from
+  `logging/phase-04-plan.md` §12 met — Docker logs from `sre-node-1` (required) and
+  journal logs from `sre-node-2` (required) both proven queryable; journal from
+  `sre-node-1` (optional) was not pursued, as explicitly allowed by the plan. Retention
+  confirmed at 24h, no high-cardinality labels introduced (label values checked:
+  `service` = `alloy`/`app1`/`app2`/`lb`/`node-exporter`; `compose_project` =
+  `phase-02`/`phase-03`/`phase-04`; `node` = `sre-node-1`/`sre-node-2` — all bounded).
+- **Errors:** Two real corrections, both documented rather than hidden: (1) the `loki`
+  apt package's system user has group `nogroup`, not `loki`; (2) the pipeline-down test's
+  missed log line was recovered after Alloy restarted, contradicting the plan's assumption
+  of permanent loss for that specific (Docker-source) case. Neither blocked completion.
+- **Next step:** Start Phase 5 (DNS with dnsmasq or bind9) — decide dnsmasq vs bind9 and
+  record the decision in DECISIONS.md before implementing anything.
 
 ---
 

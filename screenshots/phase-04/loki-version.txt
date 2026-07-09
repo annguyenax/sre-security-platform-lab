@@ -1,0 +1,30 @@
+--- systemctl is-active loki alloy ---
+active
+active
+
+--- loki --version ---
+loki, version 3.7.2 (branch: release-3.7.x, revision: 7486c4a7)
+  build user:       root@623d39919632
+  build date:       2026-05-13T08:54:45Z
+  go version:       go1.26.2
+  platform:         linux/amd64
+  tags:             netgo
+
+--- alloy --version ---
+alloy, version v1.17.1 (branch: HEAD, revision: 76a2e2a)
+  build user:       root@a1a8a1781b61
+  build date:       2026-06-29T21:56:24Z
+  go version:       go1.26.4
+  platform:         linux/amd64
+  tags:             gore2regex,netgo,embedalloyui,promtail_journal_enabled
+
+--- curl http://localhost:3100/ready ---
+ready
+
+--- ls -la /var/lib/loki (read-only check) ---
+total 20
+drwxr-xr-x  5 loki nogroup 4096 Jul  9 03:02 .
+drwxr-xr-x 45 root root    4096 Jul  9 03:02 ..
+drwxr-xr-x  2 loki nogroup 4096 Jul  9 03:02 chunks
+drwxr-xr-x  2 loki nogroup 4096 Jul  9 03:02 compactor
+drwxr-xr-x  2 loki nogroup 4096 Jul  9 03:02 rules

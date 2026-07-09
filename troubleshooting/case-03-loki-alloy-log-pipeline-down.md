@@ -1,10 +1,13 @@
 # Case 03 — Loki/Alloy Log Pipeline Down
 
-Status: **planned runbook — not yet reproduced.** Written during Phase 4A (planning),
-before anything is deployed, following the same proactive-runbook approach as
-`case-01-502-bad-gateway.md` and `case-02-prometheus-target-down.md`. Will be
-deliberately reproduced with real evidence in Phase 4B. Nothing in this document is
-fabricated command output.
+Status: **Reproduced for real on 2026-07-09 (Phase 4B).** The Alloy-down scenario
+(closest to Symptom A) was deliberately induced end-to-end with real evidence — see
+"How this was actually reproduced" below for the real result, including one finding that
+differs from the original plan. Symptoms B, C, and D were **not** separately broken this
+session (the pipeline worked correctly throughout Phase 4B verification), so their
+sections below remain planned runbooks, not yet reproduced — kept for the same reason
+case-02's Symptom B stayed planned: no real failure of that kind occurred to capture
+evidence from. Real evidence: `screenshots/phase-04/pipeline-down-test.txt`.
 
 This case covers **four related but distinct symptoms** in the logging pipeline
 (`container/journal → Alloy → Loki → Grafana`), since they have different root causes and
@@ -196,25 +199,61 @@ journalctl -u loki --no-pager | grep -i -E 'cardinality|too many|limit'
 
 ---
 
-## How this will be deliberately reproduced (Phase 4B, real evidence)
+## How this was actually reproduced (Phase 4B, real evidence)
 
-Simplest, most honest reproduction, mirroring case-01/case-02's approach — break one
-layer on purpose and observe the failure propagate correctly:
 ```bash
-# Stop Alloy on sre-node-1 (Docker container)
+# 1. Stop Alloy on sre-node-1 (Docker container) — lb/app1/app2 untouched
 docker compose -f ~/sre-lab/phase-04/docker-compose.yml stop alloy
 
-# Confirm: Loki stops receiving new sre-node-1 logs (query shows a gap, not an error —
-# Loki itself is fine, it's just not getting fed)
-curl -s -G http://192.168.56.12:3100/loki/api/v1/query_range \
-  --data-urlencode 'query={node="sre-node-1"}' --data-urlencode 'limit=5'
+# 2. Generate a real request through HAProxy WHILE Alloy is down
+curl -s http://localhost/ | grep -i hostname
 
-# Restart, confirm recovery
+# 3. Query Loki for sre-node-1's lb logs — the request from step 2 is ABSENT
+curl -s -G http://192.168.56.12:3100/loki/api/v1/query_range \
+  --data-urlencode 'query={compose_project="phase-02", service="lb"}' \
+  --data-urlencode 'since=2m' --data-urlencode 'limit=10'
+
+# 4. Restart Alloy
 docker compose -f ~/sre-lab/phase-04/docker-compose.yml start alloy
+
+# 5. Generate another real request, then re-query Loki
+curl -s http://localhost/ | grep -i hostname
+curl -s -G http://192.168.56.12:3100/loki/api/v1/query_range \
+  --data-urlencode 'query={compose_project="phase-02", service="lb"}' \
+  --data-urlencode 'since=3m' --data-urlencode 'limit=15'
 ```
-Evidence would be saved as `screenshots/phase-04/pipeline-down-test.txt`, following the
-same never-fabricate rule as case-01/case-02 — this file will be updated with the real
-output and outcome once Phase 4B actually runs this, not before.
+
+**Real result** (full output in `screenshots/phase-04/pipeline-down-test.txt`):
+
+- **Step 2's request (HAProxy log line at `03:15:40.012`, backend `app1`) was confirmed
+  written by HAProxy itself** (`docker logs sre-lb` showed it immediately — proving the
+  request really happened and was logged locally, independent of Alloy).
+- **Step 3's query (while Alloy was still down) did NOT return that line** — the newest
+  entry Loki had for `sre-node-1`'s `lb` service was from *before* Alloy was stopped.
+  This confirms the pipeline gap: Alloy down → no new logs reach Loki, exactly as
+  predicted.
+- Phase 2 (`sre-lb`/`sre-app1`/`sre-app2`) was completely unaffected throughout — the
+  outage was isolated to Alloy's own container, confirmed via `docker compose ps`.
+- **Step 5's re-query (after restarting Alloy) DID return the `03:15:40.012` line that
+  was missing in step 3** — a real finding that differs from the original plan's
+  assumption. The plan expected a permanent gap for logs generated during the outage;
+  what actually happened is that Alloy's Docker log source re-reads Docker's retained
+  log file from the beginning of what's currently available when it (re)starts, not just
+  new lines going forward — so the missed line was recovered retroactively, not lost.
+  This is **not guaranteed to generalize** (e.g., if Docker's own log file had rotated or
+  been truncated during the outage window, that older data could still be genuinely
+  lost) — it's reported here as the specific, real behavior observed in this test, not
+  a general guarantee about Alloy's Docker source.
+
+### Additional interview talking point — the real finding
+
+"I planned for a permanent gap when Alloy goes down, but when I actually tested it, the
+missed log line came back once Alloy restarted — because it re-reads Docker's retained
+log file on startup rather than only picking up new lines. That's a better outcome than
+I assumed, but I was careful not to overclaim it: it depends on Docker not having rotated
+or truncated that log file during the outage, which I didn't separately test. I'd rather
+report the specific, real behavior I observed than generalize past what I actually
+verified."
 
 ## Interview talking point
 

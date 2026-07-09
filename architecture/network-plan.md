@@ -60,10 +60,11 @@ Docker bridge network `sre-lab`, subnet `172.20.0.0/24` (Compose-managed, not ye
 | LB stats page + Prometheus metrics | sre-node-1 | 8404 | TCP | Lab network (HAProxy stats UI at `/stats`, Prometheus metrics at `/metrics` since Phase 3B — **confirmed**, HAProxy's built-in exporter, scraped by Prometheus on sre-node-2) |
 | node_exporter | sre-node-1 | 9100 | TCP | Scraped by Prometheus on sre-node-2 — **confirmed** (Docker, host-namespace config: `network_mode: host`, `pid: host`, `/:/host:ro,rslave`, `--path.rootfs=/host`), Phase 3B |
 | node_exporter | sre-node-2 | 9100 | TCP | Scraped by Prometheus (self-monitoring the monitoring node) — **confirmed** (native systemd, `prometheus-node-exporter` apt package), Phase 3B. Added here; not present in the original Phase 1 table, which only reserved this port for sre-node-1. |
-| promtail | sre-node-1 | 9080 | TCP | Local health/metrics endpoint |
+| Alloy UI/API | sre-node-1 | 12345 | TCP | **Confirmed**, Docker (`grafana/alloy`), bound `127.0.0.1:12345` only (loopback, not exposed across the lab network), Phase 4B. Supersedes the original Phase 1 placeholder row for `promtail:9080` — Promtail was never used (EOL as of 2026; see DECISIONS.md), Alloy is the log agent instead. |
+| Alloy UI/API | sre-node-2 | 12345 | TCP | **Confirmed**, native systemd (`alloy` apt package), local-only, Phase 4B |
 | Prometheus | sre-node-2 | 9090 | TCP | Lab network (UI) — **confirmed**, native systemd (`prometheus` apt package), Phase 3B |
 | Grafana | sre-node-2 | 3000 | TCP | Lab network (UI) — **confirmed**, native systemd (official Grafana apt repo), Phase 3B |
-| Loki | sre-node-2 | 3100 | TCP | Written to by promtail on sre-node-1 |
+| Loki | sre-node-2 | 3100 | TCP | **Confirmed**, native systemd (`loki` apt package), 24h retention, filesystem storage. Written to by Alloy on both `sre-node-1` (cross-host push) and `sre-node-2` (localhost push), Phase 4B. |
 | DNS (dnsmasq/bind9) | sre-node-2 | 53 | TCP+UDP | Lab network (name resolution) |
 | NTP/chrony | sre-node-2 | 123 | UDP | Lab network (time sync) |
 | Ansible control | sre-node-2 | — | SSH (22) outbound | Connects out to sre-node-1 and itself, no inbound port of its own |
@@ -74,8 +75,11 @@ this table uses the current default assumptions from PROJECT_BRIEF.md.
 
 ## Service placement summary
 
-- **sre-node-1 (edge):** reverse proxy/LB, app containers, `node_exporter`, `promtail`.
-- **sre-node-2 (core):** Prometheus, Grafana, Loki, DNS, NTP/chrony, Ansible control node.
+- **sre-node-1 (edge):** reverse proxy/LB, app containers, `node_exporter`, **Alloy**
+  (log agent — supersedes the original "promtail" placeholder from Phase 1; Promtail was
+  never deployed, it's EOL as of 2026, see DECISIONS.md).
+- **sre-node-2 (core):** Prometheus, Grafana, Loki, **Alloy**, DNS, NTP/chrony, Ansible
+  control node.
 
 ## `/etc/hosts` fallback (used before real DNS exists, i.e. Phases 1–4)
 

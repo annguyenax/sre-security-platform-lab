@@ -1,0 +1,30 @@
+--- curl http://localhost:12345/-/ready (Alloy health) ---
+Alloy is ready.
+
+--- alloy service logs (check for config errors) ---
+Jul 09 03:02:47 sre-node-2 systemd[1]: Started Vendor-agnostic OpenTelemetry Collector distribution with programmable pipelines.
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.101103089Z level=info msg="Alloy is starting"
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.101170514Z level=info msg="boringcrypto enabled" enabled=false
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.101677059Z level=info msg="memory is not limited, skipping" package=github.com/KimMachineGun/automemlimit/memlimit
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.101712589Z level=info msg="no peer discovery configured: both join and discover peers are empty" service=cluster
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.103359143Z level=info msg="starting complete graph evaluation" controller_path=/ controller_id="" trace_id=d7f5f31602369caad46f96c87a9f0ff0
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.103461205Z level=info msg="running usage stats reporter"
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.103987531Z level=info msg="finished node evaluation" controller_path=/ controller_id="" trace_id=d7f5f31602369caad46f96c87a9f0ff0 node_id=loki.write.central duration=616.766µs
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.104231294Z level=info msg="finished node evaluation" controller_path=/ controller_id="" trace_id=d7f5f31602369caad46f96c87a9f0ff0 node_id=loki.source.journal.system duration=237.149µs
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.104291882Z level=info msg="finished node evaluation" controller_path=/ controller_id="" trace_id=d7f5f31602369caad46f96c87a9f0ff0 node_id=logging duration=56.249µs
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.10433082Z level=info msg="finished node evaluation" controller_path=/ controller_id="" trace_id=d7f5f31602369caad46f96c87a9f0ff0 node_id=remotecfg duration=34.892µs
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.104344525Z level=info msg="applying non-TLS config to HTTP server" service=http
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.104348135Z level=info msg="finished node evaluation" controller_path=/ controller_id="" trace_id=d7f5f31602369caad46f96c87a9f0ff0 node_id=http duration=12.416µs
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.104352361Z level=info msg="finished node evaluation" controller_path=/ controller_id="" trace_id=d7f5f31602369caad46f96c87a9f0ff0 node_id=cluster duration=820ns
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.104360048Z level=info msg="finished node evaluation" controller_path=/ controller_id="" trace_id=d7f5f31602369caad46f96c87a9f0ff0 node_id=otel duration=979ns
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.104365078Z level=info msg="finished node evaluation" controller_path=/ controller_id="" trace_id=d7f5f31602369caad46f96c87a9f0ff0 node_id=labelstore duration=1.954µs
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.10437248Z level=info msg="finished node evaluation" controller_path=/ controller_id="" trace_id=d7f5f31602369caad46f96c87a9f0ff0 node_id=tracing duration=3.799µs
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.104378091Z level=info msg="finished node evaluation" controller_path=/ controller_id="" trace_id=d7f5f31602369caad46f96c87a9f0ff0 node_id=livedebugging duration=2.376µs
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.104382439Z level=info msg="finished node evaluation" controller_path=/ controller_id="" trace_id=d7f5f31602369caad46f96c87a9f0ff0 node_id=ui duration=883ns
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.104385384Z level=info msg="finished complete graph evaluation" controller_path=/ controller_id="" trace_id=d7f5f31602369caad46f96c87a9f0ff0 duration=1.332326ms
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.104490551Z level=info msg="{^_^} Alloy is running"
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.104886136Z level=info msg="scheduling loaded components and services" controller_id=""
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.105698605Z level=error msg="failed to register collector with remote server" service=remotecfg id=fd0f6796-e055-4db7-822d-8f5d2053f689 name="" err="noop client"
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.107098335Z level=info msg="now listening for http traffic" service=http addr=127.0.0.1:12345
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.107345246Z level=info msg="starting cluster node" service=cluster peers_count=0 peers="" advertise_addr=127.0.0.1:12345 minimum_cluster_size=0 minimum_size_wait_timeout=0s
+Jul 09 03:02:48 sre-node-2 alloy[2642]: ts=2026-07-09T03:02:48.108305574Z level=info msg="peers changed" service=cluster peers_count=1 min_cluster_size=0 peers=sre-node-2

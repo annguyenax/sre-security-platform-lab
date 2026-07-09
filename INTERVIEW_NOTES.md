@@ -365,3 +365,54 @@ Good for a last read-through the night before an interview.
   metrics. Loki stores it indexed only by those labels, and Grafana queries Loki with
   LogQL — filtering by label first, then by text inside the line. I made sure I could
   explain that whole chain before writing a single line of config."
+
+---
+
+## Phase 4B — Centralized logging: Loki + Grafana Alloy (implementation, real evidence)
+
+- **What I built:** Deployed Loki + Alloy natively on sre-node-2 and Alloy as a Docker
+  container on sre-node-1, then proved the entire pipeline with a real HTTP request —
+  from HAProxy's log line, through Alloy, across the network, into Loki, found again by
+  a real LogQL query.
+- **Likely question 1:** "Walk me through how you proved a log actually made it through
+  the whole pipeline, not just that each piece was 'running.'"
+  **Answer:** "I sent a real curl request through HAProxy on sre-node-1, then went to
+  sre-node-2 and queried Loki with `{compose_project=\"phase-02\", service=\"lb\"}` — and
+  found that exact log line, timestamp and all. That's proof the whole chain worked:
+  Docker captured it, Alloy read it through the socket, labeled it, pushed it across the
+  host-only network, and Loki stored it queryably. Checking that each service was
+  'active' wouldn't have proven any of that — only an actual end-to-end log line does."
+- **Likely question 2:** "You mentioned the VMs were off when you started — how did you
+  handle that?"
+  **Answer:** "I checked with `vmrun list` before assuming anything was a network or SSH
+  problem, saw zero VMs running, and stopped to ask the user to power them back on rather
+  than guessing at .vmx paths and starting them myself — that's a system-state change
+  outside what I'd been asked to manage. Once they were back up, I didn't just assume
+  Phase 2 and 3 survived the restart — I re-verified container status, systemd service
+  status, and round-robin behavior for real before touching anything new."
+- **Likely question 3:** "Did the pipeline-down test go exactly as planned?"
+  **Answer:** "Not quite, and it's the most interesting part. I expected that a log
+  written while Alloy was down would be permanently missing from Loki. When I stopped
+  Alloy, sent a request, and queried Loki, that log line was indeed absent — as expected.
+  But after I restarted Alloy, that same missing line showed up in Loki afterward. Alloy's
+  Docker log source re-reads whatever Docker still has on disk when it starts, not just
+  new lines going forward, so the outage caused a delay, not permanent loss — at least for
+  this log source. I updated the runbook to say exactly that, including the caveat that
+  it might not hold if Docker's log file had been rotated during the outage, since I didn't
+  test that separately."
+- **Likely question 4:** "Why didn't you collect sre-node-1's system journal through
+  Alloy, if the plan mentioned it?"
+  **Answer:** "The plan explicitly marked that as optional, not baseline, because reading
+  the host's journal from inside a container needs group/permission access that wasn't
+  guaranteed to just work. Since the actual requirement — proving Docker container logs
+  are searchable — was already met and verified, I didn't spend time on the optional part
+  in this pass. That was a decision made during planning, not something I skipped
+  silently during implementation."
+- **Likely question 5:** "What went wrong during the sre-node-2 install, and how did you
+  handle it?"
+  **Answer:** "The `loki` package created its system user with group `nogroup` instead of
+  `loki`, which I'd assumed in my original chown command. The user hit that error running
+  the sudo-gated install themselves, fixed it live, and told me — I verified the result
+  afterward rather than assuming my original command was right. Small thing, but it's the
+  same principle as the 502-versus-503 correction back in Phase 2: real output overrides
+  what I assumed beforehand, every time."

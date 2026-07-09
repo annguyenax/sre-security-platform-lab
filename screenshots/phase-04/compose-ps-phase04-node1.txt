@@ -1,0 +1,26 @@
+--- sre-node-1: phase-02 (HAProxy/app) ---
+NAME       IMAGE                COMMAND                  SERVICE   CREATED        STATUS          PORTS
+sre-app1   traefik/whoami       "/whoami"                app1      17 hours ago   Up 17 minutes   80/tcp
+sre-app2   traefik/whoami       "/whoami"                app2      17 hours ago   Up 17 minutes   80/tcp
+sre-lb     haproxy:2.8-alpine   "docker-entrypoint.s…"   lb        17 hours ago   Up 17 minutes   0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:8404->8404/tcp, [::]:8404->8404/tcp
+
+--- sre-node-1: phase-03 (node_exporter) ---
+NAME                IMAGE                                     COMMAND                  SERVICE         CREATED        STATUS          PORTS
+sre-node-exporter   quay.io/prometheus/node-exporter:latest   "/bin/node_exporter …"   node-exporter   14 hours ago   Up 17 minutes   
+
+--- sre-node-1: phase-04 (alloy) ---
+NAME        IMAGE                  COMMAND                  SERVICE   CREATED              STATUS              PORTS
+sre-alloy   grafana/alloy:latest   "/bin/alloy run --se…"   alloy     About a minute ago   Up About a minute   127.0.0.1:12345->12345/tcp
+
+--- sre-node-2: prometheus/grafana/node_exporter/loki/alloy ---
+active
+active
+active
+active
+active
+
+--- Prometheus targets still all up? ---
+haproxy up
+node_sre_node_1 up
+node_sre_node_2 up
+prometheus up

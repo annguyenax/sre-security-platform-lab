@@ -1,0 +1,16 @@
+// Alloy config for sre-node-2 (native systemd install).
+// Loki is on the SAME host here, so this pushes to localhost, not across the network.
+// Collects: system journal (sshd, systemd units) + Prometheus/Grafana/node_exporter
+// service logs, since those are ordinary systemd units and already flow through journald.
+
+loki.source.journal "system" {
+  path       = "/var/log/journal"
+  labels     = { node = "sre-node-2", job = "journal" }
+  forward_to = [loki.write.central.receiver]
+}
+
+loki.write "central" {
+  endpoint {
+    url = "http://localhost:3100/loki/api/v1/push"
+  }
+}

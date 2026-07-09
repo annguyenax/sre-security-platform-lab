@@ -1,0 +1,14 @@
+--- docker compose ps (phase-04, sre-node-1) ---
+NAME        IMAGE                  COMMAND                  SERVICE   CREATED          STATUS          PORTS
+sre-alloy   grafana/alloy:latest   "/bin/alloy run --se…"   alloy     30 seconds ago   Up 29 seconds   127.0.0.1:12345->12345/tcp
+
+--- Alloy health (localhost, loopback-only) ---
+Alloy is ready.
+
+--- alloy --version (from inside container) ---
+alloy, version v1.17.1 (branch: HEAD, revision: 76a2e2a)
+  build user:       root@buildkitsandbox
+  build date:       2026-06-29T21:57:59Z
+  go version:       go1.26.4
+  platform:         linux/amd64
+  tags:             gore2regex,netgo,embedalloyui,promtail_journal_enabled

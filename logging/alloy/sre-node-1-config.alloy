@@ -1,0 +1,44 @@
+// Alloy config for sre-node-1 (Docker container).
+// Baseline/required: Docker container logs from sre-lb, sre-app1, sre-app2.
+// Journal source intentionally omitted here (optional per phase-04-plan.md §4 —
+// requires host systemd-journal group access from inside the container, not pursued
+// in this pass to keep the baseline simple and working).
+
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "docker_logs" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "compose_project"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+  rule {
+    target_label = "node"
+    replacement  = "sre-node-1"
+  }
+  rule {
+    target_label = "job"
+    replacement  = "docker"
+  }
+}
+
+loki.source.docker "containers" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.docker.containers.targets
+  labels     = {}
+  relabel_rules = discovery.relabel.docker_logs.rules
+  forward_to = [loki.write.central.receiver]
+}
+
+loki.write "central" {
+  endpoint {
+    url = "http://192.168.56.12:3100/loki/api/v1/push"
+  }
+}
