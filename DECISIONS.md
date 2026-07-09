@@ -228,3 +228,72 @@ it, which conflicts with the project's explicit "avoid over-engineering" rule.
 **Revisit if:** A later phase (e.g. Phase 10 troubleshooting/RCA) needs per-container
 resource attribution to diagnose a specific incident — at that point cAdvisor would earn
 its place with a concrete use case behind it.
+
+---
+
+## 2026-07-09 — Logging stack: Loki + Grafana Alloy vs ELK/EFK
+
+**Options considered:** (a) Loki + Grafana Alloy, (b) ELK/EFK (Elasticsearch +
+Logstash/Filebeat + Kibana).
+
+**Decision:** Loki + Grafana Alloy.
+
+**Why:** Loki indexes only labels, not full log text, which keeps disk usage far smaller
+than Elasticsearch's full inverted index — a real constraint here since disk space on
+these lab VMs is limited. It also reuses the Grafana instance already deployed in Phase 3
+(one more datasource, same login, same UI), instead of introducing a second query tool
+(Kibana) to run and explain. Elasticsearch and Logstash are both JVM processes that
+typically want 2GB+ heap each even in small setups — a heavier footprint than this lab's
+constrained VMs comfortably support alongside the Prometheus/Grafana/node_exporter stack
+already running natively on `sre-node-2`.
+
+**Revisit if:** A later need for heavy full-text search across large log volumes emerges
+that LogQL's label-first model can't handle well — at that point ELK's full-text index
+would earn its heavier resource cost.
+
+---
+
+## 2026-07-09 — Log collector: Grafana Alloy, not Promtail
+
+**Options considered:** Promtail (the traditional Loki-ecosystem log shipper), Grafana
+Alloy (Grafana Labs' current unified telemetry collector).
+
+**Decision:** Grafana Alloy. Promtail is explicitly excluded as the baseline log agent.
+
+**Why:** Promtail is EOL as of 2026. Grafana Labs has been directing all new log
+(and broader telemetry) collection work toward Alloy, which replaces Promtail, the old
+Grafana Agent, and overlaps with OpenTelemetry Collector functionality in one binary.
+Building a portfolio project around a tool that's already past end-of-life is a weak
+interview position — "why did you choose a deprecated tool?" is not a question worth
+having to answer. Alloy is the currently-supported, officially-recommended path, so it's
+what this project uses instead, even though Promtail has a longer track record and more
+existing tutorials.
+
+**Revisit if:** Alloy's Docker/journal log-source components turn out to be substantially
+less mature or harder to configure than Promtail's in practice during Phase 4B — the EOL
+status of Promtail would still stand, but the tradeoff would be worth re-examining and
+documenting honestly if it comes up.
+
+---
+
+## 2026-07-09 — Loki/Alloy placement: native on sre-node-2, Docker on sre-node-1
+
+**Options considered:** Run Loki and both Alloy instances the same way everywhere
+(all-Docker or all-native), vs. matching each node's existing pattern from Phase 2/3.
+
+**Decision:** Loki + Alloy on `sre-node-2` run **native** (systemd, via the Grafana apt
+repo already added there in Phase 3 for Grafana itself). Alloy on `sre-node-1` runs as a
+**Docker container**, in its own separate Compose project, alongside (but independent of)
+the existing Phase 2/3 Docker projects there.
+
+**Why:** This continues the exact placement logic already established and justified in
+Phase 3 (see the "Monitoring stack on sre-node-2: native systemd vs Docker" entry above):
+`sre-node-1` is Docker-first (Phase 2's HAProxy/app stack, Phase 3's `node_exporter`), so
+adding Alloy there as a container is one more use of a tool already installed. `sre-node-2`
+is native-systemd-first (Phase 3's Prometheus/Grafana/`node_exporter`), and critically, the
+Grafana apt repository is *already added and trusted* on that host — so `loki` and `alloy`
+apt packages install with zero new repo/trust setup, not just "no new Docker daemon."
+
+**Revisit if:** The Grafana apt repo's `loki`/`alloy` packages turn out to be missing,
+broken, or too outdated on Ubuntu 22.04 in practice — at that point Docker on `sre-node-2`
+(or manual binary + systemd unit installation) would need to be reconsidered.

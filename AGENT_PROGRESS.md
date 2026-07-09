@@ -230,17 +230,54 @@ across both nodes)
 
 ---
 
-## Phase 4 — Loki/Promtail or ELK logging
+## Phase 4 — Loki/Alloy or ELK logging
 
-**Status:** NOT STARTED
+**Status:** IN PROGRESS (Phase 4A planning done, Phase 4B implementation not started)
 
-- **Done:** —
-- **Files changed:** —
-- **Commands run:** —
-- **Verification:** —
-- **Errors:** —
-- **Next step:** Choose Loki/Promtail vs ELK (see DECISIONS.md), centralize logs from app
-  + LB + system, verify searchability in Grafana/Kibana.
+- **Done — Phase 4A (planning):** Read CLAUDE.md, PROJECT_BRIEF.md, AGENT_PROGRESS.md,
+  TODO.md, DECISIONS.md, INTERVIEW_NOTES.md, README.md,
+  docs/learning/phase-02-03-explained-for-beginners.md, monitoring/phase-03-plan.md,
+  docs/phase-02-commands.md, architecture/network-plan.md, docker/docker-compose.yml, and
+  docker/haproxy/haproxy.cfg to ground the plan in the current state (Phase 3 done, commit
+  `9dc35e3`). Compared Loki+Alloy vs ELK/EFK and recommended Loki+Alloy (lighter footprint
+  given limited disk space, reuses the Grafana instance already deployed in Phase 3).
+  **Explicitly excluded Promtail** as the log agent because it is EOL as of 2026 — used
+  **Grafana Alloy** instead, per direct instruction. Designed placement continuing Phase
+  3's per-node pattern: Loki + Alloy **native systemd** on `sre-node-2` (reusing the
+  Grafana apt repo already trusted there from Phase 3 — no new repo, no Docker); Alloy as
+  a **Docker container** on `sre-node-1` in its own separate Compose project
+  (`~/sre-lab/phase-04/`), collecting Docker container logs (`sre-lb`/`sre-app1`/
+  `sre-app2` via the Docker socket) and the system journal, shipping across the host-only
+  network to the one central Loki on `sre-node-2`. Defined ports (Loki `:3100`, matching
+  the reservation already in network-plan.md since Phase 1; Alloy UI `:12345`,
+  loopback-only), log sources per node, a deliberately low-cardinality label set (`node`,
+  `job`, `service`, `compose_project` — explicitly excluding container IDs/IPs/request IDs
+  as labels), conservative retention (24–72h, filesystem storage, given limited disk),
+  an example (not-yet-applied) Alloy config showing the intended pipeline shape, the
+  evidence file list for `screenshots/phase-04/`, and exact Phase 4B commands. Wrote a
+  proactive troubleshooting runbook covering four related pipeline-down symptoms (Alloy→
+  Loki unreachable, Loki-up-but-Grafana-empty, Docker logs not collected, and
+  high-cardinality-label noise), to be reproduced with real evidence in Phase 4B. Added a
+  short beginner-friendly Vietnamese explanation of logs vs. metrics, why logs help RCA,
+  and how a request becomes a searchable log line — plus a short "Phase 4 preview"
+  section in the existing beginner learning doc (not a rewrite).
+- **Files changed:** `logging/phase-04-plan.md` (new), `logging/README.md`,
+  `troubleshooting/case-03-loki-alloy-log-pipeline-down.md` (new), `DECISIONS.md`,
+  `TODO.md`, `INTERVIEW_NOTES.md`,
+  `docs/learning/phase-02-03-explained-for-beginners.md` (short addition only),
+  `AGENT_PROGRESS.md`.
+- **Commands run:** None — planning/documentation only, per explicit instruction. No
+  packages installed, no `sudo` used, and the Phase 2/Phase 3 stacks on both VMs were not
+  touched or modified.
+- **Verification:** N/A yet — nothing has been implemented. All verification commands are
+  documented in `logging/phase-04-plan.md` §10–11 but not executed.
+- **Errors:** None.
+- **Next step:** Phase 4B — user manually installs `loki`/`alloy` on `sre-node-2` (`sudo`
+  required), agent deploys Alloy as a Docker container on `sre-node-1`, configures both
+  Alloy instances to ship to the one Loki, adds the Grafana Loki datasource, verifies real
+  log lines are queryable, reproduces the pipeline-down case, saves evidence under
+  `screenshots/phase-04/`, then marks Phase 4 DONE before starting Phase 5 (DNS with
+  dnsmasq or bind9).
 
 ---
 

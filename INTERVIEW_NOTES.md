@@ -315,3 +315,53 @@ Good for a last read-through the night before an interview.
   needed. That's the actual behavior I'd want to point to in an interview: not 'I installed
   monitoring,' but 'I broke something on purpose and watched the system correctly detect
   and clear it.'"
+
+---
+
+## Phase 4A — Centralized logging: Loki + Grafana Alloy (planning)
+
+- **What I built:** A logging architecture plan — tool comparison, explicit rejection of
+  a deprecated tool, per-node placement continuing Phase 3's pattern, a deliberately
+  low-cardinality label design, disk-aware retention limits, and a fourth troubleshooting
+  runbook — before installing anything.
+- **Why:** Same discipline as every prior phase — decide and justify on paper first,
+  especially since disk space is limited and the live Phase 2/3 stacks must not break.
+- **Likely question 1:** "Why Loki instead of the ELK stack?"
+  **Answer:** "Loki only indexes labels, not full log text, so its disk footprint is much
+  smaller than Elasticsearch's full inverted index — and disk space is a real constraint
+  on these lab VMs. It also reuses the Grafana instance I already have running from
+  Phase 3, so there's no second UI like Kibana to stand up and explain. Elasticsearch and
+  Logstash are both JVM processes that typically want a couple GB of heap each even at
+  small scale — more than I want to add on top of what's already running."
+- **Likely question 2:** "Why not use Promtail? Isn't that the standard Loki log shipper?"
+  **Answer:** "It has been historically, but Promtail is end-of-life as of 2026 — Grafana
+  Labs has moved all new development to Alloy, which unifies log, metric, and trace
+  collection into one agent. Building a new portfolio project around a tool that's already
+  deprecated is a bad look in an interview if someone asks why — so I used the
+  currently-supported replacement instead, even though it means less tutorial content to
+  lean on."
+- **Likely question 3:** "Why does Alloy run in Docker on one node but natively on the
+  other?"
+  **Answer:** "I continued the exact same reasoning from Phase 3: sre-node-1 is
+  Docker-first because that's what's already there from Phase 2, so Alloy is one more
+  container. sre-node-2 is native-systemd-first, and specifically it already has the
+  Grafana apt repository trusted and configured from installing Grafana itself in Phase 3
+  — so installing Loki and Alloy there via apt adds zero new setup, not just 'no Docker.'
+  Consistency for its own sake wasn't the goal; reusing what's already trusted per node
+  was."
+- **Likely question 4:** "How do you keep this from filling up the disk, given it's
+  limited?"
+  **Answer:** "Two levers. First, Loki's retention is planned at 24 to 72 hours, not weeks
+  — this is a demo lab, not a system that needs long-term log history. Second, I
+  deliberately kept the label set small — node, job, service, compose_project — and
+  explicitly excluded things like container IDs or client IPs from becoming labels,
+  because Loki's cost scales with label cardinality, not log volume. Both of those are
+  planning decisions made before anything is installed, not settings I'd have to
+  discover I need after running out of space."
+- **Likely question 5:** "How does a request actually end up as a searchable log line?"
+  **Answer:** "The container writes a log line to stdout, Docker captures it, Alloy reads
+  it through the Docker socket and attaches a few labels, then pushes it over the network
+  to Loki — push, not pull, which is the opposite direction from how Prometheus scrapes
+  metrics. Loki stores it indexed only by those labels, and Grafana queries Loki with
+  LogQL — filtering by label first, then by text inside the line. I made sure I could
+  explain that whole chain before writing a single line of config."

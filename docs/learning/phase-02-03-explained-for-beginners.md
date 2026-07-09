@@ -422,6 +422,31 @@ thực sự tin — và có bằng chứng thật để trình bày, không ch�
 
 ---
 
+# PHẦN 6 — Phase 4 preview: Logging (chuẩn bị, chưa triển khai)
+
+Phase 4 (đang ở bước **lập kế hoạch**, chưa cài gì) sẽ thêm **log tập trung** vào hệ
+thống, dùng **Loki + Grafana Alloy** (không dùng Promtail vì Promtail đã EOL năm 2026).
+
+Khác biệt cốt lõi so với Phase 3: Phase 3 thu thập **metric** (con số đo theo thời gian,
+ví dụ CPU 45%); Phase 4 thu thập **log** (dòng text mô tả một sự kiện cụ thể, ví dụ "lúc
+10:03:05, HAProxy nhận request GET / và trả về 200"). Metric cho biết **có chuyện gì đang
+xảy ra**; log cho biết **chuyện gì đã thực sự xảy ra**, chi tiết đến từng dòng — đây là lý
+do log quan trọng cho RCA (phân tích nguyên nhân gốc): metric giúp phát hiện sự cố nhanh,
+log giúp tìm ra vì sao.
+
+Kiến trúc dự kiến: `Alloy` (chạy trên cả 2 node — Docker trên `sre-node-1`, native
+`systemd` trên `sre-node-2`) đọc log từ container (`sre-lb`, `sre-app1`, `sre-app2`) và từ
+system journal, gắn nhãn (label) đơn giản (`node`, `job`, `service`, `compose_project`),
+rồi **đẩy** (push) log đó tới `Loki` chạy trên `sre-node-2` (`:3100`). `Grafana` (đã có từ
+Phase 3) chỉ cần thêm 1 datasource Loki để xem log ngay trong cùng giao diện đã quen.
+
+Xem chi tiết đầy đủ (kiến trúc, port, nhãn, giới hạn lưu trữ do ổ đĩa có hạn, kịch bản
+troubleshooting) tại [`logging/phase-04-plan.md`](../../logging/phase-04-plan.md). Tài
+liệu này sẽ được cập nhật thêm phần Phase 4 chi tiết khi Phase 4 thực sự triển khai xong
+(Phase 4B), giống cách Phase 2/3 đã được viết ở trên.
+
+---
+
 ## Bằng chứng gốc (không tự diễn giải thêm)
 
 Toàn bộ nội dung phía trên tham chiếu tới các file thật sau, đã commit trong repo:
