@@ -474,6 +474,27 @@ Xem chi tiết đầy đủ tại
 
 ---
 
+# PHẦN 8 — Phase 7 preview: Tự động hóa bằng Bash/Python (chuẩn bị, chưa triển khai)
+
+Phase 7 (đang ở bước **lập kế hoạch**, chưa viết script nào) sẽ gộp các lệnh kiểm tra thủ
+công đã làm suốt từ Phase 2 tới Phase 5 (kiểm tra Docker, Prometheus, Loki, DNS, giờ...)
+thành vài **script tự động** — chạy 1 lệnh thay vì gõ hàng chục lệnh SSH mỗi lần muốn biết
+"hệ thống có ổn không."
+
+**Bash** dùng để SSH vào 2 VM kiểm tra Docker/systemd/DNS/giờ (vì những thứ này chỉ xem
+được khi đứng trên đúng máy). **Python** dùng để gọi thẳng API của Prometheus/Loki qua
+mạng (không cần SSH, vì 2 dịch vụ này có sẵn "cửa API" trả JSON). Python sẽ chỉ dùng thư
+viện có sẵn (không cài thêm `requests`) để tránh phải cài đặt thêm gì.
+
+Một điểm quan trọng: script sẽ chạy **từ máy Windows** (giống mọi thao tác từ đầu dự án
+tới giờ), nhưng máy Windows **chưa** biết phân giải tên `.lab` (bước đó là tùy chọn, đã bỏ
+qua ở Phase 5) — nên phần kiểm tra liên quan tên `.lab` phải chạy qua SSH vào 1 trong 2 VM.
+
+Xem chi tiết đầy đủ tại
+[`automation/phase-07-plan.md`](../../automation/phase-07-plan.md).
+
+---
+
 ## Bằng chứng gốc (không tự diễn giải thêm)
 
 Toàn bộ nội dung phía trên tham chiếu tới các file thật sau, đã commit trong repo:

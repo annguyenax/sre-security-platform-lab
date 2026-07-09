@@ -359,3 +359,54 @@ high-availability requirement on DNS itself.
 
 **Revisit if:** `sre-node-2` becomes a single point of failure that matters for a later
 phase's demonstration goals — not anticipated given PROJECT_BRIEF's scope.
+
+---
+
+## 2026-07-09 — Automation scripts run from the Windows host, not a Linux node
+
+**Options considered:** Run the Phase 7 Bash/Python scripts from the Windows host (via
+Git Bash + the existing SSH aliases), vs. installing/running them on `sre-node-2`.
+
+**Decision:** Windows host.
+
+**Why:** Every phase from 1 through 5 has actually been operated from the Windows host —
+SSH key auth to both nodes has existed since Phase 2B, and it's already the machine used
+to run every verification command in this project so far. Running scripts from there
+requires no new setup. `sre-node-2` has deliberately stayed minimal (no Docker, per the
+Phase 3 placement decision) — installing a Python toolchain there just to run health
+checks would repeat the "why add a new footprint" question already settled for that node
+in earlier phases. The Windows host can also reach Prometheus/Loki's HTTP APIs directly
+by IP over the host-only network (already proven in Phases 2–4), so Python scripts don't
+need SSH at all.
+
+**Known caveat this creates:** the Windows host's own DNS resolver was never pointed at
+`dnsmasq` (Phase 5 explicitly left that as an optional, undone convenience) — so any
+check needing `.lab` name resolution must run *inside* an SSH session on a node that has
+working `.lab` resolution, not natively on Windows. This is a real design constraint
+carried into `automation/phase-07-plan.md` §2, not an oversight discovered later.
+
+**Revisit if:** This lab ever adds a scheduled/unattended automation requirement (e.g.
+cron-based checks) that specifically needs to run without the Windows host being on — at
+that point a Linux-node-resident script would be reconsidered.
+
+---
+
+## 2026-07-09 — Python dependency policy: standard library only, no `requests`
+
+**Options considered:** Use the `requests` library for Phase 7's Python scripts, vs.
+Python's built-in `urllib.request` + `json`.
+
+**Decision:** Standard library only (`urllib.request`, `json`) — no `requests`.
+
+**Why:** Both required Python scripts (`check_prometheus_targets.py`,
+`check_loki_query.py`) only need a single HTTP GET and a JSON parse, with a timeout —
+exactly what `urllib.request` already does without any extra library. Avoiding `requests`
+means no `pip install` step, no dependency-version drift to manage, and no risk of a
+script failing due to a missing package rather than a real infrastructure problem
+(directly relevant to `troubleshooting/case-05`'s Symptom E). This matches the project's
+running theme of not adding footprint without a concrete need driving it.
+
+**Revisit if:** A future script genuinely needs something `urllib.request` handles
+awkwardly (e.g. complex multipart uploads, connection pooling across many hosts) — at
+that point `requests` would be introduced deliberately, with its own DECISIONS.md entry,
+not silently.

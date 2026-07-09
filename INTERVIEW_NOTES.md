@@ -514,3 +514,53 @@ Good for a last read-through the night before an interview.
   over SSH rather than trusting the paste, which is actually how I caught both of the
   real findings above — I was looking at real output, not assuming the plan matched
   reality."
+
+---
+
+## Phase 7A — Bash/Python automation (planning)
+
+- **What I built:** A plan for a small set of health-check scripts that replace the
+  manual, multi-command verification I've been doing by hand since Phase 2 — with a
+  deliberate Bash-vs-Python split, a documented DNS constraint that shapes the design,
+  and a dependency policy decided before writing a single line of code.
+- **Why:** Same discipline as every phase — decide the shape and the constraints on paper
+  first, especially since a health-check tool that lies (false PASS/FAIL) is worse than
+  no tool at all.
+- **Likely question 1:** "Why run these scripts from the Windows host instead of a Linux
+  node?"
+  **Answer:** "Because that's already how this entire project has been operated — every
+  verification command since Phase 1 has run from there, over SSH keys set up in Phase
+  2B. Installing Python on sre-node-2 just to run health checks would repeat a question
+  I'd already settled in Phase 3: that node stays minimal on purpose. The Windows host
+  can also reach Prometheus and Loki's APIs directly over the network, so I don't even
+  need SSH for the Python half."
+- **Likely question 2:** "Why split checks between Bash and Python instead of just
+  picking one language?"
+  **Answer:** "They're suited to different jobs here. Docker and systemd state only exist
+  on the machine you're checking, so those checks have to run over SSH — that's a natural
+  fit for Bash. Prometheus and Loki expose HTTP APIs directly, so hitting those is just an
+  HTTP GET and a JSON parse — no SSH needed, and Python's standard library handles that
+  cleanly. I didn't pick languages arbitrarily; I picked based on how each thing is
+  actually reachable."
+- **Likely question 3:** "You flagged a DNS limitation before writing any code — what was
+  it?"
+  **Answer:** "The Windows host's own resolver was never pointed at dnsmasq — that was an
+  explicitly optional step in Phase 5 that I didn't do. So a script running directly on
+  Windows can't resolve `.lab` names itself. Any check that needs a `.lab` hostname has to
+  run inside an SSH session on a node that already resolves it correctly, not natively on
+  the machine orchestrating everything. I'd rather design around a real constraint now
+  than discover it mid-implementation."
+- **Likely question 4:** "Why avoid the `requests` library for the Python scripts?"
+  **Answer:** "Both scripts only need one HTTP GET and a JSON parse with a timeout —
+  exactly what Python's built-in urllib.request already does. Using requests would mean a
+  pip install step and a dependency to keep working, for no actual capability I need. If
+  a future script genuinely needed something requests does better, I'd add it
+  deliberately with its own decision recorded, not by default."
+- **Likely question 5:** "What's the biggest risk with a health-check script, in your
+  view?"
+  **Answer:** "That it lies — reports PASS when something's actually broken, or FAILs on
+  a harmless blip. That's worse than not having the script at all, because people start
+  trusting it. So before writing any check logic, I planned the verification method: for
+  any disagreement, run the exact manual command the script ran and compare, side by
+  side. That's in the troubleshooting runbook as its own symptom category, not an
+  afterthought."

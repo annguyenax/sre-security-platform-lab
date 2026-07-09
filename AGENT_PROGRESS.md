@@ -452,15 +452,51 @@ its content lives here now. Phase numbering for Phase 7 onward is unchanged.
 
 ## Phase 7 — Bash/Python automation
 
-**Status:** NOT STARTED
+**Status:** IN PROGRESS (Phase 7A planning done, Phase 7B implementation not started)
 
-- **Done:** —
-- **Files changed:** —
-- **Commands run:** —
-- **Verification:** —
-- **Errors:** —
-- **Next step:** Write scripts for a real operational task (health checks, log rotation,
-  backup, deployment helper, etc.) with verification steps.
+- **Done — Phase 7A (planning):** Read CLAUDE.md, PROJECT_BRIEF.md, AGENT_PROGRESS.md,
+  TODO.md, DECISIONS.md, INTERVIEW_NOTES.md, README.md, architecture/network-plan.md,
+  architecture/phase-05-dns-time-plan.md, monitoring/README.md, logging/README.md,
+  troubleshooting/case-01 through case-04, and
+  docs/learning/phase-02-03-explained-for-beginners.md to ground the plan in the current
+  state (Phase 5 done, commit `06bb17b`). Explained why automation matters here (reduce
+  repeated manual verification across Phases 2–5, consistent health checks, faster
+  evidence collection, fewer human errors, demonstrates the JD's "Bash, Python" keyword).
+  Recommended running scripts from the **Windows host** (not a Linux node) — matches how
+  every phase has actually been operated, SSH key auth already exists, Python isn't
+  needed on the deliberately-minimal `sre-node-2`. Flagged one real technical constraint
+  this creates: the Windows host's own resolver was never pointed at `dnsmasq` (Phase 5
+  left that optional), so any `.lab`-hostname check must run over SSH on a node with
+  working `.lab` resolution, not natively on Windows — shaping the Bash-vs-Python split
+  (Bash scripts SSH out for Docker/systemd/DNS/time checks; Python scripts hit
+  Prometheus/Loki's HTTP APIs directly by IP, no SSH needed). Planned 4 Bash scripts
+  (`health-check.sh`, `collect-evidence.sh`, `check-dns-time.sh`,
+  `check-docker-stack.sh`) and 2 required + 1 optional Python script
+  (`check_prometheus_targets.py`, `check_loki_query.py`, optional
+  `generate_status_report.py`), each mapped to exactly which phase/service it checks.
+  Defined expected behavior (PASS/FAIL output, non-zero exit on failure, no `sudo`, no
+  destructive actions, timeouts on every network call) and the evidence file list for
+  `screenshots/phase-07/`. Decided **standard-library-only Python** (`urllib.request` +
+  `json`, no `requests`) since the two required scripts don't need anything more, avoiding
+  a `pip install` step and a new dependency-failure mode. Wrote a proactive
+  troubleshooting runbook covering six symptoms (missing SSH alias, a genuinely down
+  service, DNS-caused false failures, timeouts, missing Python dependency, and false
+  positive/negative results), to be reproduced with real evidence in Phase 7B. Added a
+  beginner-friendly Vietnamese explanation of why automation matters, the Bash-vs-Python
+  split, and the Windows-host DNS caveat.
+- **Files changed:** `automation/phase-07-plan.md` (new), `automation/README.md` (new),
+  `troubleshooting/case-05-automation-script-failure.md` (new), `DECISIONS.md`, `TODO.md`,
+  `INTERVIEW_NOTES.md`, `docs/learning/phase-02-03-explained-for-beginners.md` (short
+  addition only), `AGENT_PROGRESS.md`.
+- **Commands run:** None — planning/documentation only, per explicit instruction. No
+  scripts written or run, no `sudo` used, Phase 2/3/4/5 stacks were not touched.
+- **Verification:** N/A yet — nothing has been implemented. All planned checks are
+  documented in `automation/phase-07-plan.md` §3–§7 but not executed.
+- **Errors:** None.
+- **Next step:** Phase 7B — write and run the 4 Bash scripts and 2 (or 3) Python scripts
+  exactly per the plan, save real evidence under `screenshots/phase-07/`, reproduce at
+  least one `troubleshooting/case-05` symptom with real output, then mark Phase 7 DONE
+  before starting Phase 8 (Ansible automation).
 
 ---
 
