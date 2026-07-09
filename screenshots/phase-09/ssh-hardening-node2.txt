@@ -1,0 +1,51 @@
+=== ssh-hardening-node2.txt - Phase 9C - 2026-07-09 10:01:11 UTC ===
+
+--- Step 1: created /etc/ssh/sshd_config.d/99-lab-hardening.conf (per original instruction), user-run ---
+sudo sshd -t: SYNTAX OK
+
+--- Step 1 result: sudo sshd -T effective config, BEFORE reload (REAL - override did NOT take effect) ---
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication yes    <-- still yes! 99- lost to 50-cloud-init.conf
+kbdinteractiveauthentication no
+
+REAL FINDING: the 99- prefix sorts AFTER 50-cloud-init.conf lexically, and OpenSSH's
+Include applies first-obtained-value-wins per keyword - so cloud-init's
+'PasswordAuthentication yes' (processed first) won over our file's 'no'. No reload
+was performed at this point - the live sshd process was never touched with a
+non-functional override in place.
+
+--- Step 2: renamed to 01-lab-hardening.conf (sudo mv, no reload yet), user-run ---
+sudo sshd -t: SYNTAX OK
+
+--- Step 2 result: sudo sshd -T effective config, AFTER rename, BEFORE reload (REAL) ---
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no     <-- now correctly overridden
+kbdinteractiveauthentication no
+
+--- Step 3: sudo systemctl reload ssh, user-run ---
+systemctl is-active ssh: active
+
+--- Step 3 result: sudo sshd -T effective config, AFTER reload (REAL) ---
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+kbdinteractiveauthentication no
+
+--- User-run verification: fresh key-based SSH session from PowerShell, AFTER reload ---
+sre-node-2
+sre
+SSH_KEY_LOGIN_OK
+
+--- Agent-independent verification: fresh key-based SSH session AFTER reload ---
+sre-node-2
+sre
+SSH_KEY_LOGIN_OK
+
+--- Agent-independent verification: /etc/ssh/sshd_config.d/ listing (confirms final filename) ---
+total 16
+drwxr-xr-x 2 root root 4096 Jul  9 09:58 .
+drwxr-xr-x 4 root root 4096 Jul  8 08:24 ..
+-rw-r--r-- 1 root root  137 Jul  9 09:56 01-lab-hardening.conf
+-rw------- 1 root root   27 Jul  8 07:48 50-cloud-init.conf

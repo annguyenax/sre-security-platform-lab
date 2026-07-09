@@ -3,25 +3,26 @@
 Keep this list short. Do not dump the full backlog here — see AGENT_PROGRESS.md for the
 full phase plan.
 
-Phase 9B (read-only hardening audit) is DONE — see `hardening/README.md` and
-`screenshots/phase-09/hardening-audit-summary.md` for real, verified results. Phase 9C
-(safe changes) has not started.
+Phase 9C's one planned change (SSH password-auth hardening) is DONE and verified on both
+nodes — see `hardening/README.md`. Firewall hardening (`ufw`) remains explicitly out of
+scope until separately approved.
 
-1. Phase 9C, lowest risk first: correct the Loki `9096/tcp` port-table documentation gap
-   in `architecture/network-plan.md` and `hardening/phase-09-plan.md` §5 — a docs-only
-   fix, no system change, safe to do before anything else.
-2. Phase 9C: disable SSH password login (`PasswordAuthentication no` in the cloud-init
-   drop-in or a new `sshd_config.d` file) — the audit's most justified candidate. Apply
-   **last**, only with `automation/scripts/health-check.sh` + `ansible-playbook
-   validate-all.yml` run before and after, and only with a **second**, independent SSH
-   session open to confirm connectivity survives before closing the first.
-3. Phase 9C (optional, lower priority): evaluate scoping Prometheus/Grafana/Loki/
-   node_exporter's listen address to the host-only interface instead of `*` — needs its
-   own small plan/rollback before touching any service config.
-4. Do **not** enable `ufw` yet — not justified by the Phase 9B audit (no urgent exposure
-   found), and the port table needs correcting (task 1) before any firewall rule set is
-   written.
+1. Decide whether Phase 9 needs another sub-round (scoping Prometheus/Grafana/Loki/
+   node_exporter's listen address to the host-only interface instead of `*` — the one
+   remaining open, lower-priority candidate from the Phase 9B audit) or whether Phase 9
+   is sufficient as-is and the project should move to Phase 10.
+2. If firewall hardening is approved later: correct the port table is already done
+   (Loki's 9096 added to `architecture/network-plan.md`) — the next step would be
+   writing the exact `ufw` allow-rule set from that table before ever running
+   `ufw enable`, per `hardening/phase-09-plan.md` §6's ordering rule (SSH allow rule
+   first, verify, then everything else).
+3. Start Phase 10 (troubleshooting scenarios + RCA reports) planning: decide which 2+
+   incidents to deliberately induce (backend down, disk full, DNS failure are the
+   PROJECT_BRIEF-suggested examples) and how they differ from the failure modes already
+   covered in cases 01–07.
+4. Write Phase 10A planning doc (`troubleshooting/phase-10-plan.md`, same
+   plan-before-implement pattern as every prior phase) — incident scope, diagnostic
+   tools to use (tcpdump/ss/netstat/dig/curl), RCA report format.
 5. Update `AGENT_PROGRESS.md`, `DECISIONS.md`, `INTERVIEW_NOTES.md`, and `TODO.md` once
-   Phase 9C changes are verified with before/after evidence under
-   `screenshots/phase-09/`; mark Phase 9 DONE, then start Phase 10 (troubleshooting
-   scenarios + RCA reports).
+   Phase 10 planning is done; then implement and verify with real evidence, mark Phase
+   10 DONE, and move to Phase 11 (README + CV bullets + interview notes).

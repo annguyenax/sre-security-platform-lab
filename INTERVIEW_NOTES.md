@@ -850,3 +850,65 @@ Good for a last read-through the night before an interview.
   `systemctl is-active`, `ps aux`, `df -h`, and so on), so that result was expected, not
   a surprise — but I verified it rather than assumed it, the same standard this project
   has held to since Phase 2."
+
+---
+
+## Phase 9C — SSH password-authentication hardening (implementation, real evidence)
+
+- **What I built:** Applied the one hardening change the Phase 9B audit actually
+  justified — disabling SSH password authentication on both nodes via a new drop-in
+  config — verified with a fresh key-based session after each change, and caught a real,
+  significant configuration bug mid-rollout before it ever reached the live SSH daemon.
+- **Why:** Same discipline as every phase, sharpened for the highest-risk change in the
+  whole project so far — validate before reload, reload (not restart), verify a brand
+  new session works, one node at a time.
+- **Likely question 1:** "Walk me through what actually went wrong during this change."
+  **Answer:** "I was told to create `99-lab-hardening.conf` on both nodes. On the first
+  node, the file that actually got created was named `01-lab-hardening.conf` instead —
+  and it worked immediately. When I applied the literal `99-` name to the second node,
+  the effective config check (`sshd -T`) showed password authentication was *still
+  enabled* — the file existed, the syntax was valid, but the setting hadn't taken
+  effect. Comparing the two nodes' different real results is what led me to the actual
+  cause: OpenSSH loads `sshd_config.d/*.conf` files in alphabetical order and uses
+  whichever value it encounters *first* for a given setting. The cloud-init-managed file
+  is named `50-cloud-init.conf` — a name starting with '01' sorts before it and wins; a
+  name starting with '99' sorts after it and loses."
+- **Likely question 2:** "How did you make sure that mistake never reached a live
+  system?"
+  **Answer:** "By treating `sudo sshd -T` as the real verification step, not `sudo sshd
+  -t`. Syntax validation only tells you the file is well-formed — it says nothing about
+  which value wins when two files set the same directive. I checked the *effective*,
+  merged configuration before ever reloading `sshd` on either node, specifically so a
+  configuration mistake like this one would show up while the live daemon still had the
+  old, working config loaded — not after I'd already trusted a syntax-only check and
+  reloaded."
+- **Likely question 3:** "Why create a brand-new file instead of just editing the
+  cloud-init one directly?"
+  **Answer:** "Two reasons. First, that file is cloud-init-managed — a future cloud-init
+  run could silently regenerate or overwrite it, taking my hardening with it. Second, a
+  separate file is a much cleaner rollback: if something goes wrong, I delete one file
+  and reload, rather than having to remember and undo a specific edit inside a file I
+  don't otherwise own. The tradeoff this exposed is that a *new* file's precedence
+  relative to the *existing* one isn't automatic — you have to actually think about load
+  order, which is exactly the lesson this round taught me directly, not just in theory."
+- **Likely question 4:** "How did you verify the change actually worked, beyond the
+  config check?"
+  **Answer:** "Two independent people, two independent SSH connections. After each node's
+  reload, the user opened a brand-new terminal and confirmed a key-based login still
+  worked — and I did the same thing myself, separately, from my own tool session. I
+  didn't treat the user's report as sufficient on its own, either: their first message
+  for the first node actually still had an unfilled placeholder — literally the text
+  '<paste output>' — where real output should have been. I caught that, didn't accept it
+  as evidence, and ran my own fresh SSH check before considering that node done. Real
+  verification, not an assumption that a described step must have produced the expected
+  result."
+- **Likely question 5:** "How do you know Phase 2 through 8 weren't affected by an SSH
+  configuration change?"
+  **Answer:** "I ran the same before/after health-check discipline as every risky change
+  in this project — Phase 7's `health-check.sh` and Phase 8's Ansible `validate-all.yml`,
+  both before touching SSH at all and again immediately after both nodes were done.
+  Identical, all-clear results both times. That also happens to prove something specific
+  to this change: Ansible's own connection from the control node to the other node uses
+  key-based auth exclusively, so if password-auth hardening had broken key-based login
+  somehow, Phase 8's validation would have failed immediately — it didn't, which is
+  itself real evidence the change was safe, not just an assumption that it should be."

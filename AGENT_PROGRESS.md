@@ -700,7 +700,8 @@ its content lives here now. Phase numbering for Phase 7 onward is unchanged.
 
 ## Phase 9 — OS hardening
 
-**Status:** IN PROGRESS (Phase 9A planning done, Phase 9B read-only audit done, Phase 9C not started)
+**Status:** IN PROGRESS (Phase 9A planning done, Phase 9B read-only audit done, Phase 9C
+SSH password-auth hardening done — one change only; firewall hardening not started)
 
 - **Done — Phase 9A (planning):** Read CLAUDE.md, PROJECT_BRIEF.md, AGENT_PROGRESS.md,
   TODO.md, DECISIONS.md, INTERVIEW_NOTES.md, README.md, architecture/network-plan.md,
@@ -833,6 +834,85 @@ its content lives here now. Phase numbering for Phase 7 onward is unchanged.
   apply only the audit-justified candidates, one at a time, with `health-check.sh` +
   `validate-all.yml` run before and after each, starting with the lowest-risk change and
   saving SSH/firewall changes for last.
+- **Done — Phase 9C (SSH password-authentication hardening — the one change for this
+  round):** Confirmed both VMs running and ran `automation/scripts/health-check.sh`
+  (`ALL CHECKS PASSED`) and `ansible-playbook validate-all.yml` (`failed=0` both hosts)
+  as the pre-change baseline. Prepared a new drop-in,
+  `/etc/ssh/sshd_config.d/01-lab-hardening.conf` (repo source of truth:
+  `hardening/ssh/01-lab-hardening.conf`), setting `PasswordAuthentication no`,
+  `KbdInteractiveAuthentication no`, `ChallengeResponseAuthentication no`,
+  `PubkeyAuthentication yes`, `PermitRootLogin no` — deliberately a separate file rather
+  than editing the cloud-init-managed `50-cloud-init.conf` directly, per instruction.
+  Applied to `sre-node-1` first (user-run, `sudo`-gated: create file, `sudo sshd -t`
+  syntax check, `sudo sshd -T` effective-config check *before* any reload, then
+  `sudo systemctl reload ssh`) — the agent never ran `sudo`. **Real, significant finding
+  during implementation:** the file that actually got created on `sre-node-1` was named
+  `01-lab-hardening.conf`, not `99-lab-hardening.conf` as originally instructed for this
+  round. When the identical procedure was then run on `sre-node-2` with the literal
+  `99-lab-hardening.conf` name, `sudo sshd -T` (checked *before* any reload, exactly as
+  the rules required) showed `passwordauthentication` **still `yes`** — the override had
+  not taken effect, even though the file existed and passed syntax validation. Comparing
+  the two nodes' different real results revealed the root cause: OpenSSH's `Include`
+  resolves `*.conf` files in lexical order with first-obtained-value-wins per keyword,
+  and `50-cloud-init.conf` (which sets `PasswordAuthentication yes`) sorts before
+  `99-lab-hardening.conf` but *after* `01-lab-hardening.conf` — so the `01-` prefix wins
+  the override, `99-` loses it. Caught entirely at the pre-reload verification step; the
+  live `sshd` process on `sre-node-2` was never reloaded with the non-functional `99-`
+  version in place. **Standardized both nodes on `01-lab-hardening.conf`** — renamed on
+  `sre-node-2` (`sudo mv`, no content change), re-verified via `sudo sshd -T` *before*
+  reloading (now correctly showed `passwordauthentication no`), then
+  `sudo systemctl reload ssh`. After each node's reload, verified a **fresh, independent
+  key-based SSH session** two ways: once via the user's own paste, and once
+  independently by the agent itself over a brand-new SSH connection from the Windows
+  host (`hostname && whoami && echo SSH_KEY_LOGIN_OK`, both nodes, both succeeded) — the
+  agent did not accept the user's first pasted "verification" for `sre-node-1` at face
+  value, since that message's output line still literally read `<paste output>` (an
+  unfilled placeholder), and independently re-ran the check itself before treating the
+  change as verified. Re-ran `health-check.sh` and `validate-all.yml` after the entire
+  change: identical all-clear results on both, confirming zero impact on Phase
+  2/3/4/5/7/8 — including confirming Ansible's own SSH connection from `sre-node-2` to
+  `sre-node-1` (which also uses key-based auth exclusively) still works. Corrected the
+  Loki `9096/tcp` port-table documentation gap (found in Phase 9B) in
+  `architecture/network-plan.md`, per this round's explicit instruction. `ufw` was not
+  touched — firewall hardening remains explicitly out of scope.
+- **Files changed:** `hardening/ssh/01-lab-hardening.conf` (new; a `99-lab-hardening.conf`
+  version was created and then removed/superseded during this same round, per the real
+  finding above), `hardening/README.md` (updated with real Phase 9C results),
+  `architecture/network-plan.md` (added the Loki `9096/tcp` port row),
+  `troubleshooting/case-07-hardening-lockout-or-service-breakage.md` (updated with the
+  real filename-ordering finding), `TODO.md`, `INTERVIEW_NOTES.md`, `AGENT_PROGRESS.md`.
+- **Commands run (user-run, `sudo`-gated — the agent never ran `sudo`):** on both nodes:
+  `sudo tee .../99-lab-hardening.conf` (sre-node-2) / equivalent creating
+  `01-lab-hardening.conf` (sre-node-1), `sudo sshd -t`, `sudo sshd -T | grep -Ei ...`
+  (before and after reload), `sudo systemctl reload ssh`, and on `sre-node-2` only,
+  `sudo mv 99-lab-hardening.conf 01-lab-hardening.conf`. **Commands run by the agent (no
+  `sudo`, real, from the Windows host):** `vmrun list`, `automation/scripts/
+  health-check.sh` (before and after), `ansible-playbook validate-all.yml` (before and
+  after), fresh independent `ssh ... "hostname && whoami && echo SSH_KEY_LOGIN_OK"` on
+  both nodes after each reload, `ls -la /etc/ssh/sshd_config.d/` and `cat
+  .../01-lab-hardening.conf` on both nodes (world-readable, confirming real filenames/
+  content without needing `sudo`). Full real output saved under `screenshots/phase-09/`:
+  `pre-hardening-health-check.txt`, `pre-hardening-validate-all.txt`,
+  `ssh-hardening-node1.txt`, `ssh-hardening-node2.txt`,
+  `post-hardening-health-check.txt`, `post-hardening-validate-all.txt`.
+- **Verification:** All real. Effective SSH config confirmed correct on both nodes
+  (`permitrootlogin no`, `pubkeyauthentication yes`, `passwordauthentication no`,
+  `kbdinteractiveauthentication no`), independently by the agent as well as the user.
+  Health checks identical before/after.
+- **Errors:** One real, significant finding, documented rather than hidden: the
+  originally-instructed `99-lab-hardening.conf` filename does not override
+  `50-cloud-init.conf`'s `PasswordAuthentication yes`, due to OpenSSH's lexical
+  `Include` ordering and first-value-wins semantics — caught before any reload, fixed by
+  renaming to `01-lab-hardening.conf` on both nodes. One process note: the user's first
+  `sre-node-1` verification message contained an unfilled `<paste output>` placeholder
+  instead of real output; the agent did not accept it and independently re-verified with
+  its own fresh SSH session before proceeding. No lockout occurred on either node at any
+  point.
+- **Next step:** Firewall hardening (`ufw`) remains explicitly out of scope until
+  separately approved. If continuing Phase 9 later: consider scoping
+  Prometheus/Grafana/Loki/node_exporter's listen address to the host-only interface
+  instead of `*` (Phase 9B's other open candidate), or move on to Phase 10
+  (troubleshooting scenarios + RCA reports) if Phase 9 is considered sufficient as-is.
 
 ---
 

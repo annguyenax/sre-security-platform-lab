@@ -1,11 +1,11 @@
 # Case 07 — Hardening Lockout or Service Breakage
 
-Status: **Phase 9B (read-only audit) found one real, worth-documenting correction to this
-runbook's own assumptions — see "Real finding from Phase 9B" below.** No SSH lockout or
-service breakage has actually happened (Phase 9C, the only sub-phase that could cause
-one, has not started) — the scenarios and fixes below remain the planned diagnostic and
-rollback approach, not yet exercised for real, same as the untested scenarios in cases
-01–06 before their first real reproduction.
+Status: **Phase 9C (SSH password-auth hardening) applied successfully to both nodes on
+2026-07-09 — no lockout occurred, but a real, significant implementation bug was found
+and fixed mid-rollout. See "Real finding from Phase 9C" below.** Phase 9B (read-only
+audit) separately found one real correction to this runbook's own firewall-check
+assumption — see "Real finding from Phase 9B" below. Firewall-related scenarios (2–5)
+remain planned, not yet exercised for real, since `ufw` hardening is still out of scope.
 
 **This case is different in severity from every prior one.** Cases 01–06 covered
 application/observability/automation failures that could always be diagnosed and fixed
@@ -241,6 +241,58 @@ curl -s --max-time 5 http://192.168.56.12:9090/api/v1/targets
 
 ---
 
+## Real finding from Phase 9C: a `99-` prefixed SSH drop-in silently loses to cloud-init
+
+**No lockout happened** — this finding was caught entirely through the pre-reload
+verification step (`sudo sshd -T`), before the live `sshd` process was ever touched with
+a non-functional change. It's included here because it's exactly the kind of "the change
+looks successful but silently isn't" failure mode this runbook exists to catch.
+
+**What happened:** Phase 9C's plan was to create
+`/etc/ssh/sshd_config.d/99-lab-hardening.conf` with `PasswordAuthentication no` (among
+other directives) on both nodes. On `sre-node-1`, the file that actually got created was
+named `01-lab-hardening.conf` instead of `99-`. On `sre-node-2`, the file was created
+exactly as planned, `99-lab-hardening.conf`. The two nodes then produced **different real
+results** from the identical file *content*: `sre-node-1`'s `sudo sshd -T` immediately
+showed `passwordauthentication no` (the override worked); `sre-node-2`'s showed
+`passwordauthentication yes` — **unchanged**, despite the file existing and passing
+`sudo sshd -t`'s syntax check.
+
+**Root cause:** OpenSSH's `Include /etc/ssh/sshd_config.d/*.conf` (already present in the
+main `sshd_config`) expands matching files in **lexical filename order**, and for most
+keywords, `sshd_config(5)`'s documented behavior is **"the first obtained value will be
+used."** `50-cloud-init.conf` (which sets `PasswordAuthentication yes`) sorts before
+`99-lab-hardening.conf` alphabetically, so cloud-init's value was encountered first and
+won. `01-lab-hardening.conf` sorts *before* `50-cloud-init.conf`, so on `sre-node-1` the
+override's value was encountered first instead, and won correctly. Comparing the two
+nodes' genuinely different `sshd -T` results side by side — rather than assuming the
+change worked identically everywhere just because the file content was identical — is
+what surfaced this.
+
+**How it was caught before any risk:** the verification sequence required by this
+phase's rules — create the file, `sudo sshd -t` (syntax only), then `sudo sshd -T`
+(effective config) **before ever reloading** — meant the non-functional `99-` version on
+`sre-node-2` was discovered while the live `sshd` process still had the *old* (working)
+configuration loaded. Nothing was reloaded until the effective config was confirmed
+correct. If the reload had been attempted on faith after only a syntax check, the change
+would have "succeeded" (valid syntax, service reloaded, no error) while silently not
+hardening anything — a false sense of security, not a lockout, but arguably a worse
+outcome to discover later during a security review than to catch immediately.
+
+**Fix:** both nodes standardized on `01-lab-hardening.conf` (renamed on `sre-node-2` via
+`sudo mv`, no content change, re-verified with `sudo sshd -T` before reloading — still
+correct — then `sudo systemctl reload ssh`, then a fresh key-based SSH session confirmed
+independently by both the user and the agent). The repo's source-of-truth file
+(`hardening/ssh/01-lab-hardening.conf`) documents this finding in its own header comment,
+not just here.
+
+**Interview-relevant nuance:** "the file has the right content" and "the file actually
+takes effect" are two different claims, and OpenSSH's `Include` + first-match-wins
+semantics mean a correctly-written drop-in can be silently ignored based purely on its
+filename relative to other files in the same directory — worth checking with `sshd -T`
+specifically, not just `sshd -t`, whenever more than one file in `sshd_config.d/` sets
+the same directive.
+
 ## Real finding from Phase 9B: `systemctl is-active ufw` is not a reliable firewall check
 
 **This doesn't fit neatly under Scenarios 1–5 above** — it's not a lockout or a broken
@@ -297,3 +349,16 @@ it's exactly the kind of gap that matters in a real audit: the tool that's easie
 check without elevated privileges isn't always the tool that answers the real question,
 and I'd rather catch that during a calm, planned audit than discover it later while
 troubleshooting an actual incident under pressure."
+
+### Additional interview talking point — the Phase 9C finding
+
+"When I actually implemented the SSH hardening change, the two nodes gave me genuinely
+different results from what I'd intended to be identical configs: one node's password
+login was disabled immediately, the other's wasn't, even though I'd written the exact
+same file content to both. I didn't just assume the second node needed a reload or more
+time — I compared the two nodes' actual directory listings and found the file names
+themselves differed, which pointed straight at OpenSSH's include-ordering rules. That's
+the kind of bug that's dangerous specifically because it fails quietly: syntax check
+passes, the file exists, nothing errors — but the setting you think you applied never
+actually takes effect. Catching it with `sshd -T` before ever reloading, on both nodes,
+meant I never reloaded a config I hadn't already confirmed was correct."

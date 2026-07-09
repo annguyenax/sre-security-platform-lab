@@ -3,10 +3,11 @@
 OS hardening and exposure review for both lab VMs. See
 [phase-09-plan.md](phase-09-plan.md) for the full design.
 
-**Phase 9A (planning) done. Phase 9B (read-only audit) done** — 12 categories audited
-for real on both nodes, evidence saved under
-[`../screenshots/phase-09/`](../screenshots/phase-09/). **Phase 9C (safe hardening
-changes) not started** — nothing has been changed on either VM yet.
+**Phase 9A (planning) done. Phase 9B (read-only audit) done. Phase 9C (SSH password-auth
+hardening) done** — the one planned low-risk change has been applied to both nodes, real
+evidence saved under [`../screenshots/phase-09/`](../screenshots/phase-09/). Firewall
+hardening (`ufw`) has **not** been done — that remains out of scope until explicitly
+approved.
 
 ## Baseline philosophy
 
@@ -19,7 +20,8 @@ in. So Phase 9 is split into three sub-phases, each gated on the one before it:
 - **9B:** a **read-only audit** — 12 categories, done for real, nothing changed.
 - **9C:** **safe, low-risk changes only**, one at a time, each with a documented
   rollback, each verified with Phase 7's `health-check.sh` and Phase 8's
-  `validate-all.yml` before moving to the next. Not started.
+  `validate-all.yml` before moving to the next. **One change done: SSH password-auth
+  disabled on both nodes** (see below). Firewall changes remain out of scope.
 
 ## Phase 9B real results (see `../screenshots/phase-09/hardening-audit-summary.md` for full detail)
 
@@ -65,6 +67,51 @@ in. So Phase 9 is split into three sub-phases, each gated on the one before it:
   and after the audit, with identical results — confirming the audit itself changed
   nothing.
 
+## Phase 9C real results: SSH password-authentication hardening
+
+Applied `PasswordAuthentication no`, `KbdInteractiveAuthentication no`,
+`ChallengeResponseAuthentication no`, `PubkeyAuthentication yes`, `PermitRootLogin no` on
+both nodes via a new drop-in file, `/etc/ssh/sshd_config.d/01-lab-hardening.conf` (repo
+source of truth: `hardening/ssh/01-lab-hardening.conf`) — deliberately a *separate* file
+rather than editing the cloud-init-managed `50-cloud-init.conf` directly, so it survives
+a future cloud-init run and has its own clean rollback (remove the file, reload).
+
+**Real, significant finding during implementation:** the file was originally created as
+`99-lab-hardening.conf`, per this round's initial instruction. On `sre-node-2`, that
+name **did not take effect** — `sudo sshd -T` still showed `passwordauthentication yes`
+even after the file existed and passed syntax validation. Root cause: OpenSSH's
+`Include` directive resolves `*.conf` files in **lexical filename order** and uses
+**first-obtained-value-wins** per keyword — `50-cloud-init.conf` sorts before
+`99-lab-hardening.conf`, so cloud-init's `PasswordAuthentication yes` was processed
+*first* and won. On `sre-node-1`, the file had (independently) been created as
+`01-lab-hardening.conf` instead, which sorts *before* `50-cloud-init.conf` — and its
+override worked immediately. Comparing the two real, different results side by side is
+what revealed the root cause. **Both nodes are now standardized on the `01-` prefix**,
+verified via `sudo sshd -T` to actually take effect, on both nodes, both before and after
+reload.
+
+**Verification, both nodes:** `sudo sshd -t` (syntax) passed before any reload;
+`sudo sshd -T`'s effective config was checked *before* reload (to catch the ordering
+issue without ever touching the live `sshd` process) and confirmed again *after*
+`sudo systemctl reload ssh` (not a restart); a **fresh, independent key-based SSH
+session** was verified from the Windows host after each reload — by the user and,
+separately, by the agent itself, not accepted on trust. `automation/scripts/
+health-check.sh` and `ansible-playbook validate-all.yml` were run before and after the
+entire change and produced identical, all-clear results on both occasions — the SSH
+hardening had zero effect on Phase 2/3/4/5/7/8.
+
+**No `sudo` was run by the agent at any point** — every `sudo`-gated command (creating
+the file, `sshd -t`, `sshd -T`, the rename, `systemctl reload ssh`) was run by the user
+directly, with the agent independently verifying the result afterward (a fresh SSH
+session, and — where world-readable — the file's own contents) rather than trusting
+pasted output alone; one placeholder ("`<paste output>`") in an early user message was
+caught and independently re-verified rather than accepted as evidence.
+
+See `screenshots/phase-09/ssh-hardening-node1.txt` and `ssh-hardening-node2.txt` for the
+full real command sequence and output on each node, and
+`troubleshooting/case-07-hardening-lockout-or-service-breakage.md`'s new "Real
+finding from Phase 9C" section for the complete root-cause writeup.
+
 ## Required open ports (corrected against real audit results — see `phase-09-plan.md` §5)
 
 - **`sre-node-1`:** 22 (SSH), 80 (HAProxy), 8404 (HAProxy stats/metrics), 9100
@@ -82,16 +129,18 @@ missing `9096/tcp` port table gap is corrected, the exact allow-rule set is writ
 down, the SSH allow rule for port 22 is confirmed in place, and a **second**, independent
 SSH session confirms connectivity survives before the original session is ever closed.
 
-## Phase 9C candidates (from the real Phase 9B audit — not applied yet)
+## Phase 9C candidates — status
 
-**Justified:** (1) disable SSH password login — the clearest finding, low-risk since key
-auth is proven working; (2) correct the port-table documentation gap for Loki's 9096;
-(3) consider scoping observability services to the host-only interface instead of `*`.
-**Not justified yet:** further `PermitRootLogin` restriction (already safe), `ufw`
-enablement (nothing urgent, and the port table needs fixing first), `fail2ban` (zero
-failed logins found), `auditd` (no compliance need, disk still limited), removing
-packages (nothing unused found). Full reasoning in
-`../screenshots/phase-09/hardening-audit-summary.md`.
+**Done:** (1) disable SSH password login — applied and verified on both nodes (see
+above). **Done (docs-only):** (2) the port-table documentation gap for Loki's 9096 —
+corrected in `architecture/network-plan.md`. **Still open, not applied:** (3) consider
+scoping observability services to the host-only interface instead of `*` — needs its
+own small plan/rollback before touching any service config, not part of this round.
+**Not justified:** further `PermitRootLogin` restriction (already safe, and now `no`
+rather than `without-password` after this round's change), `ufw` enablement (nothing
+urgent, explicitly out of scope this round), `fail2ban` (zero failed logins found),
+`auditd` (no compliance need, disk still limited), removing packages (nothing unused
+found). Full reasoning in `../screenshots/phase-09/hardening-audit-summary.md`.
 
 See [`../troubleshooting/case-07-hardening-lockout-or-service-breakage.md`](../troubleshooting/case-07-hardening-lockout-or-service-breakage.md)
 for the failure-mode runbook, now corrected with Phase 9B's real firewall-check finding.
