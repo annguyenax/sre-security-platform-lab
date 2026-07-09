@@ -912,3 +912,61 @@ Good for a last read-through the night before an interview.
   key-based auth exclusively, so if password-auth hardening had broken key-based login
   somehow, Phase 8's validation would have failed immediately — it didn't, which is
   itself real evidence the change was safe, not just an assumption that it should be."
+
+---
+
+## Phase 9D — Firewall (UFW) hardening planning
+
+- **What I built:** A plan for enabling `ufw` on both nodes — an expected-port table,
+  a safe rule strategy, the exact future rollout sequence, and a rollback plan — without
+  touching `ufw` itself at all. Also expanded my troubleshooting runbook with two new
+  scenarios specific to this lab's actual topology (Ansible's control-node traffic, and
+  the risk of applying a rule to the wrong node).
+- **Why:** Firewall hardening is a bigger blast radius than Phase 9C's SSH change — one
+  wrong rule can affect SSH, HAProxy, all of Prometheus/Grafana/Loki, DNS, and Ansible at
+  once, instead of just one login path. That's worth an even more careful plan-first
+  pass than SSH hardening got.
+- **Likely question 1:** "Why split this into a planning phase and a separate,
+  not-yet-approved implementation phase, when Phase 9C just went straight to
+  implementation?"
+  **Answer:** "Scope and risk. Phase 9C was one config file, one setting, already
+  narrowly justified by a specific audit finding. A firewall touches every service in
+  the lab at once, and getting the rule set wrong in either direction — too permissive,
+  or missing something like DNS's TCP fallback — has a much wider blast radius. I wanted
+  the full port table, the rule strategy, and the rollback plan reviewed and approved on
+  their own, separately from the moment any `ufw enable` command actually runs."
+- **Likely question 2:** "What's the one rule that matters most here?"
+  **Answer:** "Allow SSH before you ever enable the firewall, and confirm it's allowed
+  before you flip the switch — not after. `ufw`'s default-deny-incoming policy blocks
+  everything that isn't explicitly allowed, immediately, the moment it's enabled. On a
+  lab with no console access, getting that order wrong means the only way back in is
+  physically sitting at the VM's own screen in VMware, which defeats the entire point of
+  managing this remotely."
+- **Likely question 3:** "You flagged an open decision about Loki's gRPC port instead of
+  just picking one — why?"
+  **Answer:** "Because I don't have a strong justification either way yet. This lab runs
+  a single Loki instance, so nothing today actually needs that port reachable from
+  another host — which argues for not allowing it at all. But it's possible a future
+  phase adds something that does need it. Rather than silently pick one path and bury
+  the reasoning, I wrote it down as an explicit decision point for whoever runs Phase 9E,
+  so it gets a deliberate answer instead of a default."
+- **Likely question 4:** "How is this plan different because of what you learned in
+  Phase 9C?"
+  **Answer:** "Phase 9C taught me that 'the change looks like it should work' and 'the
+  change actually works' can be two different things, and the way to close that gap is
+  to verify the *effective* state before ever touching something live. I carried that
+  directly into this plan: enable `ufw` on one node, open a brand-new SSH session to
+  prove access before closing the old one, check the actual services work — not just
+  that the daemon reports 'active' — and only then move to the second node. Nothing here
+  is enabled on faith that the rule set is correct."
+- **Likely question 5:** "Why did you add scenarios about Ansible and about applying a
+  rule to the wrong node — those seem specific to this lab, not generic firewall
+  advice."
+  **Answer:** "Because generic advice wouldn't have caught them. Ansible's SSH traffic
+  to `sre-node-1` comes from `sre-node-2`'s IP, not the Windows host's — a firewall rule
+  that only accounts for 'my laptop's IP' would look completely fine to a human testing
+  from their own terminal while silently breaking Phase 8's automation. And applying a
+  rule to the wrong node is a very real risk specifically because the plan requires
+  having multiple SSH sessions open across two hosts during a one-node-at-a-time
+  rollout — that's a mistake this exact rollout process makes more likely, not a
+  hypothetical one copied from a generic firewall checklist."

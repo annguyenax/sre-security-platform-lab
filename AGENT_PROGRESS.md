@@ -701,7 +701,8 @@ its content lives here now. Phase numbering for Phase 7 onward is unchanged.
 ## Phase 9 — OS hardening
 
 **Status:** IN PROGRESS (Phase 9A planning done, Phase 9B read-only audit done, Phase 9C
-SSH password-auth hardening done — one change only; firewall hardening not started)
+SSH password-auth hardening done, Phase 9D firewall planning done; Phase 9E firewall
+implementation not started)
 
 - **Done — Phase 9A (planning):** Read CLAUDE.md, PROJECT_BRIEF.md, AGENT_PROGRESS.md,
   TODO.md, DECISIONS.md, INTERVIEW_NOTES.md, README.md, architecture/network-plan.md,
@@ -913,6 +914,79 @@ SSH password-auth hardening done — one change only; firewall hardening not sta
   Prometheus/Grafana/Loki/node_exporter's listen address to the host-only interface
   instead of `*` (Phase 9B's other open candidate), or move on to Phase 10
   (troubleshooting scenarios + RCA reports) if Phase 9 is considered sufficient as-is.
+- **Done — Phase 9D (firewall/UFW planning):** Read CLAUDE.md, `hardening/
+  phase-09-plan.md`, `hardening/README.md`, `hardening/ssh/01-lab-hardening.conf`,
+  `troubleshooting/case-07-hardening-lockout-or-service-breakage.md`, AGENT_PROGRESS.md,
+  TODO.md, DECISIONS.md, INTERVIEW_NOTES.md, `architecture/network-plan.md`,
+  `automation/README.md`, `ansible/README.md`, and `screenshots/phase-09/
+  hardening-audit-summary.md` to ground the plan in the real, current state (Phase 9C
+  done — SSH password auth disabled on both nodes, key-based SSH confirmed working;
+  `ufw` confirmed `inactive` on both nodes per Phase 9B's real audit; Loki's `9096/tcp`
+  gRPC port already documented in `architecture/network-plan.md` per Phase 9C). Wrote
+  `hardening/firewall-plan.md`: explained why firewall hardening matters here (reduce
+  exposed ports beyond what each service's own config happens to bind to — Phase 9B
+  found `node_exporter`/Prometheus/Grafana/Loki all bound to `*`, not just the host-only
+  IP — allow only required lab traffic, protect SSH and observability services as the
+  next layer after Phase 9C's SSH auth hardening, document exposure clearly). Split the
+  work explicitly into **Phase 9D (planning, this entry) and a future Phase 9E
+  (implementation, not started)**. Built the expected-port table per node directly from
+  `architecture/network-plan.md`'s already-confirmed/corrected port list and Phase 9B's
+  real `ss -tulnp` findings (`sre-node-1`: 22, 80, 8404, 9100, Alloy's 12345 excluded
+  since it's confirmed loopback-only; `sre-node-2`: 22, 53/tcp+udp, 3000, 9090, 9100,
+  3100, 9096, Alloy's 12345 also excluded) — and flagged Loki's `9096/tcp` as an
+  explicit **open decision** for whoever executes Phase 9E (allow from `sre-node-1`
+  only, or don't allow it at all, since nothing in this lab's current single-instance
+  Loki setup uses it), rather than silently defaulting either way. Defined the safe
+  `ufw` rule strategy: default deny incoming, default allow outgoing, SSH allowed and
+  confirmed *before* `ufw enable` ever runs (the one rule overriding everything else,
+  carried forward from Phase 9A), both TCP and UDP required for DNS's port 53, one node
+  at a time (`sre-node-1` first — lower blast radius, not the Ansible control node),
+  current SSH session always kept open with a **second**, independent session verifying
+  access before the first is ever closed, and Phase 7/8 health checks run before and
+  after each node's rollout, not just once at the end. Wrote out the exact future Phase
+  9E command sequence in full (9 steps: pre-checks, port snapshot, prepare rules,
+  enable on `sre-node-1` only, verify new session, verify HAProxy/node_exporter/stats,
+  re-run health checks, only then repeat for `sre-node-2`) so it can be executed
+  directly later without re-deriving the plan — but **no command was run**. Defined the
+  rollback plan (keep the old session open; `sudo ufw disable` from that old session if
+  the new one fails; add the missing rule or disable `ufw` if a service check fails but
+  SSH still works; document every rollback used with real output). Defined the 9
+  evidence files Phase 9E will produce under `screenshots/phase-09/`. Updated
+  `troubleshooting/case-07-hardening-lockout-or-service-breakage.md`: expanded Scenario
+  5 (Prometheus/Loki/Grafana inaccessible) with the specific `sre-node-2` →
+  `sre-node-1` scrape direction (Prometheus pulling `node_exporter`/HAProxy metrics —
+  a different direction from most other checks in that scenario), and added two new
+  scenarios: **Scenario 6** (Ansible losing connectivity to a managed node specifically,
+  distinct from a generic SSH lockout, since Ansible's SSH traffic originates from
+  `sre-node-2`'s IP, not the Windows host's) and **Scenario 7** (a `ufw` rule
+  accidentally applied to the wrong node, a real risk specific to running two SSH
+  sessions across two nodes during a one-at-a-time rollout). Added a beginner-friendly
+  Vietnamese explanation of what a firewall is, default-deny-incoming vs.
+  default-allow-outgoing, why DNS needs both TCP and UDP on port 53, why SSH must be
+  allowed before enabling a firewall, and why firewall changes should go one node at a
+  time. Added a short "Phase 9D preview" section to `docs/learning/
+  phase-02-03-explained-for-beginners.md`, following the same pattern as the Phase
+  5/7/8/9 previews. Did not modify `architecture/network-plan.md` further this round —
+  its port table already includes Loki's `9096/tcp` (added in Phase 9C) and needed no
+  further correction for this planning round.
+- **Files changed:** `hardening/firewall-plan.md` (new), `hardening/README.md` (updated
+  with Phase 9D/9E status and a firewall-planning summary section),
+  `troubleshooting/case-07-hardening-lockout-or-service-breakage.md` (expanded Scenario
+  5, added Scenarios 6–7, updated status header), `TODO.md`, `INTERVIEW_NOTES.md`,
+  `docs/learning/phase-02-03-explained-for-beginners.md` (short addition only),
+  `AGENT_PROGRESS.md`.
+- **Commands run:** None — planning/documentation only, per explicit instruction. No
+  `sudo` was used, `ufw` was not enabled or touched, no firewall rule was written to
+  disk, no service was restarted, and Phase 2/3/4/5/7/8/9C were not touched. `vmrun list`
+  was run once to confirm both VMs were still running before starting the planning read,
+  consistent with this project's practice of grounding plans in the real current state.
+- **Verification:** N/A yet — nothing has been implemented. All planned steps are
+  documented in `hardening/firewall-plan.md` §5 but not executed.
+- **Errors:** None.
+- **Next step:** Start Phase 9E (firewall implementation) only on explicit instruction:
+  follow `hardening/firewall-plan.md` §5's exact command sequence, one node at a time,
+  starting with `sre-node-1`, with a fresh SSH session and full health check verifying
+  each node before the other is ever touched.
 
 ---
 

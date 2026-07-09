@@ -540,6 +540,30 @@ Xem chi tiết đầy đủ tại [`hardening/phase-09-plan.md`](../../hardening
 
 ---
 
+# PHẦN 11 — Phase 9D preview: Lên kế hoạch tường lửa UFW (chuẩn bị, chưa bật)
+
+Sau khi đã tắt đăng nhập SSH bằng mật khẩu (Phase 9C, đã làm thật), bước tiếp theo là lên
+kế hoạch cho **tường lửa** (firewall, dùng công cụ UFW) — nhưng **chưa bật**, chỉ mới viết
+kế hoạch ra giấy.
+
+**Tường lửa là gì?** Giống như 1 người gác cổng: quyết định traffic mạng nào được phép đi
+vào máy chủ, traffic nào bị chặn. Không có tường lửa, mọi cổng đang mở đều trả lời bất kỳ
+ai gõ cửa.
+
+**Vì sao đây là bước rủi ro cao nhất từ trước đến giờ?** Vì bật tường lửa sai 1 chút có
+thể chặn luôn cả SSH (đường quản lý duy nhất), lẫn Prometheus, Grafana, Loki, DNS — tất cả
+cùng lúc, không như Phase 9C chỉ ảnh hưởng đến 1 cách đăng nhập. Vì vậy quy tắc quan trọng
+nhất: **luôn cho phép cổng 22 (SSH) trước, xác nhận chắc chắn, rồi mới bật tường lửa** —
+không bao giờ làm ngược lại.
+
+Kế hoạch cũng quy định: làm **từng máy một** (không làm cả 2 cùng lúc), luôn giữ 1 phiên
+SSH cũ đang mở, mở phiên SSH mới để xác nhận vẫn vào được trước khi đóng phiên cũ, và luôn
+chạy lại `health-check.sh` (Phase 7) + Ansible (Phase 8) trước và sau mỗi máy.
+
+Xem chi tiết đầy đủ tại [`hardening/firewall-plan.md`](../../hardening/firewall-plan.md).
+
+---
+
 ## Bằng chứng gốc (không tự diễn giải thêm)
 
 Toàn bộ nội dung phía trên tham chiếu tới các file thật sau, đã commit trong repo:

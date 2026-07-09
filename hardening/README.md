@@ -1,13 +1,15 @@
 # hardening/
 
 OS hardening and exposure review for both lab VMs. See
-[phase-09-plan.md](phase-09-plan.md) for the full design.
+[phase-09-plan.md](phase-09-plan.md) for the OS-level design and
+[firewall-plan.md](firewall-plan.md) for the firewall (`ufw`) design.
 
 **Phase 9A (planning) done. Phase 9B (read-only audit) done. Phase 9C (SSH password-auth
-hardening) done** — the one planned low-risk change has been applied to both nodes, real
-evidence saved under [`../screenshots/phase-09/`](../screenshots/phase-09/). Firewall
-hardening (`ufw`) has **not** been done — that remains out of scope until explicitly
-approved.
+hardening) done. Phase 9D (firewall planning) done.** The one planned low-risk SSH change
+has been applied to both nodes, real evidence saved under
+[`../screenshots/phase-09/`](../screenshots/phase-09/). **Phase 9E (firewall
+implementation) has NOT been done** — `firewall-plan.md` is a plan only; `ufw` remains
+`inactive` on both nodes, unchanged, until Phase 9E is separately approved and executed.
 
 ## Baseline philosophy
 
@@ -21,7 +23,11 @@ in. So Phase 9 is split into three sub-phases, each gated on the one before it:
 - **9C:** **safe, low-risk changes only**, one at a time, each with a documented
   rollback, each verified with Phase 7's `health-check.sh` and Phase 8's
   `validate-all.yml` before moving to the next. **One change done: SSH password-auth
-  disabled on both nodes** (see below). Firewall changes remain out of scope.
+  disabled on both nodes** (see below).
+- **9D:** firewall (`ufw`) planning only — done, see `firewall-plan.md`. No firewall
+  rule has been written or enabled.
+- **9E (future):** firewall implementation, one node at a time, each fully verified
+  before the other is touched — **not started**, requires separate explicit approval.
 
 ## Phase 9B real results (see `../screenshots/phase-09/hardening-audit-summary.md` for full detail)
 
@@ -121,13 +127,19 @@ finding from Phase 9C" section for the complete root-cause writeup.
   bound to `*`. Alloy's 12345 confirmed loopback-only. **Plus `9096/tcp`** (Loki gRPC,
   real finding, not in the original table — see above).
 
-## Firewall strategy (see `phase-09-plan.md` §6, corrected per the real §7 finding above)
+## Phase 9D: firewall (UFW) planning — see `firewall-plan.md` for full detail
 
 No firewall is currently enforced on either node (confirmed via `sudo ufw status`, not
-just `systemctl is-active`). Phase 9C may enable `ufw` later, but not before: the
-missing `9096/tcp` port table gap is corrected, the exact allow-rule set is written
-down, the SSH allow rule for port 22 is confirmed in place, and a **second**, independent
-SSH session confirms connectivity survives before the original session is ever closed.
+just `systemctl is-active`). `firewall-plan.md` defines, in full, but does **not**
+apply: the expected-port table per node (including the still-open decision on Loki's
+`9096/tcp` gRPC port — allow it from `sre-node-1` only, or don't allow it at all, since
+nothing in this lab's current design uses it), a safe `ufw` rule strategy (default deny
+incoming, default allow outgoing, SSH allowed *before* `ufw enable`, both TCP and UDP for
+DNS's port 53, one node at a time), the exact future Phase 9E command sequence, a
+rollback plan, and the evidence files Phase 9E will produce. The one rule that overrides
+everything else, unchanged from Phase 9A: **never enable `ufw` before the SSH allow rule
+for port 22 is confirmed in place, and always verify a brand-new SSH session before
+closing the one already open.**
 
 ## Phase 9C candidates — status
 

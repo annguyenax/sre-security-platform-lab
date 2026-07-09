@@ -4,8 +4,16 @@ Status: **Phase 9C (SSH password-auth hardening) applied successfully to both no
 2026-07-09 — no lockout occurred, but a real, significant implementation bug was found
 and fixed mid-rollout. See "Real finding from Phase 9C" below.** Phase 9B (read-only
 audit) separately found one real correction to this runbook's own firewall-check
-assumption — see "Real finding from Phase 9B" below. Firewall-related scenarios (2–5)
-remain planned, not yet exercised for real, since `ufw` hardening is still out of scope.
+assumption — see "Real finding from Phase 9B" below. **Phase 9D (firewall planning)**
+added Scenarios 6–7 (Ansible losing connectivity to a managed node; a `ufw` rule applied
+to the wrong node) and expanded Scenario 5 with the Prometheus-scrapes-`node_exporter`
+direction specifically. A follow-up note to Phase 9D added **Scenario 8**: Docker
+manages its own `iptables` rules on `sre-node-1` independently of `ufw`, so `ufw status`
+alone may not fully describe real port exposure there — verify with `ss -tulnp` and real
+connectivity tests, and document any mismatch honestly rather than forcing a manual
+`iptables` workaround. Firewall-related scenarios (2–8) remain planned, not yet
+exercised for real — `ufw` is still `inactive` on both nodes; Phase 9E (implementation)
+has not started.
 
 **This case is different in severity from every prior one.** Cases 01–06 covered
 application/observability/automation failures that could always be diagnosed and fixed
@@ -199,6 +207,14 @@ view alone: Prometheus on `sre-node-2` scrapes `node_exporter`/HAProxy metrics *
 rule tested only from the Windows host could look fine while silently breaking this
 node-to-node traffic instead.
 
+**Specifically for Prometheus scraping `node_exporter`/HAProxy on `sre-node-1`:** this is
+a `sre-node-2` → `sre-node-1` direction (Prometheus, the scraper, initiates the
+connection *to* `sre-node-1`'s `:9100` and `:8404`). A `ufw` rule enabled on
+`sre-node-1` that doesn't allow the host-only subnet (or specifically `sre-node-2`'s IP)
+on those ports breaks scraping *from that direction*, even though `curl`ing the same
+ports from the Windows host might still work fine if the Windows host's own access
+happens to be allowed — the two directions must both be checked, not just one.
+
 ### Diagnostic commands (planned)
 
 ```bash
@@ -210,7 +226,12 @@ curl -s --max-time 5 http://192.168.56.12:3100/ready
 #    can't see directly)?
 ssh sre-node-1 "curl -s --max-time 5 http://192.168.56.12:9090/-/healthy"
 
-# 3. Did Prometheus's own targets API notice sre-node-1 becoming unreachable (a
+# 3. Is the sre-node-2 -> sre-node-1 direction affected (Prometheus scraping
+#    node_exporter/HAProxy - the opposite direction from #2)?
+ssh sre-node-2 "curl -s --max-time 5 http://192.168.56.11:9100/metrics | head -3"
+ssh sre-node-2 "curl -s --max-time 5 http://192.168.56.11:8404/metrics | head -3"
+
+# 4. Did Prometheus's own targets API notice sre-node-1 becoming unreachable (a
 #    cross-host symptom, distinct from Windows-host-only symptoms)?
 curl -s --max-time 5 http://192.168.56.12:9090/api/v1/targets
 ```
@@ -220,7 +241,139 @@ curl -s --max-time 5 http://192.168.56.12:9090/api/v1/targets
 | Root cause | Fix |
 |---|---|
 | Firewall rule only allows the Windows host's source, not `sre-node-1`'s | Scope the `ufw` rule to the whole host-only subnet (`192.168.56.0/24`), not a single source IP, since both the Windows host and `sre-node-1` need to reach `sre-node-2`'s services |
+| `sre-node-1`'s firewall doesn't allow `sre-node-2` to reach `:9100`/`:8404` | Same fix, applied on `sre-node-1`'s rule set instead — scrape traffic flows in the opposite direction from most other checks in this scenario, so it needs its own explicit rule and its own explicit test |
 | Port genuinely missing from the allow list | Same fix as Scenario 2 — add the specific port, re-test from **both** vantage points (Windows host and the other node), not just one |
+
+---
+
+## Scenario 6: Ansible cannot reach a managed node after a firewall change
+
+`ansible-playbook validate-all.yml`, run from the control node (`sre-node-2`), reports
+`UNREACHABLE` for `sre-node-1` after `sre-node-1`'s `ufw` is enabled — while a plain
+`curl` to `sre-node-1`'s other services might still work fine.
+
+### Why this needs its own scenario, distinct from Scenario 1
+
+Ansible's SSH traffic to `sre-node-1` originates *from* `sre-node-2` specifically (using
+the dedicated `ansible_ed25519` key set up in Phase 8B), not from the Windows host. A
+`ufw` rule on `sre-node-1` that allows SSH from the Windows host's IP but not from
+`sre-node-2`'s host-only IP would let the Windows host's own SSH sessions keep working
+perfectly — masking the fact that Ansible's specific connection path is broken — while
+Phase 8's validation silently fails.
+
+### Diagnostic commands (planned)
+
+```bash
+# 1. Does Ansible's own connectivity check agree with the playbook failure?
+ssh sre-node-2 "cd ~/sre-lab/ansible && ansible sre-node-1 -i inventory.ini -m ping"
+
+# 2. Is this specifically about sre-node-2's source IP, not SSH in general?
+ssh sre-node-2 "ssh -o ConnectTimeout=5 -o BatchMode=yes sre-node-1 hostname"
+
+# 3. What does sre-node-1's ufw rule set actually allow for port 22?
+ssh sre-node-1 "sudo ufw status verbose | grep 22"
+```
+
+### Fix
+
+| Root cause | Fix |
+|---|---|
+| SSH allow rule scoped too narrowly (e.g. a single source IP that isn't `sre-node-2`'s) | Widen the rule to the host-only subnet (`192.168.56.0/24`), matching this lab's actual topology — the same fix as Scenario 5's subnet-scoping issue, applied to SSH specifically |
+| Rule missing entirely for this specific path | `sudo ufw allow from 192.168.56.0/24 to any port 22 proto tcp`, re-test with both Ansible's own `-m ping` and a plain SSH connection from `sre-node-2` |
+
+---
+
+## Scenario 7: A `ufw` rule was applied to the wrong node
+
+A rule intended for `sre-node-2` (e.g. `53/udp` for `dnsmasq`) is accidentally run
+against `sre-node-1` instead (or vice versa) — most likely from having two SSH sessions
+open to different nodes during Phase 9E's one-at-a-time rollout and losing track of
+which terminal is connected to which host.
+
+### Why this is a distinct, real risk in this specific rollout
+
+`hardening/firewall-plan.md` §4 requires applying `ufw` one node at a time, which means
+having (at minimum) an old and new session open per node, potentially across two nodes
+in overlapping terminal windows — exactly the kind of setup where a command meant for
+one host gets typed into the wrong terminal.
+
+### Diagnostic commands (planned)
+
+```bash
+# 1. Confirm which host a given terminal is actually connected to before running
+#    anything firewall-related
+ssh sre-node-1 "hostname" ; ssh sre-node-2 "hostname"
+
+# 2. Compare each node's actual ufw rules against the expected per-node table in
+#    firewall-plan.md §3
+ssh sre-node-1 "sudo ufw status verbose"
+ssh sre-node-2 "sudo ufw status verbose"
+```
+
+### Fix
+
+| Root cause | Fix |
+|---|---|
+| Rule applied to the wrong node | `sudo ufw delete allow <rule>` on the node that shouldn't have it, then add the correct rule to the intended node, re-verify both nodes' rule sets against `firewall-plan.md` §3 |
+| Session confusion during one-at-a-time rollout | Always run `hostname` as the first command in any new terminal before a firewall-related command, and prefer closing unrelated sessions to the *other* node while actively working on one — reduces the chance of typing into the wrong window |
+
+---
+
+## Scenario 8: Docker's own `iptables` rules interact with UFW on `sre-node-1`
+
+A port on `sre-node-1` behaves differently than `sudo ufw status` implies — either
+reachable when `ufw` shows it as not explicitly allowed, or blocked when `ufw` shows it
+as allowed — specifically on this node and not on `sre-node-2`.
+
+### Why this is a distinct, real risk specific to `sre-node-1`
+
+`sre-node-1` runs three Docker Compose projects (Phase 2/3/4). Docker's own daemon
+inserts its **own** `iptables` rules (in the `DOCKER`, `DOCKER-USER`, and
+`DOCKER-ISOLATION-*` chains) to implement container port publishing — independently of,
+and processed at a different point than, whatever `ufw` manages. This is documented
+Docker behavior generally, not specific to this lab, but it means **`sudo ufw status`
+alone does not necessarily describe what's actually reachable on a Docker host.**
+`sre-node-2` has no Docker installed (per the Phase 3 placement decision), so this
+scenario does not apply there — `ufw status` alone is expected to be reliable on
+`sre-node-2`.
+
+### Likely root causes (in order I'd check them)
+
+1. **Docker's `DOCKER-USER`/`DOCKER` chain rules process a published container port's
+   traffic before `ufw`'s own rules are evaluated** — a port `ufw` "denies" can still be
+   reachable if Docker's rules already accept it first. This applies to `sre-lb`'s
+   published ports (`80`, `8404`) specifically, not to `node_exporter` (`9100`), which
+   uses `network_mode: host` and is therefore a more standard, non-Docker-mediated case.
+2. **A `ufw` rule that should work interacts unexpectedly with Docker's NAT/
+   masquerading rules for the same port** — less common, but not ruled out without
+   checking.
+
+### Diagnostic commands (planned)
+
+```bash
+# 1. Don't trust ufw status alone on this node - cross-check with real listening state
+ssh sre-node-1 "sudo ufw status verbose"
+ssh sre-node-1 "ss -tulnp"
+
+# 2. Test real reachability from every angle that matters, not just one
+curl -s --max-time 5 http://192.168.56.11/                     # Windows host -> HAProxy
+ssh sre-node-2 "curl -s --max-time 5 http://192.168.56.11:9100/metrics | head -3"
+ssh sre-node-2 "curl -s --max-time 5 http://192.168.56.11:8404/metrics | head -3"
+ssh sre-node-2 "cd ~/sre-lab/ansible && ansible sre-node-1 -i inventory.ini -m ping"
+
+# 3. Inspect Docker's own iptables chains directly, if the above disagree with ufw status
+#    (read-only inspection; requires sudo)
+ssh sre-node-1 "sudo iptables -L DOCKER-USER -n -v"
+ssh sre-node-1 "sudo iptables -L DOCKER -n -v"
+```
+
+### Fix
+
+| Root cause | Fix |
+|---|---|
+| Docker's rules make a `ufw`-denied port still reachable | **Document the real, observed behavior honestly** in `firewall-rollout-summary.md` — this is a known Docker/`ufw` interaction, not a bug in this lab's specific config. Do **not** hand-write an `iptables`/`DOCKER-USER` rule to force `ufw`'s intended behavior — a manual rule fighting Docker's own rule management is a new, harder-to-explain fragility, and conflicts with this project's "avoid over-engineering" principle |
+| A `ufw`-allowed port behaves unexpectedly due to Docker's NAT rules | Same approach — document the real behavior, verify with real connectivity tests (not just `ufw status`), and treat `sre-node-2` (no Docker) as the node where `ufw` alone is trustworthy, scoping expectations for `sre-node-1` accordingly |
+| Mismatch severe enough to be a real problem | `sudo ufw disable` on `sre-node-1` as the safe fallback while the finding is written up — same rollback as every other scenario in this file, not an improvised `iptables` patch |
 
 ---
 
