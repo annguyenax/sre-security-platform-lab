@@ -627,3 +627,56 @@ Good for a last read-through the night before an interview.
   eyeballing `docker compose ps` output by hand each time, the script gives a
   reproducible, one-command answer to 'is everything still healthy,' and I used it on
   itself as the final proof."
+
+---
+
+## Phase 8A — Ansible automation (planning)
+
+- **What I built:** A plan for a read-only Ansible validation layer on top of Phases 2–5
+  — an inventory, four host groups, and playbooks that check the same things Phase 7's
+  Bash/Python scripts check, but through Ansible's own fact-gathering modules — with a
+  deliberate decision to *not* let Ansible touch the working configs it validates, yet.
+- **Why:** Same discipline as every phase — decide the safe shape before installing
+  anything, especially since Ansible, unlike a read-only Bash script, is capable of
+  actually changing system state if a playbook is written carelessly.
+- **Likely question 1:** "Why run Ansible from `sre-node-2` instead of the Windows host,
+  like Phase 7's scripts?"
+  **Answer:** "Actually, the Windows host was never a real option here — Ansible's
+  control node has to be a Linux-like system; Windows can only be a target via WinRM,
+  which doesn't apply since both my managed nodes are Ubuntu. So the real choice was
+  between WSL and `sre-node-2`. I picked `sre-node-2` because it was already named
+  'Ansible control node' in my network plan since Phase 1 — before I'd even designed
+  Ansible in detail — so I'm reusing a role I already reserved instead of introducing a
+  third Linux environment (WSL) this project has never needed before."
+- **Likely question 2:** "Why does the control node manage itself with
+  `ansible_connection=local` instead of just SSHing to its own IP?"
+  **Answer:** "It's a standard Ansible pattern when the control node is also one of the
+  managed nodes — running the module locally skips an unnecessary SSH hop to yourself.
+  `sre-node-1` still gets managed over real SSH, with a new keypair generated specifically
+  on `sre-node-2`, since Ansible runs from there now, not from the Windows host."
+- **Likely question 3:** "Why not have Ansible just take over Phase 2 through 5's configs
+  directly, since that's the point of infrastructure-as-code?"
+  **Answer:** "Because those phases already work, and they were built and verified by
+  hand with real evidence. Having Ansible immediately start overwriting live configs
+  risks breaking something that's healthy just to check a box marked 'automated.' I
+  scoped Phase 8's baseline to read-only validation and drift detection — proving Ansible
+  can correctly observe the fleet — and left configuration enforcement as a deliberate,
+  later, optional extension. You have to trust the observation layer before you trust the
+  layer that's allowed to make changes."
+- **Likely question 4:** "What's different about troubleshooting Ansible versus your
+  Phase 7 Bash/Python scripts?"
+  **Answer:** "Ansible adds failure layers that didn't exist before. Its modules run a
+  small Python program *on the managed node itself*, not just on the machine
+  orchestrating things — so 'is Python present on the target' becomes a real failure mode
+  that Phase 7 never had, since those scripts only needed Python on the Windows host
+  where they ran directly. I also flagged a specific temptation to watch for: reaching
+  for `become: true` the moment a check hits a permissions wall, instead of asking
+  whether the check was designed correctly for a no-`sudo` constraint in the first place."
+- **Likely question 5:** "You already found a false-positive bug in Phase 7's health
+  check — did that change how you planned Phase 8?"
+  **Answer:** "Directly, yes. I wrote the exact same 'compare against the manual command'
+  verification method into `case-06`'s Symptom F before writing a single playbook task,
+  specifically because I know from Phase 7B that this isn't a theoretical risk — a
+  case-insensitive `grep` in my own script produced a real false PASS during a deliberate
+  failure test. I'm carrying that lesson forward rather than assuming a new tool
+  (Ansible) is somehow immune to the same class of bug."

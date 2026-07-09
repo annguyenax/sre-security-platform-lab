@@ -555,15 +555,70 @@ its content lives here now. Phase numbering for Phase 7 onward is unchanged.
 
 ## Phase 8 — Ansible automation
 
-**Status:** NOT STARTED
+**Status:** IN PROGRESS (Phase 8A planning done, Phase 8B implementation not started)
 
-- **Done:** —
-- **Files changed:** —
-- **Commands run:** —
-- **Verification:** —
-- **Errors:** —
-- **Next step:** Write playbooks/roles to reproduce VM configuration (packages, hardening,
-  monitoring agents) from scratch; verify idempotency.
+- **Done — Phase 8A (planning):** Read CLAUDE.md, PROJECT_BRIEF.md, AGENT_PROGRESS.md,
+  TODO.md, DECISIONS.md, INTERVIEW_NOTES.md, README.md, architecture/network-plan.md,
+  automation/phase-07-plan.md, automation/README.md,
+  troubleshooting/case-05-automation-script-failure.md,
+  dns-time/dnsmasq/dnsmasq.conf, dns-time/resolved/lab-dns.conf, logging/loki/config.yml,
+  logging/alloy/sre-node-1-config.alloy, logging/alloy/sre-node-2-config.alloy,
+  monitoring/README.md, and logging/README.md to ground the plan in the current state
+  (Phase 7 done, commits through the Phase 7B follow-up docs update). Explained why
+  Ansible matters here (consistent multi-node management, fewer hand-written SSH
+  commands, infrastructure documented as executable code, structured package/service/
+  config verification via Ansible's own fact-gathering modules, and groundwork for
+  PROJECT_BRIEF's "reproduce VM config from scratch" success criterion). Compared 3
+  places Ansible could run: directly on the Windows host (ruled out — Ansible's control
+  node must be POSIX-like; Windows can only be a *target* via WinRM, never relevant here
+  since every managed node is Ubuntu), WSL on the Windows host (would add a third Linux
+  environment this project has never used), and `sre-node-2` (recommended — already
+  named "Ansible control node" in `architecture/network-plan.md`'s service-placement
+  table since Phase 1, before Ansible was ever designed in detail). Decided the Phase 8
+  baseline: control node `sre-node-2`; managed nodes `sre-node-1` (SSH, a **new** keypair
+  generated on `sre-node-2` itself — not reusing the Windows host's existing key) and
+  `sre-node-2` (via `ansible_connection=local`, not a self-SSH loop); 4 inventory groups
+  (`app_nodes` = `sre-node-1`; `observability_nodes` and `dns_nodes` = `sre-node-2`;
+  `all_nodes` = both), matching the real, asymmetric service placement already recorded
+  since Phase 1. Planned the repo structure (`ansible/inventory.ini`,
+  `ansible/group_vars/all.yml`, `ansible/playbooks/{validate-all,validate-docker,
+  validate-observability,validate-dns-time,collect-facts}.yml`), what each validates
+  (mapped explicitly to Phase 2/3/4/5's real services), safety constraints (read-only
+  checks only, no `become`, no restarts, no config overwrites, `changed_when: false` on
+  every check task, clear `assert`-based failures), and the evidence file list for
+  `screenshots/phase-08/`. **Deliberately scoped the baseline to read-only validation +
+  drift detection only** — explicitly not having Ansible immediately enforce/overwrite the
+  already-healthy Phase 2–5 configs; enforcement is documented as a later, optional
+  extension, not part of Phase 8 (see DECISIONS.md). Wrote a proactive troubleshooting
+  runbook (`troubleshooting/case-06-ansible-validation-failure.md`) covering six symptoms:
+  SSH auth failure from `sre-node-2` to `sre-node-1`, a wrong IP/hostname in the
+  inventory, Python missing on a managed node (an Ansible-specific failure mode Phase 7's
+  design never had, since Ansible modules run Python *on the managed node*, not just the
+  orchestrating machine), `become`/`sudo` accidentally required by a task that should have
+  stayed read-only, a genuinely-down service (the "good" failure), and a false positive/
+  negative in a validation task — explicitly carrying forward the exact lesson from
+  Phase 7B's real Symptom F bug (compare every result against the manual command). Added
+  a beginner-friendly Vietnamese explanation of what Ansible is, how it differs from a
+  Bash script, what an inventory and idempotency mean, and why read-only validation comes
+  before configuration enforcement. Added a short "Phase 8 preview" section to
+  `docs/learning/phase-02-03-explained-for-beginners.md`, following the same pattern used
+  for the Phase 5 and Phase 7 previews.
+- **Files changed:** `ansible/phase-08-plan.md` (new), `ansible/README.md` (rewritten from
+  the Phase 0 placeholder), `troubleshooting/case-06-ansible-validation-failure.md` (new),
+  `DECISIONS.md`, `TODO.md`, `INTERVIEW_NOTES.md`,
+  `docs/learning/phase-02-03-explained-for-beginners.md` (short addition only),
+  `AGENT_PROGRESS.md`.
+- **Commands run:** None — planning/documentation only, per explicit instruction. Ansible
+  was not installed, no inventory or playbook was written to run, no `sudo` was used, and
+  Phase 2/3/4/5/7 services/scripts were not touched.
+- **Verification:** N/A yet — nothing has been implemented. All planned checks are
+  documented in `ansible/phase-08-plan.md` §4–§7 but not executed.
+- **Errors:** None.
+- **Next step:** Start Phase 8B (implementation) only on explicit instruction: user
+  installs Ansible on `sre-node-2` and sets up the new SSH keypair, then write
+  `inventory.ini`/`group_vars/all.yml`, then the read-only validation playbooks, run them
+  for real, save evidence under `screenshots/phase-08/`, and reproduce at least one
+  `case-06` symptom safely.
 
 ---
 

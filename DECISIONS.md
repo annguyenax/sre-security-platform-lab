@@ -435,3 +435,59 @@ history. `phase-07-plan.md` itself has been annotated to point here.
 **Revisit if:** A future phase needs a single, unambiguous top-level `scripts/` entry
 point (e.g. a CI system that expects one conventional path) — at that point the scripts
 could be moved or symlinked, with this entry updated to reflect it.
+
+---
+
+## 2026-07-09 — Ansible control node: `sre-node-2`, not the Windows host or WSL
+
+**Options considered:** (a) run Ansible directly on the Windows host, (b) run Ansible
+inside WSL on the Windows host, (c) run Ansible on `sre-node-2`.
+
+**Decision:** (c) — `sre-node-2` is the Ansible control node. Managed nodes are
+`sre-node-1` (via SSH, a newly-generated keypair) and `sre-node-2` itself (via
+`ansible_connection=local`, not a self-SSH loop).
+
+**Why:** Option (a) isn't actually available — Ansible's control node has to be a
+POSIX-like system; Windows can only ever be an Ansible *target* (via WinRM), which isn't
+relevant here since every managed node is Ubuntu. That leaves WSL vs. `sre-node-2`. WSL
+would introduce a third Linux environment into a project that has deliberately stayed at
+"Windows host as orchestrator, two Ubuntu VMs as the lab" — a new toolchain to install,
+configure, and explain, for no benefit over the alternative. `sre-node-2` was already
+named "Ansible control node" in `architecture/network-plan.md`'s service-placement table
+since **Phase 1**, before Ansible was designed in any detail — using it now reuses a role
+already reserved rather than inventing a new one, and continues the same "core node
+accumulates core services" pattern Phase 1 through 5 already established for Prometheus,
+Grafana, Loki, dnsmasq, and chrony.
+
+**Revisit if:** `sre-node-2`'s minimal footprint (no Docker, deliberately kept lean since
+Phase 3) turns out to conflict with an Ansible collection/dependency that needs something
+heavier — at that point WSL would be reconsidered, with this entry updated.
+
+---
+
+## 2026-07-09 — Phase 8 baseline: read-only validation before configuration enforcement
+
+**Options considered:** (a) have Ansible immediately manage/enforce the Phase 2–5 configs
+it validates (install packages, write config files, restart services), (b) start with
+inventory + read-only validation + drift detection only, treat enforcement as a later,
+optional extension.
+
+**Decision:** (b) — Phase 8's baseline is read-only. No playbook in this baseline
+installs a package, writes a config file, or restarts a service. `PROJECT_BRIEF.md`'s
+"Ansible can reproduce VM configuration from scratch" success criterion is deferred to a
+later, explicitly optional phase, not attempted now.
+
+**Why:** The lab is already healthy — Phases 2 through 5 were built and verified by hand,
+and Phase 7 already proved out fast read-only health checks. Having Ansible immediately
+start overwriting live configs risks breaking a working system to satisfy "automate
+everything" as a goal in itself, which conflicts with this project's explicit
+over-engineering guardrail. Validating that Ansible can correctly *observe* the fleet
+(inventory parses correctly, facts match reality, drift is detected) is also the necessary
+precondition for ever trusting it to *change* the fleet safely later — building the
+enforcement layer first, before the observation layer is proven, would be backwards.
+
+**Revisit if:** The read-only baseline proves solid in Phase 8B and there's a concrete,
+scoped need to reproduce a specific piece of config via Ansible (e.g. re-installing
+`node_exporter` on a rebuilt VM) — at that point a narrowly-scoped enforcement playbook
+would be added deliberately, with its own DECISIONS.md entry, not folded quietly into the
+validation baseline.

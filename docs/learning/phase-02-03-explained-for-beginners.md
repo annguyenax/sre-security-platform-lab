@@ -495,6 +495,30 @@ Xem chi tiết đầy đủ tại
 
 ---
 
+# PHẦN 9 — Phase 8 preview: Ansible (chuẩn bị, chưa triển khai)
+
+Phase 8 (đang ở bước **lập kế hoạch**, chưa cài Ansible) sẽ dùng **Ansible** — một công cụ
+tự động hóa quản lý nhiều máy chủ — để **kiểm tra** (không phải sửa) trạng thái của cả 2
+VM cùng lúc.
+
+**Khác gì với Bash script ở Phase 7?** Ở Phase 7, mỗi script tự viết logic SSH và tự
+`grep` kết quả. Ansible thì khác: bạn chỉ cần khai báo "danh sách máy chủ" (gọi là
+inventory) và "muốn kiểm tra gì trên nhóm máy nào", Ansible tự lo phần kết nối và chạy
+lệnh — không cần tự viết vòng lặp SSH cho từng máy.
+
+**Vì sao chưa để Ansible tự sửa cấu hình?** Vì hệ thống hiện tại (Phase 2 đến Phase 5)
+đang chạy tốt, đã được dựng và kiểm tra kỹ bằng tay. Nếu để Ansible ngay lập tức "sửa"
+cấu hình mà chẳng may viết sai, nó có thể làm hỏng thứ đang chạy ổn định. Vì vậy Phase 8
+sẽ bắt đầu bằng phần an toàn: chỉ **đọc và kiểm tra** trạng thái (Docker, Prometheus,
+Grafana, Loki, dnsmasq, chrony, DNS `.lab`), chưa để nó thay đổi bất cứ thứ gì.
+
+Máy điều khiển Ansible dự kiến là `sre-node-2` — vai trò này đã được đặt tên từ Phase 1,
+trước khi Ansible được thiết kế chi tiết.
+
+Xem chi tiết đầy đủ tại [`ansible/phase-08-plan.md`](../../ansible/phase-08-plan.md).
+
+---
+
 ## Bằng chứng gốc (không tự diễn giải thêm)
 
 Toàn bộ nội dung phía trên tham chiếu tới các file thật sau, đã commit trong repo:
