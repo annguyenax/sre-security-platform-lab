@@ -1,0 +1,4 @@
+=== check_loki_query.py - querying http://192.168.56.12:3100 ===
+Query: {compose_project="phase-02", service="lb"}
+PASS - Loki returned 5 real log line(s) across 1 stream(s)
+Sample line: 172.18.0.1:55998 [09/Jul/2026:04:48:40.204] http_front app_back/app1 0/0/0/1/1 200 283 - - ---- 2/1/0/0/0 0/0 "GET / HTTP/1.1"

@@ -564,3 +564,66 @@ Good for a last read-through the night before an interview.
   any disagreement, run the exact manual command the script ran and compare, side by
   side. That's in the troubleshooting runbook as its own symptom category, not an
   afterthought."
+
+---
+
+## Phase 7B — Bash/Python automation (implementation, real evidence)
+
+- **What I built:** Implemented and ran, for real, all six planned scripts
+  (`health-check.sh`, `collect-evidence.sh`, `check-dns-time.sh`,
+  `check-docker-stack.sh`, `check_prometheus_targets.py`, `check_loki_query.py`) plus the
+  optional `generate_status_report.py`, all from the Windows host against the live lab —
+  and, while deliberately testing a failure case, found and fixed a real false-positive
+  bug in my own health-check script.
+- **Why:** Same discipline as every phase — the plan from 7A only proves itself once real
+  commands run against the real, live infrastructure and produce evidence, not just code
+  that looks right.
+- **Likely question 1:** "You said you found a bug in your own script — walk me through
+  that."
+  **Answer:** "I was deliberately reproducing Symptom A from my troubleshooting runbook —
+  a broken SSH alias — using a throwaway copy of `health-check.sh` with one variable
+  changed to a nonexistent hostname, specifically so I wouldn't touch the real
+  `~/.ssh/config` or any live service. The SSH call failed as expected with `ssh: Could
+  not resolve hostname ...`. But the script still reported PASS for the HAProxy traffic
+  check. I dug in and found the bug: that check used `grep -qi \"hostname\"` — case
+  insensitive — to detect `traefik/whoami`'s real `Hostname: <id>` response. SSH's own
+  error message also contains the word `hostname`, lowercase, mid-sentence, and the
+  case-insensitive grep matched that instead. I fixed it to `grep -q \"^Hostname:\"` —
+  anchored to the start of the line, case-sensitive — which only matches the real success
+  response, then re-ran both the broken-alias case (now correctly all-FAIL) and the real,
+  working alias (still correctly all-PASS) to prove the fix didn't introduce a new false
+  negative."
+- **Likely question 2:** "Why does that bug matter beyond just 'a script had a typo'?"
+  **Answer:** "Because it's exactly the failure mode I flagged as the biggest risk during
+  planning — a health check that lies. If I hadn't deliberately tested a failure case, this
+  script would have silently reported 'HAProxy is fine' during an actual SSH outage,
+  which is worse than having no automation at all, because people trust a green check
+  mark. It's also a good real example of why you test your failure paths, not just your
+  happy path — the bug only ever showed up when something was actually broken."
+- **Likely question 3:** "Why put the scripts in `automation/scripts/` when your own
+  Phase 7A plan said they'd go in the top-level `scripts/` folder?"
+  **Answer:** "The Phase 7B implementation instructions I was given that round explicitly
+  named `automation/scripts/` as the path, which overrides what the planning doc had
+  assumed. Rather than silently building in one place while the plan document still said
+  another, I went back and annotated `phase-07-plan.md` and added a short DECISIONS.md
+  entry explaining the correction — so anyone reading the plan later sees the real path
+  and understands why it changed, instead of hitting a confusing mismatch."
+- **Likely question 4:** "How did you handle Windows-specific quirks when writing Bash
+  scripts meant to run from Git Bash?"
+  **Answer:** "The generic `timeout` command was explicitly off-limits, because it can
+  collide with Windows' own `timeout.exe` on PATH resolution. So every network call uses
+  the tool's own built-in timeout instead — `ssh -o ConnectTimeout=5 -o BatchMode=yes`,
+  `curl --max-time 5`, and `urllib.request.urlopen(url, timeout=5)` in Python.
+  `BatchMode=yes` specifically matters beyond `ConnectTimeout` — it stops SSH from ever
+  sitting at an interactive password or host-key prompt, which is a hang `ConnectTimeout`
+  alone wouldn't catch, since the TCP connection would already have succeeded by the time
+  a prompt appears."
+- **Likely question 5:** "How do you know Phase 7B didn't break anything from Phases 2
+  through 5?"
+  **Answer:** "I ran a full health check before starting any script work, and ran it again
+  as the very last step after all testing — including the deliberate failure-mode test —
+  and compared container/service uptimes between the two. Nothing had restarted, nothing
+  had changed. That's also exactly what `health-check.sh` itself is for: instead of
+  eyeballing `docker compose ps` output by hand each time, the script gives a
+  reproducible, one-command answer to 'is everything still healthy,' and I used it on
+  itself as the final proof."

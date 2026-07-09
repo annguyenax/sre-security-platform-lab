@@ -1,0 +1,24 @@
+=== check-dns-time.sh - 2026-07-09 04:48:35 UTC ===
+
+--- DNS resolution from sre-node-1 ---
+PASS - sre-node-1: loki.lab -> 192.168.56.12
+PASS - sre-node-1: sre-node-2.lab -> 192.168.56.12
+PASS - sre-node-1: sre-lb.lab -> 192.168.56.11
+PASS - sre-node-1: prometheus.lab -> 192.168.56.12
+PASS - sre-node-1: grafana.lab -> 192.168.56.12
+PASS - sre-node-1: sre-node-1.lab -> 192.168.56.11
+PASS - sre-node-1: ubuntu.com resolves (185.125.190.21) - dnsmasq upstream forwarding OK
+PASS - sre-node-1: chrony Leap status Normal
+
+--- DNS resolution from sre-node-2 ---
+PASS - sre-node-2: loki.lab -> 192.168.56.12
+PASS - sre-node-2: sre-node-2.lab -> 192.168.56.12
+PASS - sre-node-2: sre-lb.lab -> 192.168.56.11
+PASS - sre-node-2: prometheus.lab -> 192.168.56.12
+PASS - sre-node-2: grafana.lab -> 192.168.56.12
+PASS - sre-node-2: sre-node-1.lab -> 192.168.56.11
+PASS - sre-node-2: ubuntu.com resolves (185.125.190.21) - dnsmasq upstream forwarding OK
+PASS - sre-node-2: chrony Leap status Normal
+
+=== Summary: 0 check(s) failed ===
+ALL CHECKS PASSED

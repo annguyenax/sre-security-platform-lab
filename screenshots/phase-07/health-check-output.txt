@@ -1,0 +1,39 @@
+=== health-check.sh - 2026-07-09 04:48:32 UTC ===
+
+--- Phase 2: Docker app + HAProxy ---
+PASS - Phase 2: sre-lb, sre-app1, sre-app2 all Up
+PASS - Phase 2: HAProxy serving real traffic (curl http://localhost/)
+
+--- Phase 3: Prometheus + Grafana + node_exporter ---
+PASS - Phase 3: prometheus, grafana-server, prometheus-node-exporter all active on sre-node-2
+PASS - Phase 3: node_exporter container Up on sre-node-1
+
+--- Phase 4: Loki + Grafana Alloy ---
+PASS - Phase 4: loki, alloy both active on sre-node-2
+PASS - Phase 4: sre-alloy container Up on sre-node-1
+
+--- Phase 5: DNS (dnsmasq) + time sync (chrony) ---
+PASS - Phase 5: dnsmasq, chrony both active on sre-node-2
+PASS - Phase 5: chrony active on sre-node-1
+
+=== Summary: 0 check(s) failed ===
+ALL CHECKS PASSED
+=== FINAL health check after all Phase 7B implementation + testing ===
+NAME       IMAGE                COMMAND                  SERVICE   CREATED        STATUS       PORTS
+sre-app1   traefik/whoami       "/whoami"                app1      19 hours ago   Up 2 hours   80/tcp
+sre-app2   traefik/whoami       "/whoami"                app2      19 hours ago   Up 2 hours   80/tcp
+sre-lb     haproxy:2.8-alpine   "docker-entrypoint.s…"   lb        19 hours ago   Up 2 hours   0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:8404->8404/tcp, [::]:8404->8404/tcp
+NAME                IMAGE                                     COMMAND                  SERVICE         CREATED        STATUS       PORTS
+sre-node-exporter   quay.io/prometheus/node-exporter:latest   "/bin/node_exporter …"   node-exporter   15 hours ago   Up 2 hours   
+NAME        IMAGE                  COMMAND                  SERVICE   CREATED       STATUS       PORTS
+sre-alloy   grafana/alloy:latest   "/bin/alloy run --se…"   alloy     2 hours ago   Up 2 hours   127.0.0.1:12345->12345/tcp
+
+active
+active
+active
+active
+active
+active
+active
+
+active

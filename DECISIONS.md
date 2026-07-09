@@ -410,3 +410,28 @@ running theme of not adding footprint without a concrete need driving it.
 awkwardly (e.g. complex multipart uploads, connection pooling across many hosts) — at
 that point `requests` would be introduced deliberately, with its own DECISIONS.md entry,
 not silently.
+
+---
+
+## 2026-07-09 — Phase 7B script location: `automation/scripts/`, not the top-level `scripts/`
+
+**Options considered:** Keep `automation/phase-07-plan.md`'s original plan (scripts live
+in the top-level `scripts/` folder Phase 0 reserved for them, `automation/` holds only the
+plan), vs. put the real Phase 7B scripts in `automation/scripts/` instead.
+
+**Decision:** `automation/scripts/` — this is where `health-check.sh`,
+`collect-evidence.sh`, `check-dns-time.sh`, `check-docker-stack.sh`,
+`check_prometheus_targets.py`, `check_loki_query.py`, and
+`generate_status_report.py` actually live.
+
+**Why:** This is not a tradeoff decision so much as an explicit instruction correction:
+the Phase 7B implementation request named `automation/scripts/` directly, overriding the
+path `phase-07-plan.md` had assumed during Phase 7A planning. Logged here (rather than
+silently building in one folder while the plan document still says another) so the gap
+between the original plan and what was actually built is traceable — consistent with this
+project's practice of recording plan-vs-reality corrections rather than quietly editing
+history. `phase-07-plan.md` itself has been annotated to point here.
+
+**Revisit if:** A future phase needs a single, unambiguous top-level `scripts/` entry
+point (e.g. a CI system that expects one conventional path) — at that point the scripts
+could be moved or symlinked, with this entry updated to reflect it.

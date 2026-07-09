@@ -1,17 +1,24 @@
 # Phase 7 Plan — Bash/Python Automation Layer
 
-Status: **Phase 7A (planning) — design only.** No script has been written, run, or tested.
-No `sudo` has been used. Phase 2/3/4/5 services are untouched. Everything below is a plan
-for Phase 7B, not something already applied.
+Status: **Phase 7A (planning) done. Phase 7B (implementation) done** — all scripts
+written, run for real from the Windows host, and verified. See `automation/README.md`
+and `AGENT_PROGRESS.md` for the real results; the rest of this document is preserved as
+the original design record.
 
-**Folder boundary, stated up front to avoid confusion later:** this planning document
-lives in `automation/` (new folder, this phase only). The actual scripts, when Phase 7B
-writes them, go in **`scripts/`** — the folder Phase 0's skeleton already reserved for
-"Bash and Python automation scripts" (see `scripts/README.md`). `automation/` holds the
-plan and rationale; `scripts/` holds the executable artifacts. Same split as
-`docker/phase-02-plan.md` describing what ended up deployed on the VM, or
-`monitoring/phase-03-plan.md` describing `monitoring/grafana-dashboard.json` — the plan
-document and the thing it produces aren't always the same file.
+**Folder boundary — plan vs. what actually happened:** this planning document originally
+said the actual scripts would go in **`scripts/`** — the folder Phase 0's skeleton had
+reserved for "Bash and Python automation scripts" (see `scripts/README.md`) — while
+`automation/` would hold only the plan and rationale. When Phase 7B was actually
+implemented, the explicit instruction for that round named `automation/scripts/`
+instead, and that is where the real, working scripts live today (see `automation/scripts/`,
+not the top-level `scripts/` folder). This is recorded here as a deliberate, explicit
+correction — the newer, more specific instruction overrode this plan's original path —
+not a silent deviation. Every `scripts/...` path referenced below (§3, §4, §6, §7) should
+be read as `automation/scripts/...` in light of that correction. Same "plan doc vs. what
+got built" split as `docker/phase-02-plan.md` describing what ended up deployed on the VM,
+or `monitoring/phase-03-plan.md` describing `monitoring/grafana-dashboard.json` — the plan
+document and the thing it produces aren't always identical, and any gap is called out
+explicitly rather than quietly edited away.
 
 ## 1. Why automation matters in this lab
 

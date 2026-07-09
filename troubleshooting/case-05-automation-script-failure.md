@@ -1,10 +1,12 @@
 # Case 05 — Automation Script Failure
 
-Status: **planned runbook — not yet reproduced.** Written during Phase 7A (planning),
-before any script exists, following the same proactive-runbook approach as
-`case-01-502-bad-gateway.md` through `case-04-dns-time-sync-issues.md`. Will be
-deliberately reproduced with real evidence in Phase 7B. Nothing in this document is
-fabricated command output.
+Status: **Symptom A reproduced for real on 2026-07-09 (Phase 7B)** — and it directly
+surfaced a real Symptom F bug in `health-check.sh` itself, fixed the same session. See
+"How this was actually reproduced" below. Symptoms B, C, D, and E were **not**
+separately induced this session (every underlying service was healthy throughout Phase
+7B), so their sections remain planned runbooks, not yet reproduced — same reasoning as
+the untested symptoms in cases 02–04. Real evidence:
+`screenshots/phase-07/case05-symptomA-broken-ssh-alias-test.txt`.
 
 This case covers **six related but distinct symptoms** a health-check/automation script
 can hit — and, critically, the difference between "the script is broken" and "the script
@@ -233,24 +235,54 @@ ssh sre-node-1 "cd ~/sre-lab/phase-02 && docker compose ps"
 
 ---
 
-## How this will be deliberately reproduced (Phase 7B, real evidence)
+## How this was actually reproduced (Phase 7B, real evidence)
 
-Simplest, most honest reproduction for the symptoms that are safe to induce without
-touching production-like state:
+**Safe method used, not the one originally sketched:** instead of renaming the real
+`~/.ssh/config` (which would have affected every other SSH-dependent tool during the
+test), a **temporary copy** of `health-check.sh` was made with `NODE1` set to a
+nonexistent alias (`sre-node-1-typo-does-not-exist`), run once, then discarded. The real
+`~/.ssh/config` and the real `sre-node-1`/`sre-node-2` were never touched.
+
 ```bash
-# Symptom A: temporarily rename the SSH config to simulate a missing alias, confirm the
-# script fails clearly, restore it
-mv ~/.ssh/config ~/.ssh/config.bak
-scripts/health-check.sh   # expect a clear SSH resolution failure, not a hang
-mv ~/.ssh/config.bak ~/.ssh/config
-
-# Symptom B/C: reuse the real, already-proven case-01/02/03/04 outages (e.g. stop
-# dnsmasq again briefly) and confirm the Phase 7 scripts correctly report FAIL for the
-# right reason, cross-checked against the manual diagnostic commands from that case
+sed 's/NODE1="sre-node-1"/NODE1="sre-node-1-typo-does-not-exist"/' \
+  automation/scripts/health-check.sh > /tmp/health-check-broken-alias.sh
+bash /tmp/health-check-broken-alias.sh
 ```
-Evidence would be saved under `screenshots/phase-07/`, following the same never-fabricate
-rule as cases 01–04 — this file will be updated with the real output and outcome once
-Phase 7B actually runs this, not before.
+
+**Real result, first run** (before a fix described below):
+```
+--- Phase 2: Docker app + HAProxy ---
+FAIL - Phase 2: not all of sre-lb/sre-app1/sre-app2 are Up (0 of 3)
+ssh: Could not resolve hostname sre-node-1-typo-does-not-exist: Name or service not known
+PASS - Phase 2: HAProxy serving real traffic (curl http://localhost/)
+```
+
+**A real Symptom F bug was found in the process of testing Symptom A**: the second line
+says `PASS`, but it should have said `FAIL` — the SSH call to the broken alias failed
+exactly like the first check, but the script still reported success. Root cause: the
+check's pattern was `grep -qi "hostname"` (case-*in*sensitive) against the command's
+combined output — and SSH's own error message, `"ssh: Could not resolve hostname
+sre-node-1-typo-does-not-exist: ..."`, itself contains the word "hostname", so it
+matched the same pattern the check used to detect a real success
+(`traefik/whoami`'s `Hostname: <container-id>` response line). A false PASS caused by the
+error message accidentally satisfying the success check.
+
+**Fix applied to `automation/scripts/health-check.sh`:** the pattern was changed to
+`grep -q "^Hostname:"` — anchored to the start of the line, and case-sensitive. SSH's
+error message doesn't start with `Hostname:` (capital H, at the start of the line), so it
+no longer matches. Re-verified two ways:
+1. Against the **real, correct** SSH alias: still `PASS`, `ALL CHECKS PASSED`, exit 0 —
+   the fix didn't break the true-positive case.
+2. Against the same **broken-alias** copy again: now correctly reports `FAIL` for *all
+   five* checks that depend on `NODE1` (previously only four of five failed correctly),
+   exits 1, and fails within ~9 seconds total (five SSH attempts × `ConnectTimeout=5`,
+   not a hang) — confirmed in
+   `screenshots/phase-07/case05-symptomA-broken-ssh-alias-test.txt`.
+
+This is exactly the failure mode this file's Symptom F section describes in the
+abstract, found for real while testing a *different* symptom (A) — a concrete
+demonstration of why the "compare the script's verdict against a manual command" method
+matters even when you're not specifically looking for a false positive.
 
 ## Interview talking point
 
@@ -262,3 +294,13 @@ distinction matters a lot in practice: the worst outcome for a monitoring script
 that it fails, it's that it lies — reports healthy when something's actually wrong, or
 cries wolf on something that's actually fine. So I designed the verification method (compare
 against the manual command, every time) before writing the first check."
+
+### Additional interview talking point — the real finding
+
+"When I tested the broken-SSH-alias case, I noticed one check reported PASS when it
+should have failed. Digging in, my own health check's success pattern — a case-insensitive
+search for the word 'hostname' — accidentally matched SSH's own error message, 'Could not
+resolve hostname,' not just the real success response. I hadn't planned to find a false
+positive that session; I was testing a different symptom entirely. But that's exactly why
+I check every result against the manual command instead of trusting a script's own
+verdict — it caught a real bug in my own code, not just in the system being monitored."

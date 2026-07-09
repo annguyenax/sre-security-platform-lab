@@ -1,0 +1,32 @@
+=== Deliberate reproduction: case-05 Symptom A (SSH alias missing/broken) - RE-TEST AFTER FIX ===
+Same safe method: temporary copy with a non-existent SSH alias for NODE1 only.
+Real production services are not touched.
+
+=== health-check.sh - 2026-07-09 04:48:15 UTC ===
+
+--- Phase 2: Docker app + HAProxy ---
+FAIL - Phase 2: not all of sre-lb/sre-app1/sre-app2 are Up (0 of 3)
+ssh: Could not resolve hostname sre-node-1-typo-does-not-exist: Name or service not known
+FAIL - Phase 2: HAProxy did not return an expected response
+ssh: Could not resolve hostname sre-node-1-typo-does-not-exist: Name or service not known
+
+--- Phase 3: Prometheus + Grafana + node_exporter ---
+PASS - Phase 3: prometheus, grafana-server, prometheus-node-exporter all active on sre-node-2
+FAIL - Phase 3: node_exporter container not Up on sre-node-1-typo-does-not-exist
+ssh: Could not resolve hostname sre-node-1-typo-does-not-exist: Name or service not known
+
+--- Phase 4: Loki + Grafana Alloy ---
+PASS - Phase 4: loki, alloy both active on sre-node-2
+FAIL - Phase 4: sre-alloy container not Up on sre-node-1-typo-does-not-exist
+ssh: Could not resolve hostname sre-node-1-typo-does-not-exist: Name or service not known
+
+--- Phase 5: DNS (dnsmasq) + time sync (chrony) ---
+PASS - Phase 5: dnsmasq, chrony both active on sre-node-2
+FAIL - Phase 5: chrony not active on sre-node-1-typo-does-not-exist
+ssh: Could not resolve hostname sre-node-1-typo-does-not-exist: Name or service not known
+
+=== Summary: 5 check(s) failed ===
+SOME CHECKS FAILED
+
+Exit code: 1
+Elapsed time: 9 seconds

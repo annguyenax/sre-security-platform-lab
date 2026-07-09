@@ -452,7 +452,7 @@ its content lives here now. Phase numbering for Phase 7 onward is unchanged.
 
 ## Phase 7 — Bash/Python automation
 
-**Status:** IN PROGRESS (Phase 7A planning done, Phase 7B implementation not started)
+**Status:** DONE (planning and implementation both complete, verified with real evidence)
 
 - **Done — Phase 7A (planning):** Read CLAUDE.md, PROJECT_BRIEF.md, AGENT_PROGRESS.md,
   TODO.md, DECISIONS.md, INTERVIEW_NOTES.md, README.md, architecture/network-plan.md,
@@ -493,10 +493,63 @@ its content lives here now. Phase numbering for Phase 7 onward is unchanged.
 - **Verification:** N/A yet — nothing has been implemented. All planned checks are
   documented in `automation/phase-07-plan.md` §3–§7 but not executed.
 - **Errors:** None.
-- **Next step:** Phase 7B — write and run the 4 Bash scripts and 2 (or 3) Python scripts
-  exactly per the plan, save real evidence under `screenshots/phase-07/`, reproduce at
-  least one `troubleshooting/case-05` symptom with real output, then mark Phase 7 DONE
-  before starting Phase 8 (Ansible automation).
+- **Done — Phase 7B (implementation):** Before writing anything, confirmed both VMs
+  running (`vmrun list`) and Phase 2/3/4/5 healthy via SSH (all containers/services
+  active, uptimes recorded). Implemented all 4 Bash scripts + 2 required Python scripts +
+  the optional Python status-report script, in `automation/scripts/` (not the top-level
+  `scripts/` folder named in the original Phase 7A plan — a deliberate scope correction
+  per explicit instruction this round; `automation/README.md` and `phase-07-plan.md`'s
+  folder-boundary note now describe this as reality, not the original split). Every SSH
+  call uses `-o ConnectTimeout=5 -o BatchMode=yes`; every `curl` uses `--max-time 5`;
+  every Python `urlopen()` uses `timeout=5`; no generic `timeout` command anywhere; both
+  Python scripts use only `urllib.request`/`json`/`sys` (plus `pathlib`/`datetime` in the
+  optional report script) — no `requests`, no `pip install`. Ran every script for real
+  against the live lab from the Windows host: `health-check.sh`, `check-dns-time.sh`, and
+  `check-docker-stack.sh` all reported `PASS` for every check; `check_prometheus_targets.py`
+  confirmed all 4 scrape jobs `up` by querying Prometheus directly by IP (no SSH);
+  `check_loki_query.py` confirmed real log lines returned from Loki (also by IP, no SSH);
+  `generate_status_report.py` produced a real, timestamped Markdown report. Ran
+  `collect-evidence.sh` to save all of the above as evidence in one pass.
+  **Deliberately reproduced case-05's Symptom A** (broken SSH alias) safely — using a
+  **temporary copy** of `health-check.sh` with `NODE1` pointed at a nonexistent alias,
+  never touching the real `~/.ssh/config` or the real VMs — and confirmed a clean, fast
+  failure (`ssh: Could not resolve hostname ...`, exit 1, ~9 seconds for 5 attempts, not a
+  hang). **This reproduction surfaced a real Symptom F bug in `health-check.sh` itself**:
+  the HAProxy traffic check used a case-*in*sensitive `grep -qi "hostname"`, which matched
+  both the real success line (`Hostname: <container-id>`) *and* SSH's own error message
+  (`Could not resolve hostname ...`) — producing a false `PASS` when the underlying SSH
+  call had actually failed. Fixed by anchoring the pattern to `grep -q "^Hostname:"`
+  (case-sensitive, start-of-line only), then re-verified two ways: against the real,
+  correct alias (still `PASS`, confirming the fix didn't break the true-positive case),
+  and against the broken-alias copy again (now correctly `FAIL`s for all 5 dependent
+  checks, not 4 of 5). Final health check confirmed Phase 2/3/4/5 container/service
+  uptimes were unchanged by any of this testing.
+- **Files changed:** `automation/scripts/health-check.sh` (new, later corrected),
+  `automation/scripts/check-docker-stack.sh` (new),
+  `automation/scripts/check-dns-time.sh` (new),
+  `automation/scripts/check_prometheus_targets.py` (new),
+  `automation/scripts/check_loki_query.py` (new),
+  `automation/scripts/generate_status_report.py` (new),
+  `automation/scripts/collect-evidence.sh` (new), `automation/README.md`,
+  `troubleshooting/case-05-automation-script-failure.md` (updated with real results),
+  `TODO.md`, `INTERVIEW_NOTES.md`, `AGENT_PROGRESS.md`.
+- **Commands run (real, from the Windows host, no `sudo`):** every script in
+  `automation/scripts/` run directly, plus the temporary broken-alias copy for the
+  Symptom A reproduction. Full real output saved under `screenshots/phase-07/`:
+  `health-check-output.txt`, `dns-time-check.txt`, `prometheus-target-check.txt`,
+  `loki-query-check.txt`, `generated-status-report.md`,
+  `case05-symptomA-broken-ssh-alias-test.txt`.
+- **Verification:** All real. Every check in `automation/phase-07-plan.md` §3–§4 passed
+  against the live lab; the one deliberate failure test behaved as designed (fast,
+  correct `FAIL`) after the false-positive fix.
+- **Errors:** One real bug found and fixed during Phase 7B's own testing — a
+  case-insensitive `grep` pattern in `health-check.sh` that could false-`PASS` on an SSH
+  error message containing the word "hostname." Documented in
+  `troubleshooting/case-05-automation-script-failure.md` (Symptom F) rather than quietly
+  patched. No other errors.
+- **Next step:** Start Phase 8 (Ansible automation) — decide the scope of what to
+  automate with Ansible (likely: reproducing the manual install/config steps from Phases
+  2–5) and record the plan in DECISIONS.md before implementing anything.
 
 ---
 

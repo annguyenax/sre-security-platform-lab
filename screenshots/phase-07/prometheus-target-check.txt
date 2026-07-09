@@ -1,0 +1,7 @@
+=== check_prometheus_targets.py - querying http://192.168.56.12:9090 ===
+PASS - job 'prometheus' is up
+PASS - job 'node_sre_node_1' is up
+PASS - job 'node_sre_node_2' is up
+PASS - job 'haproxy' is up
+
+ALL CHECKS PASSED
