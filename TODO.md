@@ -3,28 +3,27 @@
 Keep this list short. Do not dump the full backlog here — see AGENT_PROGRESS.md for the
 full phase plan.
 
-Phase 9 (OS hardening: 9A planning, 9B audit, 9C SSH hardening, 9D firewall planning, 9E
-firewall implementation) is now fully DONE — see `hardening/README.md` and
-`screenshots/phase-09/firewall-rollout-summary.md` for real, verified results. `ufw` is
-now active on both nodes.
+Phase 10A (troubleshooting/RCA planning) is DONE — see `rca/phase-10-plan.md` and
+`rca/README.md`. Phase 10B (writing the actual RCA reports) has NOT started.
 
-1. Decide which 2+ incidents to deliberately induce for Phase 10 (troubleshooting
-   scenarios + RCA reports) — PROJECT_BRIEF suggests backend down, disk full, DNS
-   failure as examples; pick ones that differ meaningfully from the failure modes
-   already covered in cases 01–07.
-2. Write Phase 10A planning doc (`troubleshooting/phase-10-plan.md`, same
-   plan-before-implement pattern as every prior phase) — incident scope, diagnostic
-   tools to use (tcpdump/ss/netstat/dig/curl), RCA report format, and how this differs
-   from the case-01–07 runbooks (deliberate incident + RCA report vs. proactive
-   diagnostic runbook).
-3. Decide whether the still-open Phase 9 candidate (scoping Prometheus/Grafana/Loki/
-   node_exporter's listen address to the host-only interface instead of `*`) is worth a
-   separate follow-up round, or deferred indefinitely as low-priority given `ufw` now
-   provides equivalent protection at the network layer.
-4. Confirm Ansible's `validate-all.yml` and Phase 7's `health-check.sh` still reflect
-   reality now that `ufw` is active on both nodes — no changes are expected (both tools
-   run over allowed ports/paths already), but worth a conscious confirmation, not an
-   assumption.
+1. Phase 10B: write `rca/incident-01-haproxy-backend-failure.md` and
+   `rca/incident-02-prometheus-target-down.md` using `rca/template.md`'s structure and
+   only existing evidence (`screenshots/phase-02/502-troubleshooting.txt`,
+   `screenshots/phase-03/target-down-test.txt` + `target-recovery-test.txt`) — no new
+   incidents induced.
+2. Phase 10B: write `rca/incident-03-logging-pipeline-down.md` and
+   `rca/incident-04-automation-false-positive.md`
+   (`screenshots/phase-04/pipeline-down-test.txt`,
+   `screenshots/phase-07/case05-symptomA-broken-ssh-alias-test.txt`).
+3. Phase 10B: write `rca/incident-05-ssh-hardening-config-order.md` and
+   `rca/incident-06-firewall-rollout-validation.md`
+   (`screenshots/phase-09/ssh-hardening-node1.txt`/`node2.txt`,
+   `ufw-node1-verification.txt`/`ufw-node2-verification.txt`).
+4. Phase 10B: run `rca/phase-10-plan.md` §9's quality check on all 6 reports against
+   `troubleshooting/case-08-rca-documentation-quality.md`'s 6 symptoms before
+   considering them done; save the 3 planned evidence files under
+   `screenshots/phase-10/` (`rca-file-list.txt`, `rca-summary-check.txt`,
+   `final-rca-index.txt`).
 5. Update `AGENT_PROGRESS.md`, `DECISIONS.md`, `INTERVIEW_NOTES.md`, and `TODO.md` once
-   Phase 10 planning is done; then implement and verify with real evidence, mark Phase
-   10 DONE, and move to Phase 11 (README + CV bullets + interview notes).
+   Phase 10B is verified; mark Phase 10 DONE, then start Phase 11 (README + CV bullets +
+   consolidated interview notes).

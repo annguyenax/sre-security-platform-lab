@@ -1075,15 +1075,84 @@ evidence, no rollback needed)
 
 ## Phase 10 — Troubleshooting scenarios + RCA reports
 
-**Status:** NOT STARTED
+**Status:** IN PROGRESS (Phase 10A planning done, Phase 10B report writing not started)
 
-- **Done:** —
-- **Files changed:** —
-- **Commands run:** —
-- **Verification:** —
-- **Errors:** —
-- **Next step:** Deliberately induce 2+ incidents (e.g., backend down, disk full, DNS
-  failure), diagnose with tcpdump/ss/netstat/dig/curl, write runbooks + RCA reports.
+- **Done — Phase 10A (planning):** Read CLAUDE.md, PROJECT_BRIEF.md, AGENT_PROGRESS.md,
+  TODO.md, DECISIONS.md, INTERVIEW_NOTES.md, README.md, architecture/network-plan.md,
+  automation/README.md, ansible/README.md, hardening/README.md,
+  troubleshooting/README.md, and all 7 existing troubleshooting case files
+  (case-01 through case-07) to ground the plan in the real, already-reproduced findings
+  from every prior phase, and confirmed (via `ls`) which real evidence files exist under
+  `screenshots/phase-02/` through `screenshots/phase-09/`. **Scope clarification from the
+  original Phase 0 placeholder:** rather than deliberately inducing brand-new incidents
+  (the original "Next step" below), this round redirects Phase 10 to turn the real
+  issues **already discovered and fixed** during Phases 2–9 into interview-ready RCA
+  reports — this project has already produced 8 strong, real, well-evidenced findings
+  without needing to manufacture new ones. Explained why RCA matters (SRE/security work
+  isn't only building systems; incidents must be investigated/explained/prevented, not
+  just fixed; RCA demonstrates operational maturity; real evidence beats theoretical
+  claims — directly citing `PROJECT_BRIEF.md`'s success criterion #8). **Split into
+  Phase 10A (planning, this entry) and Phase 10B (writing the actual reports using only
+  existing evidence — no new incidents, no new infrastructure)**. Defined the 11-section
+  RCA report format (Summary, Impact, Detection, Timeline, Root cause, What worked, What
+  failed or surprised us, Resolution, Prevention/follow-up, Evidence files, Interview
+  talking point) and built the reusable skeleton at `rca/template.md`. Evaluated all 8
+  candidate incidents (HAProxy 502→503, Prometheus target down/recovery, Loki/Alloy
+  pipeline down with the retroactive-recovery finding, DNS/time-sync findings, the
+  automation false-positive `grep` bug, the Ansible host-key/`group_vars` findings, the
+  SSH-hardening filename-ordering bug, and the UFW rollout's allow/deny verification) and
+  **recommended exactly 6 full RCA reports** (all except the DNS/time-sync and Ansible
+  findings, which stay as shorter notes in their already-thorough `case-04`/`case-06`
+  files rather than a duplicated write-up — a curation decision, not a quality judgment,
+  explained in full in `rca/phase-10-plan.md` §5). Planned the `rca/` repository
+  structure (`phase-10-plan.md`, `README.md`, `template.md`, plus 6 not-yet-written
+  `incident-0N-*.md` files and an optional `incident-summary-table.md`) and mapped each
+  planned RCA report back to its specific source case file/symptom, explicitly avoiding
+  blind duplication (the RCA summarizes the narrative; the case file keeps the full
+  diagnostic reference). **Folder-boundary correction, same pattern as Phase 7's
+  `automation/scripts/` vs. the originally-planned top-level `scripts/`:**
+  `troubleshooting/README.md`'s original Phase 0 skeleton described that folder as also
+  holding "RCA reports" — this round's explicit instruction creates a separate top-level
+  `rca/` folder instead; documented as a deliberate correction in `rca/phase-10-plan.md`
+  and `rca/README.md`, with `troubleshooting/README.md` itself left unedited this round
+  (out of this round's file-update scope) and flagged for a future correction pass.
+  Defined evidence sources (confirmed real filenames across `screenshots/phase-02`
+  through `phase-09`) and 6 quality rules for Phase 10B (no fabricated timelines, no
+  smoothing over surprises, explicit labeling of corrected assumptions,
+  recruiter-readable plain language, concise sections, evidence referenced by filename
+  not pasted in full). Defined 3 evidence files Phase 10B will produce under
+  `screenshots/phase-10/` (`rca-file-list.txt`, `rca-summary-check.txt`,
+  `final-rca-index.txt`). Wrote a proactive quality runbook,
+  `troubleshooting/case-08-rca-documentation-quality.md`, covering 6 ways an RCA report
+  itself can be wrong even when the underlying incident was real and correctly resolved:
+  timeline contradiction, root cause not supported by evidence, excessive verbosity,
+  hiding a surprising result, duplicating raw logs instead of summarizing, and claiming
+  "fixed" without a prevention/follow-up commitment. Added a repo-map row for `rca/` to
+  the top-level `README.md`. Added a beginner-friendly Vietnamese explanation of what RCA
+  means, the difference between a troubleshooting note and an RCA report, why surprising
+  results must be documented honestly, why good RCA matters in SRE/security interviews,
+  and how to claim "I found the real root cause" without exaggerating. Added a short
+  "Phase 10 preview" section to `docs/learning/phase-02-03-explained-for-beginners.md`,
+  following the same pattern as the Phase 5/7/8/9 previews.
+- **Files changed:** `rca/phase-10-plan.md` (new), `rca/README.md` (new),
+  `rca/template.md` (new), `troubleshooting/case-08-rca-documentation-quality.md` (new),
+  `README.md` (added `rca/` to the repo map), `TODO.md`, `INTERVIEW_NOTES.md`,
+  `docs/learning/phase-02-03-explained-for-beginners.md` (short addition only),
+  `AGENT_PROGRESS.md`.
+- **Commands run:** None — planning/documentation only, per explicit instruction. No new
+  infrastructure was built, no `sudo` was used, no service was stopped/restarted/
+  modified, and no destructive command was run. `ls` was run against
+  `screenshots/phase-02/` through `phase-09/` to confirm real evidence filenames before
+  referencing them in the plan, consistent with this project's practice of never citing
+  a file from memory without checking it still exists.
+- **Verification:** N/A yet — nothing has been implemented. All planned RCA reports are
+  documented in `rca/phase-10-plan.md` §4–§7 but not yet written.
+- **Errors:** None.
+- **Next step:** Start Phase 10B (writing the actual RCA reports) only on explicit
+  instruction: write the 6 planned `rca/incident-0N-*.md` files using only existing
+  evidence (no new incidents induced), following `template.md`'s structure and
+  `phase-10-plan.md` §9's quality rules, then save the 3 planned evidence files under
+  `screenshots/phase-10/`.
 
 ---
 

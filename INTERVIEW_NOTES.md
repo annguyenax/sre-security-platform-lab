@@ -1022,3 +1022,61 @@ Good for a last read-through the night before an interview.
   Identical, all-clear results at all three points. That's what let me confidently move
   from `sre-node-1` to `sre-node-2` without wondering whether the first node's change
   had some effect I hadn't noticed yet."
+
+---
+
+## Phase 10A — Troubleshooting & RCA documentation (planning)
+
+- **What I built:** A plan to turn eight real, already-reproduced findings from this
+  project into six interview-ready RCA reports — a report format, a curated case
+  selection, a repo structure, and a proactive quality checklist for the reports
+  themselves, written before drafting a single one.
+- **Why:** This project has already done the hard part — inducing real failures and
+  documenting real root causes — across Phases 2 through 9. Phase 10 isn't about finding
+  new bugs; it's about presenting the ones already found in the format an actual
+  post-incident review uses, which is a distinct, demonstrable skill from building the
+  systems in the first place.
+- **Likely question 1:** "Why not just point an interviewer at your existing
+  troubleshooting case files instead of writing separate RCA reports?"
+  **Answer:** "The case files are deliberately thorough — full diagnostic checklists,
+  every root cause worth checking, not just the one that happened. That's exactly right
+  for their job, but it's the wrong shape for a recruiter skimming a portfolio. An RCA
+  report is the other half: a short, ordered narrative of one specific real incident —
+  what I expected, what actually happened, why, what changed as a result. I didn't want
+  to duplicate the case files; I wanted a second, shorter document that tells the story
+  the case files are built from."
+- **Likely question 2:** "You picked 6 out of 8 real findings — how did you decide?"
+  **Answer:** "The six I picked each have a clean 'expected X, observed Y, confirmed
+  mechanism Z' shape and map to a different phase of the project, so together they show
+  breadth — load balancing, metrics, logging, automation, SSH hardening, network
+  hardening. The two I left out, the DNS fallback behavior and the Ansible
+  inventory/host-key findings, are just as real, but their existing case files already
+  tell those stories well in full detail — a separate RCA would have mostly duplicated
+  content under different headings. That's a curation call about where a second document
+  adds value, not a judgment that those findings are weaker."
+- **Likely question 3:** "What's the one section of your RCA format you think matters
+  most?"
+  **Answer:** "'What failed or surprised us.' Every one of the six incidents I selected
+  is a case where my original assumption was wrong — HAProxy returned 503 instead of the
+  502 I'd planned for, Alloy recovered logs I expected to be permanently lost, a
+  `grep` pattern I wrote produced a false positive. A good RCA doesn't bury that under
+  neutral language to make the original plan look right in hindsight — it states the
+  correction plainly. That section is where this project's whole 'never fabricate
+  output' discipline actually shows up in the writing, not just in the terminal."
+- **Likely question 4:** "You wrote a troubleshooting case about writing troubleshooting
+  reports — isn't that overkill?"
+  **Answer:** "It's the same pattern as every proactive runbook in this project, just
+  pointed at a different kind of failure. A technically accurate incident can still
+  produce a bad report — one that hides the surprising result, one that pastes raw logs
+  instead of summarizing, one that says 'fixed' without saying what's different going
+  forward. I'd rather have that checklist before I draft six reports than discover the
+  pattern by writing a bad one first and fixing it after."
+- **Likely question 5:** "How do you make sure the RCA reports don't just repeat what's
+  already true from memory, the same way you avoid that everywhere else in this
+  project?"
+  **Answer:** "Same rule as always — every claim has to trace to a real file. Before
+  finalizing this plan, I actually ran `ls` against every `screenshots/phase-0N/` folder
+  the six reports will cite, rather than trusting my own summary of what's in them from
+  earlier in the project. Phase 10B's evidence-file plan includes a specific
+  cross-check step for the same reason: confirm every filename an RCA report references
+  actually exists before treating the report as done."

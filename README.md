@@ -32,7 +32,8 @@ over-engineering.
 | [monitoring/](monitoring/README.md) | Prometheus, Grafana, Node Exporter configs & dashboards |
 | [logging/](logging/README.md) | Loki/Promtail or ELK configuration |
 | [scripts/](scripts/README.md) | Bash/Python automation and helper scripts |
-| [troubleshooting/](troubleshooting/README.md) | Incident scenarios, runbooks, RCA reports |
+| [troubleshooting/](troubleshooting/README.md) | Incident scenarios, runbooks (proactive, symptom-oriented diagnostic cases) |
+| [rca/](rca/README.md) | Final incident/RCA (Root Cause Analysis) reports — recruiter-facing narratives summarizing the strongest real findings from `troubleshooting/`, added in Phase 10 |
 | [hardening/](hardening/README.md) | OS hardening checklists and configs |
 | [screenshots/](screenshots/README.md) | Evidence captured during each phase |
 | [docs/](docs/README.md) | Supporting docs, CV bullets, write-ups |

@@ -564,6 +564,26 @@ Xem chi tiết đầy đủ tại [`hardening/firewall-plan.md`](../../hardening
 
 ---
 
+# PHẦN 12 — Phase 10 preview: Báo cáo RCA (chuẩn bị, chưa viết báo cáo)
+
+Sau khi hoàn tất Phase 9 (làm cứng hệ thống), Phase 10 sẽ biến những phát hiện thật đã
+gặp trong suốt dự án (Phase 2 đến Phase 9) thành **báo cáo RCA** (Root Cause Analysis —
+phân tích nguyên nhân gốc rễ) — dạng tài liệu nhà tuyển dụng/người phỏng vấn dễ đọc nhất.
+
+**RCA khác gì với các file "troubleshooting case" đã có?** File troubleshooting (case-01
+đến case-08) giống "cẩm nang sửa lỗi" — liệt kê mọi nguyên nhân có thể, cách kiểm tra
+từng bước. Báo cáo RCA thì kể lại **một sự cố cụ thể đã xảy ra thật**, theo mốc thời
+gian, ngắn gọn hơn nhiều, kết thúc bằng "sẽ làm gì để không lặp lại."
+
+Phase 10 chọn ra 6 câu chuyện thật mạnh nhất trong dự án (ví dụ: HAProxy trả về 503 thay
+vì 502 như dự đoán; log bị thiếu lại tự khôi phục sau khi Alloy khởi động lại; 1 dòng
+lệnh `grep` vô tình khớp nhầm thông báo lỗi SSH) để viết thành báo cáo — mỗi báo cáo đều
+phải nói thật cả phần "dự đoán đúng" lẫn phần "thực tế khác với dự đoán," không tô hồng.
+
+Xem chi tiết đầy đủ tại [`rca/phase-10-plan.md`](../../rca/phase-10-plan.md).
+
+---
+
 ## Bằng chứng gốc (không tự diễn giải thêm)
 
 Toàn bộ nội dung phía trên tham chiếu tới các file thật sau, đã commit trong repo:
