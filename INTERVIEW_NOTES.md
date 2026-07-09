@@ -1138,3 +1138,61 @@ Good for a last read-through the night before an interview.
   repeated that content under new headings. I referenced both from the summary table
   instead, so they're still visible to anyone skimming the RCA folder, just not
   duplicated as full reports."
+
+---
+
+## Phase 11A — Final packaging planning (README, CV, interview materials)
+
+- **What I built:** A plan for turning ten completed, evidence-backed phases into the
+  documents a recruiter or interviewer would actually read — a README structure, three
+  CV-bullet tiers, a skills-mapping table, a 3-depth demo script, a consolidated Q&A
+  set, and an honest retrospective — without rewriting any of them yet.
+- **Why:** This is the first phase in the whole project that isn't about building or
+  verifying infrastructure — it's about translating ten phases of real technical work
+  into something a non-specialist reader can actually use in the first two minutes of
+  looking at this project.
+- **Likely question 1:** "You found that your own architecture diagram was out of date —
+  what happened, and why not just fix it immediately?"
+  **Answer:** "While reading through the repo to ground this round's plan, I noticed
+  `architecture/ascii-diagram.md` still listed Nginx, bind9, and Promtail as open
+  options — the actual project ended up building HAProxy, dnsmasq, and Grafana Alloy
+  instead, decisions made and documented in later phases. I didn't fix it on the spot,
+  because this round's explicit instruction was planning only, and the diagram itself
+  wasn't in this round's file list. I flagged it clearly in the plan instead, so it gets
+  corrected deliberately in Phase 11B when the README's architecture section is
+  actually written — the same 'note it, don't silently patch it out of scope' discipline
+  this project has used since Phase 7's folder-naming correction."
+- **Likely question 2:** "Why plan the README instead of just rewriting it now, if you
+  already know what should go in it?"
+  **Answer:** "Because 'I know roughly what should go in it' and 'I've actually checked
+  every claim traces to something real' aren't the same thing yet. The plan defines the
+  structure and the quality rules — no 'production-ready' claims, no Kubernetes/cloud
+  claims, evidence-backed only — before I write a single sentence of final copy. That
+  ordering matters more here than in most phases, because this is the document most
+  likely to be read by someone who can't independently verify a claim the way I can
+  with a live health check."
+- **Likely question 3:** "What's the difference between the README and
+  `docs/final-project-summary.md` — isn't that redundant?"
+  **Answer:** "The README has to stay short enough that a recruiter actually reads the
+  whole thing — that's a hard constraint I planned around directly. The summary
+  document is where the fuller version lives, for someone who wants more depth than the
+  README but isn't ready to read ten phases of raw logs yet. Same underlying facts,
+  different compression level, written for a different moment in someone's attention
+  span."
+- **Likely question 4:** "Why insist on 'production-style' instead of
+  'production-ready' as a phrase?"
+  **Answer:** "Because 'production-ready' is a specific, checkable claim, and this
+  project doesn't meet it — no Kubernetes, no cloud, a single admin account, no
+  redundant DNS/NTP server, services still bound to `*` instead of scoped to the
+  host-only interface. 'Production-style' says something true and still impressive:
+  the tools and operational patterns are the real ones a production environment would
+  use, at lab scale. I'd rather use the phrase that survives a technical interviewer's
+  first follow-up question than the one that sounds better for five seconds."
+- **Likely question 5:** "How did you make sure the planned CV bullets and Q&A wouldn't
+  end up overclaiming once actually written?"
+  **Answer:** "I built the citation directly into the plan — every planned Q&A answer
+  in `docs/interview-qa-final.md`'s outline is tagged with the exact `DECISIONS.md`
+  entry or RCA report its real answer has to come from, and the CV bullets outline has
+  its own quality checklist to run before finalizing, the same self-check discipline I
+  used on the RCA reports in Phase 10B. The goal is that Phase 11B is consolidation of
+  things already proven true, not persuasive writing from scratch."

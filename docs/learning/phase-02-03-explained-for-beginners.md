@@ -584,6 +584,27 @@ Xem chi tiết đầy đủ tại [`rca/phase-10-plan.md`](../../rca/phase-10-pl
 
 ---
 
+# PHẦN 13 — Phase 11 preview: Đóng gói cuối cùng cho CV và phỏng vấn (chuẩn bị)
+
+Sau khi hoàn tất mọi phần kỹ thuật (Phase 2 đến Phase 10), Phase 11 **không xây dựng
+thêm gì** — mục tiêu là biến toàn bộ dự án thành tài liệu mà nhà tuyển dụng và người
+phỏng vấn thực sự sẽ đọc: README cuối cùng, vài dòng CV, kịch bản demo (2 phút / 5 phút /
+đào sâu), bộ câu hỏi-đáp phỏng vấn, và một bản tự đánh giá thẳng thắn về những gì dự án
+**chưa** làm được.
+
+**Vì sao chưa viết lại README ngay?** Vì Phase 11A chỉ lên khung — quyết định README sẽ
+có phần nào, quy tắc chất lượng ra sao (không nói "production-ready," không nhận là dùng
+Kubernetes/cloud nếu chưa dùng) — trước khi thực sự viết nội dung cuối cùng ở Phase 11B.
+
+Một phát hiện thật thú vị trong lúc lên kế hoạch: sơ đồ kiến trúc gốc
+(`architecture/ascii-diagram.md`) vẫn còn liệt kê các lựa chọn cũ (Nginx, bind9,
+Promtail) thay vì công cụ thật sự đã chọn (HAProxy, dnsmasq, Grafana Alloy) — một khoảng
+cách "kế hoạch ban đầu vs. thực tế đã xây" cần sửa ở Phase 11B.
+
+Xem chi tiết đầy đủ tại [`docs/phase-11-plan.md`](../phase-11-plan.md).
+
+---
+
 ## Bằng chứng gốc (không tự diễn giải thêm)
 
 Toàn bộ nội dung phía trên tham chiếu tới các file thật sau, đã commit trong repo:

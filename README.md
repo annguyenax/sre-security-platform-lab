@@ -55,4 +55,9 @@ over-engineering.
 
 ## Status
 
-Phase 0 (repo bootstrap) in progress. See [AGENT_PROGRESS.md](AGENT_PROGRESS.md).
+Phases 2–10 complete (HA web service, monitoring, logging, DNS/NTP, automation,
+Ansible, hardening, and RCA reports — all verified with real evidence). **Phase 11
+(final packaging for recruiters/CV/interviews) is in progress: 11A planning done, see
+[docs/phase-11-plan.md](docs/phase-11-plan.md); this README itself has not been
+rewritten yet and still reflects the project's earlier bootstrap phase.** Full
+phase-by-phase status: [AGENT_PROGRESS.md](AGENT_PROGRESS.md).

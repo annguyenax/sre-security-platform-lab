@@ -1218,12 +1218,78 @@ verified with real evidence)
 
 ## Phase 11 — README + CV bullets + interview notes
 
-**Status:** NOT STARTED
+**Status:** IN PROGRESS (Phase 11A planning done, Phase 11B final content not started)
 
-- **Done:** —
-- **Files changed:** —
-- **Commands run:** —
-- **Verification:** —
-- **Errors:** —
-- **Next step:** Finalize top-level README, write CV bullets, consolidate
-  INTERVIEW_NOTES.md across all phases.
+- **Done — Phase 11A (planning):** Read CLAUDE.md, PROJECT_BRIEF.md, README.md,
+  AGENT_PROGRESS.md, TODO.md, DECISIONS.md, INTERVIEW_NOTES.md,
+  architecture/network-plan.md, architecture/architecture.md,
+  architecture/ascii-diagram.md, monitoring/README.md, logging/README.md,
+  dns-time/ (config files only, no README there), automation/README.md,
+  ansible/README.md, hardening/README.md, rca/README.md,
+  rca/incident-summary-table.md, and troubleshooting/README.md to ground the plan in
+  the project's full, real history (Phases 2–10 all complete). Explained why Phase 11
+  matters (recruiters may only read the README/CV bullets; interviewers need a clear
+  architecture story before any deep-dive; technical work must be translated into
+  job-relevant impact without changing what was actually built; the project must be
+  explainable at 2-minute, 5-minute, and deep-dive depth). **Real finding while
+  grounding the plan:** `architecture/ascii-diagram.md` and `architecture.md` are still
+  Phase 1's original design documents — they list `Nginx`/`HAProxy`, `bind9`/`dnsmasq`,
+  and `promtail` as still-open options, not the tools actually chosen and built
+  (HAProxy, dnsmasq, Grafana Alloy). Flagged this explicitly in `docs/phase-11-plan.md`
+  §3 as a "plan vs. final build" gap Phase 11B must correct when the README's
+  architecture section is written — not silently fixed this round, since editing the
+  diagram itself wasn't in this round's file list. Defined 7 final deliverables
+  (README rewrite, `docs/final-project-summary.md`, `docs/cv-bullets.md`,
+  `docs/interview-demo-script.md`, `docs/interview-qa-final.md`,
+  `docs/skills-mapping.md`, `docs/project-retrospective.md`) and created **outline-only**
+  skeletons for the six `docs/*.md` files — structural headers and guidance notes on
+  what Phase 11B will write under each, not final CV copy, not final interview answers.
+  Planned the future README's 11-section structure (title, one-paragraph summary,
+  architecture diagram, what the lab demonstrates, tech stack, phase-by-phase
+  highlights, evidence/RCA links, how to verify the lab, key incidents, skills
+  demonstrated, limitations/future work) without touching the live `README.md` itself
+  beyond a short planning note. Planned 3 CV bullet tiers (one-liner, 2–3 bullet
+  strong version, detailed portfolio version), a skills-mapping table (16 JD keywords,
+  each row's evidence to be filled in Phase 11B with specific, checkable file
+  references), a 3-depth interview demo script (2-minute/5-minute/deep-dive, with
+  explicit guidance on showing the architecture diagram first and explaining mistakes
+  honestly using this project's own existing RCA phrasing), and a consolidated
+  interview Q&A set (9 questions, each tagged with exactly which existing
+  `DECISIONS.md` entry/RCA report/`INTERVIEW_NOTES.md` section its real answer will be
+  consolidated from — not invented fresh). Planned a project retrospective (5 sections:
+  what went well, what surprised, tradeoffs made, what's intentionally not
+  production-grade, what to improve next). Defined 7 quality rules for Phase 11B (no
+  exaggeration, no Kubernetes/cloud claims, "production-style"/"lab-scale" not
+  "production-ready", honest limitations, evidence-backed claims, no buzzword
+  stuffing, recruiter-readable README) and 4 evidence files Phase 11B will produce
+  under `screenshots/phase-11/` (`final-docs-file-list.txt`, `readme-link-check.txt`,
+  `skills-mapping-check.txt`, `final-health-check.txt`), plus a 5-step final
+  verification sequence (health-check.sh, Ansible validate-all, README link check, CV
+  bullet overclaim check, Q&A-vs-implementation cross-check). Added a beginner-friendly
+  Vietnamese explanation of why Phase 11 differs from every prior build phase, why the
+  README isn't rewritten yet, the "production-style" vs. "production-ready" distinction,
+  why a "limitations" section is a strength not a weakness, and how this phase helps in
+  an interview. Added a short "Phase 11 preview" section to
+  `docs/learning/phase-02-03-explained-for-beginners.md`, following the same pattern as
+  every prior phase preview.
+- **Files changed:** `docs/phase-11-plan.md` (new), `docs/final-project-summary.md`
+  (new, outline only), `docs/cv-bullets.md` (new, outline only),
+  `docs/interview-demo-script.md` (new, outline only),
+  `docs/interview-qa-final.md` (new, outline only), `docs/skills-mapping.md` (new,
+  outline only), `docs/project-retrospective.md` (new, outline only), `README.md`
+  (short Phase 11 planning note only), `TODO.md`, `INTERVIEW_NOTES.md`,
+  `docs/learning/phase-02-03-explained-for-beginners.md` (short addition only),
+  `AGENT_PROGRESS.md`.
+- **Commands run:** None — planning/documentation only, per explicit instruction. No
+  `sudo` was used, no service was stopped/restarted/modified, and the live
+  infrastructure was not touched.
+- **Verification:** N/A yet — nothing has been implemented. All planned deliverables
+  are documented in `docs/phase-11-plan.md` §2–§8 but not yet written as final content.
+- **Errors:** None (the stale architecture-diagram finding above is a real, flagged gap
+  to correct in 11B, not an error introduced this round).
+- **Next step:** Start Phase 11B (writing the real final content) only on explicit
+  instruction: rewrite the top-level `README.md` per §3's structure, fill in the six
+  outline docs with real, evidence-traced content, refresh
+  `architecture/ascii-diagram.md` to reflect the tools actually built, then run the
+  5-step final verification and save the 4 planned evidence files under
+  `screenshots/phase-11/`.
