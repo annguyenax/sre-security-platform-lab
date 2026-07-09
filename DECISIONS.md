@@ -491,3 +491,59 @@ scoped need to reproduce a specific piece of config via Ansible (e.g. re-install
 `node_exporter` on a rebuilt VM) — at that point a narrowly-scoped enforcement playbook
 would be added deliberately, with its own DECISIONS.md entry, not folded quietly into the
 validation baseline.
+
+---
+
+## 2026-07-09 — Phase 9 baseline: read-only audit (9B) before any hardening change (9C)
+
+**Options considered:** (a) apply a standard OS hardening checklist directly against
+both VMs, (b) split Phase 9 into planning → read-only audit → safe changes only,
+gated on the audit's actual findings.
+
+**Decision:** (b) — Phase 9A (this planning round) is followed by Phase 9B (read-only
+audit, 12 categories, no `sudo`/no changes except where a read genuinely needs it) and
+only then Phase 9C (hardening changes, one at a time, each with a rollback, each verified
+by Phase 7's `health-check.sh` and Phase 8's `validate-all.yml` before the next).
+
+**Why:** SSH is the only management path into either VM — there's no console access.
+Applying a generic hardening checklist without first confirming what's actually true on
+these two specific nodes (is password auth already disabled? is a firewall already
+active? what's actually listening?) risks a change that either does nothing useful (fixing
+something already fixed) or actively locks out the only access path (disabling password
+auth before confirming key auth works, enabling a firewall before an SSH allow rule
+exists). This continues the exact same "observe before you change" discipline already
+decided for Phase 8 (see the read-only-validation-before-enforcement entry above), applied
+here with an even higher bar for caution given SSH's unrecoverable-if-wrong nature on a
+console-less VM.
+
+**Revisit if:** The 9B audit turns out to be trivially clean across both nodes (nothing
+to harden) — at that point Phase 9C might be very short or skipped, but the sequencing
+itself (audit before any change) would not change.
+
+---
+
+## 2026-07-09 — Phase 9 scope: no Lynis/OpenSCAP/CIS automation, no fail2ban/auditd by default
+
+**Options considered:** (a) install a general-purpose security scanner (Lynis, OpenSCAP)
+and/or CIS benchmark tooling for the hardening audit, (b) add `fail2ban`/`auditd`
+proactively as standard hardening practice, (c) a manual, targeted 12-category audit
+(§3 of `hardening/phase-09-plan.md`), with `fail2ban`/`auditd` deferred unless the audit
+itself produces concrete evidence justifying them.
+
+**Decision:** (c).
+
+**Why:** `sre-node-2` was recently cleaned up from near-zero free disk space to roughly
+1.9 GB free — still limited. A security scanner or CIS automation tool adds an install
+and typically a sizable rule database/report for a 2-node lab that a manual, targeted
+audit covering the same 12 categories can match without the extra footprint, and a
+hand-written audit is more directly explainable line-by-line in an interview (matching
+CLAUDE.md's over-engineering guardrail). `fail2ban` and `auditd` are both reasonable,
+common tools in general, but `auditd` specifically produces verbose, continuous logs that
+could refill the disk space just freed up if enabled without a sizing plan, and
+`fail2ban` would be a solution without a confirmed problem unless the Phase 9B auth-log
+audit actually shows repeated failed SSH attempts.
+
+**Revisit if:** Phase 9B's audit finds real evidence of brute-force SSH attempts
+(`fail2ban` would then be justified) or a concrete compliance/audit-trail requirement
+emerges that only `auditd` can satisfy (with a disk-sizing plan attached) — neither is
+anticipated given `PROJECT_BRIEF.md`'s scope.

@@ -700,15 +700,73 @@ its content lives here now. Phase numbering for Phase 7 onward is unchanged.
 
 ## Phase 9 — OS hardening
 
-**Status:** NOT STARTED
+**Status:** IN PROGRESS (Phase 9A planning done, Phase 9B/9C not started)
 
-- **Done:** —
-- **Files changed:** —
-- **Commands run:** —
-- **Verification:** —
-- **Errors:** —
-- **Next step:** Apply a hardening checklist (SSH, firewall, users/permissions, updates)
-  to both VMs; capture before/after evidence.
+- **Done — Phase 9A (planning):** Read CLAUDE.md, PROJECT_BRIEF.md, AGENT_PROGRESS.md,
+  TODO.md, DECISIONS.md, INTERVIEW_NOTES.md, README.md, architecture/network-plan.md,
+  automation/README.md, ansible/README.md,
+  troubleshooting/case-06-ansible-validation-failure.md, dns-time/dnsmasq/dnsmasq.conf,
+  logging/README.md, and monitoring/README.md to ground the plan in the current state
+  (Phase 8 done, real evidence under `screenshots/phase-08/`). Explained why OS hardening
+  matters here (reduce attack surface, protect the only management path — SSH — review
+  the 9 ports opened across Phases 2–5, enforce least privilege, and satisfy
+  PROJECT_BRIEF's hardening success criterion). **Split Phase 9 into three sub-phases**,
+  each gated on the one before it: 9A (planning, this entry), 9B (read-only audit only —
+  12 categories: OS/kernel version, listening ports, enabled services, SSH config,
+  users/sudo review, password auth status, firewall status, package updates, disk usage,
+  critical file permissions, auth logs, running processes), 9C (safe, low-risk hardening
+  changes only, one at a time, each with a documented rollback, each verified by Phase
+  7's `health-check.sh` and Phase 8's `validate-all.yml` before the next). For each of
+  the 12 audit categories, specified the exact planned command and — honestly, not
+  assumed — whether it needs `sudo` (most don't; firewall rule enumeration and auth-log
+  access are flagged as "possibly," to be resolved for real in Phase 9B, not guessed
+  here). Listed safe hardening candidates for Phase 9C (disable SSH password login only
+  after key access is reconfirmed, restrict SSH root login, carefully-planned `ufw`
+  rules, keep only required ports open, confirmed the disk-driven `journald` size limit
+  already applied during this round's disk cleanup is a prior action being verified, not
+  new work, remove unused packages only after review, document rollback for every
+  change). Defined the exact required-open-port table per node, reusing
+  `architecture/network-plan.md`'s already-confirmed port list (`sre-node-1`: 22, 80,
+  8404, 9100, plus Alloy's 12345 which is loopback-only and excluded from any firewall
+  allow rule; `sre-node-2`: 22, 53, 3000, 9090, 9100, 3100, plus Alloy's 12345, also
+  local-only). Defined the firewall strategy: plan only in 9A, audit exposure in 9B,
+  `ufw` may be enabled only in 9C after the exact allow-rule set is written down, with one
+  rule overriding everything else — never enable a firewall before the SSH allow rule is
+  confirmed, and always keep the current SSH session open while testing a fresh
+  connection. Defined the 9 evidence files for `screenshots/phase-09/` (folding disk
+  usage/file permissions/process overview into one hand-written summary rather than
+  three near-empty files, a deliberate lightweight choice). Wrote a proactive
+  troubleshooting runbook (`troubleshooting/case-07-hardening-lockout-or-service-
+  breakage.md`) covering SSH lockout risk (the highest-severity scenario in the whole
+  project so far, since there's no console access), a firewall blocking a legitimate
+  service, a wrong port allowed, DNS blocked by a firewall (the one service needing both
+  TCP and UDP on the same port), Prometheus/Loki/Grafana becoming inaccessible
+  (including the cross-host traffic pattern the Windows host alone can't see), and a
+  general rollback plan applying Phase 7/8's health checks as the fast tripwire.
+  Explicitly deferred Lynis/OpenSCAP/CIS automation, `fail2ban`, and `auditd` — none
+  justified yet without concrete audit findings, and `auditd` specifically risky given
+  `sre-node-2`'s disk constraint (recently cleaned from near-zero to ~1.9 GB free).
+  Added a beginner-friendly Vietnamese explanation of what hardening and attack surface
+  mean, why SSH hardening is risky if done carelessly, why firewall planning must
+  precede enabling `ufw`, and why read-only audit comes before any change. Added a short
+  "Phase 9 preview" section to `docs/learning/phase-02-03-explained-for-beginners.md`,
+  following the same pattern used for the Phase 5/7/8 previews.
+- **Files changed:** `hardening/phase-09-plan.md` (new), `hardening/README.md`
+  (rewritten from the Phase 0 placeholder),
+  `troubleshooting/case-07-hardening-lockout-or-service-breakage.md` (new),
+  `DECISIONS.md`, `TODO.md`, `INTERVIEW_NOTES.md`,
+  `docs/learning/phase-02-03-explained-for-beginners.md` (short addition only),
+  `AGENT_PROGRESS.md`.
+- **Commands run:** None — planning/documentation only, per explicit instruction. No
+  `sudo` was used, no SSH config was touched, no firewall was enabled, no service was
+  restarted, and Phase 2/3/4/5/7/8 were not touched.
+- **Verification:** N/A yet — nothing has been implemented. All planned checks are
+  documented in `hardening/phase-09-plan.md` §3–§7 but not executed.
+- **Errors:** None.
+- **Next step:** Start Phase 9B (read-only audit) only on explicit instruction: run the
+  12-category audit on both nodes, save evidence under `screenshots/phase-09/`, write
+  `hardening-audit-summary.md`, and only then decide which Phase 9C changes are actually
+  justified.
 
 ---
 

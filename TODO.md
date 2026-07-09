@@ -3,22 +3,25 @@
 Keep this list short. Do not dump the full backlog here — see AGENT_PROGRESS.md for the
 full phase plan.
 
-Phase 8 (Ansible planning + read-only validation) is DONE — see `ansible/README.md` and
-`AGENT_PROGRESS.md`'s Phase 8 entry for real, verified results.
+Phase 9A (OS hardening planning) is DONE — see `hardening/phase-09-plan.md` and
+`hardening/README.md`. Phase 9B (read-only audit) and 9C (safe changes) have not started.
 
-1. Decide Phase 9 scope: which OS hardening checklist items apply to a 2-VM lab without
-   over-engineering (SSH hardening, basic firewall/`ufw`, user/permission review, unattended
-   security updates) — pick items that are genuinely explainable in an interview, not a
-   generic checklist dump.
-2. Write Phase 9A planning doc (`hardening/phase-09-plan.md`, same plan-before-implement
-   pattern as every prior phase) — what to harden, how to capture before/after evidence,
-   and a proactive troubleshooting runbook (e.g. "locked out via SSH hardening").
-3. Confirm hardening changes won't lock the agent (or the user) out of SSH access to
-   either VM before applying anything — this is the one area where a mistake is hard to
-   reverse remotely, so the plan must include a safe rollback path.
-4. Phase 9B: apply the hardening checklist (user-run for any `sudo`-gated step, per the
-   standing no-sudo-by-agent rule), capture real before/after evidence under
-   `screenshots/phase-09/`, confirm Phase 2/3/4/5/7/8 remain unaffected.
+1. Phase 9B: run the 12-category read-only audit on both nodes exactly per
+   `hardening/phase-09-plan.md` §3 (OS/kernel, ports, services, SSH config, users/sudo,
+   password auth, firewall status, package updates, disk, file permissions, auth logs,
+   processes) — no `sudo` unless a specific check genuinely needs it (firewall rule
+   dump, auth log access), each flagged and handed to the user first.
+2. Phase 9B: save all 9 evidence files under `screenshots/phase-09/` per §7, then write
+   `hardening-audit-summary.md` by hand, listing which Phase 9C candidates (§4) are
+   actually justified by real findings — don't carry forward a candidate the audit shows
+   is already handled.
+3. Phase 9C: apply only the audit-justified changes, **one at a time**, each with
+   `automation/scripts/health-check.sh` + `ansible-playbook validate-all.yml` run
+   before and after, and a documented rollback ready before the change is made — starting
+   with the lowest-risk change, saving SSH/firewall changes for last.
+4. Phase 9C: if `ufw` is justified, enable it only after the SSH allow rule is confirmed
+   in place and a **second**, independent SSH session confirms connectivity survives —
+   never close the original session until that's verified.
 5. Update `AGENT_PROGRESS.md`, `DECISIONS.md`, `INTERVIEW_NOTES.md`, and `TODO.md` once
-   Phase 9 is verified; mark Phase 9 DONE, then start Phase 10 (troubleshooting
+   Phase 9B/9C are verified; mark Phase 9 DONE, then start Phase 10 (troubleshooting
    scenarios + RCA reports).

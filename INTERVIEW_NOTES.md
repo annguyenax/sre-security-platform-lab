@@ -737,3 +737,59 @@ Good for a last read-through the night before an interview.
   concrete thing worth watching, since that's the node running Prometheus, Loki, and
   Grafana, all of which write data to disk. I flagged it in the docs rather than letting
   it pass by unnoticed just because no check was designed to catch it."
+
+---
+
+## Phase 9A — OS hardening and exposure review (planning)
+
+- **What I built:** A plan that splits OS hardening into three sub-phases — planning,
+  a read-only audit, and only-then safe changes — specifically because this lab has no
+  console access to either VM, which makes SSH the single highest-stakes thing to get
+  wrong in the entire project so far.
+- **Why:** Same discipline as every phase — decide the safe shape before touching
+  anything, but with a sharper edge here: a mistake in Phase 3 (a wrong Prometheus scrape
+  config) is annoying; a mistake in Phase 9 (disabling SSH password auth before
+  confirming keys work) could be unrecoverable without physically sitting at the VM's own
+  console.
+- **Likely question 1:** "Why split hardening into three sub-phases instead of just
+  applying a standard checklist?"
+  **Answer:** "Because a generic checklist doesn't know what's already true on these two
+  specific nodes. If password authentication is already disabled, 'fixing' it again is a
+  wasted, risk-free step at best — but if I assumed a checklist item was needed without
+  checking, and it turned out something else entirely was actually misconfigured, I could
+  miss the real issue. So I audit first (Phase 9B, read-only, no changes), and only apply
+  changes in Phase 9C that the audit actually justifies — the same 'observe before you
+  change' principle I already used for Ansible in Phase 8."
+- **Likely question 2:** "What's the single riskiest thing about this phase?"
+  **Answer:** "Locking myself out of SSH. There's no console access to either VM from
+  where I'm working — SSH is the only path in. So the plan's one non-negotiable rule is:
+  never close the current SSH session before testing a brand-new one after any
+  SSH-related or firewall-related change. If the new connection fails, the old session is
+  still open to undo the change. I'd rather test that discipline on paper now than
+  discover a gap in it during Phase 9C with a live VM."
+- **Likely question 3:** "How did you decide which ports are 'required' before even
+  auditing?"
+  **Answer:** "I didn't invent a new list — I pulled the required-port table directly
+  from `architecture/network-plan.md`, which has tracked every port this project has
+  actually opened since Phase 1, confirmed phase by phase. The one thing I flagged as
+  needing re-confirmation, not assumption, is that Alloy's port on both nodes is supposed
+  to be loopback-only — that's a security-relevant claim, so Phase 9B's audit will verify
+  it for real with `ss -tulnp`, not just trust what an earlier phase's notes say."
+- **Likely question 4:** "Why not just run a tool like Lynis or enable fail2ban/auditd
+  while you're at it?"
+  **Answer:** "Two reasons. First, over-engineering — a 2-node lab doesn't need CIS
+  benchmark automation to demonstrate the same hardening skills a manual, targeted audit
+  already shows, and the manual version is more explainable line by line in an interview.
+  Second, a very concrete constraint: `sre-node-2` was just cleaned up from almost zero
+  free disk to about 1.9 GB, and `auditd` specifically produces continuous, verbose logs
+  that could eat that space right back up if I turned it on without a sizing plan. I'd
+  rather justify a tool with a real finding from the audit than install it preemptively."
+- **Likely question 5:** "How does this phase use the automation you already built in
+  Phase 7 and 8?"
+  **Answer:** "As a fast tripwire, not just a nice-to-have. Before and after every single
+  Phase 9C change, I'll run Phase 7's `health-check.sh` and Phase 8's `validate-all.yml`
+  playbook. If either one fails right after a change, that's the signal to roll back that
+  one specific change immediately — not to start investigating with a risky change still
+  live. That's exactly why I built automation before hardening in this project's phase
+  order: I wanted a fast, already-trusted way to detect a hardening mistake before
+  hardening itself became a risk worth worrying about."

@@ -519,6 +519,27 @@ Xem chi tiết đầy đủ tại [`ansible/phase-08-plan.md`](../../ansible/pha
 
 ---
 
+# PHẦN 10 — Phase 9 preview: Làm cứng hệ điều hành (chuẩn bị, chưa triển khai)
+
+Phase 9 (đang ở bước **lập kế hoạch**, chưa chạy lệnh nào) sẽ rà soát và "làm cứng"
+(hardening) 2 máy ảo — nghĩa là thu hẹp những gì có thể bị tấn công: tắt bớt dịch vụ
+không cần, đóng bớt cổng mạng thừa, giới hạn quyền truy cập.
+
+**Vì sao phải cẩn thận đặc biệt ở phase này?** Vì SSH là **con đường duy nhất** để quản lý
+2 máy ảo — không có màn hình cắm trực tiếp. Nếu lỡ tắt đăng nhập bằng mật khẩu trước khi
+chắc chắn đăng nhập bằng khóa SSH hoạt động, hoặc bật tường lửa mà quên cho phép cổng 22
+(SSH) trước, có thể sẽ **không còn cách nào vào lại máy ảo đó nữa**.
+
+Vì vậy Phase 9 chia làm 3 bước nhỏ, bước sau chỉ bắt đầu khi bước trước đã xong: **9A**
+(lập kế hoạch — đang làm), **9B** (chỉ kiểm tra, không sửa gì cả — xem cổng nào đang mở,
+dịch vụ nào đang chạy, cấu hình SSH ra sao), **9C** (chỉ sửa những gì audit ở 9B thực sự
+cho thấy cần thiết, sửa từng thứ một, luôn kiểm tra lại bằng script Phase 7 và Ansible
+Phase 8 trước và sau mỗi lần sửa).
+
+Xem chi tiết đầy đủ tại [`hardening/phase-09-plan.md`](../../hardening/phase-09-plan.md).
+
+---
+
 ## Bằng chứng gốc (không tự diễn giải thêm)
 
 Toàn bộ nội dung phía trên tham chiếu tới các file thật sau, đã commit trong repo:
