@@ -447,6 +447,33 @@ liệu này sẽ được cập nhật thêm phần Phase 4 chi tiết khi Phase
 
 ---
 
+# PHẦN 7 — Phase 5 preview: DNS + đồng bộ giờ (chuẩn bị, chưa triển khai)
+
+Phase 5 (đang ở bước **lập kế hoạch**, chưa cài gì) gộp chung 2 việc: dựng **DNS nội bộ**
+(dùng `dnsmasq`, không dùng `bind9` vì quá phức tạp so với nhu cầu lab 2 máy) và **đồng bộ
+giờ** giữa 2 node (dùng `chrony`, không dùng `systemd-timesyncd` mặc định).
+
+**Vì sao cần DNS?** Hiện tại các file cấu hình (`haproxy.cfg`, `prometheus.yml`, config
+của Alloy) đều ghi thẳng địa chỉ IP (`192.168.56.11`, `192.168.56.12`). DNS giúp thay các
+con số khó nhớ đó bằng tên dễ hiểu — ví dụ `grafana.lab` thay vì `192.168.56.12:3000` —
+giống như dùng danh bạ điện thoại thay vì phải nhớ dãy số.
+
+**Vì sao cần đồng bộ giờ?** Ở Phase 4, chúng ta đã ghép đúng 1 dòng log của HAProxy (ghi
+trên `sre-node-1`) với thời điểm tương ứng trên `sre-node-2` — việc này chỉ đúng nếu đồng
+hồ 2 máy khớp nhau. Thực tế, lab này **đã từng bị tắt cả 2 VM** trước Phase 4B — đây chính
+xác là tình huống dễ làm đồng hồ máy ảo bị lệch giờ. Nếu giờ lệch, khi điều tra sự cố
+(RCA) ghép log từ nhiều máy, thứ tự sự kiện có thể hiện sai — dù thực tế xảy ra cùng lúc.
+
+Tên DNS dự kiến: `sre-node-1.lab`, `sre-node-2.lab`, `sre-lb.lab`, `prometheus.lab`,
+`grafana.lab`, `loki.lab` — tất cả đều trỏ về `sre-node-1`/`sre-node-2` như đã dùng từ
+Phase 1. DNS server (`dnsmasq`) sẽ chạy trên `sre-node-2`, đúng vai trò "node lõi" đã định
+từ đầu dự án.
+
+Xem chi tiết đầy đủ tại
+[`architecture/phase-05-dns-time-plan.md`](../../architecture/phase-05-dns-time-plan.md).
+
+---
+
 ## Bằng chứng gốc (không tự diễn giải thêm)
 
 Toàn bộ nội dung phía trên tham chiếu tới các file thật sau, đã commit trong repo:

@@ -416,3 +416,53 @@ Good for a last read-through the night before an interview.
   afterward rather than assuming my original command was right. Small thing, but it's the
   same principle as the 502-versus-503 correction back in Phase 2: real output overrides
   what I assumed beforehand, every time."
+
+---
+
+## Phase 5A — Internal DNS + time synchronization (planning)
+
+- **What I built:** A combined DNS + NTP plan for the lab — merging what was originally
+  two separate phases, since both are "foundational, invisible infrastructure" the rest of
+  the stack depends on — with tool comparisons, the actual DNS names, a real technical
+  gotcha flagged before implementation, and a troubleshooting runbook covering both DNS and
+  time-sync failure modes.
+- **Why:** Same discipline as every phase — decide and justify on paper first, especially
+  since this phase touches name resolution and clocks, both of which quietly break other
+  things if done carelessly.
+- **Likely question 1:** "Why dnsmasq instead of bind9?"
+  **Answer:** "dnsmasq is the simplest tool that's still a real, running DNS server, which
+  is the actual point of this phase — before this, we only had a static /etc/hosts file.
+  bind9's zone files and features like DNSSEC or zone transfers solve problems a two-node
+  lab doesn't have; I'd rather run something whose every line I can explain than something
+  with capability I'm not using."
+- **Likely question 2:** "Why chrony instead of the systemd default?"
+  **Answer:** "Two reasons. First, it's the tool the job description names explicitly.
+  Second — and this is the concrete one — these VMs have already been found powered off
+  once, during Phase 4, and had to be restarted. A VM that's been suspended or powered off
+  has a clock that stopped advancing, and chrony is specifically better at re-converging
+  quickly after that kind of gap than the simpler systemd-timesyncd client. I picked the
+  tool that matches a failure mode I've already seen happen in this exact lab, not just a
+  theoretical one."
+- **Likely question 3:** "Why does time sync matter for a lab this small?"
+  **Answer:** "Because Phase 4 already proved cross-host correlation works — I matched a
+  real HAProxy log line on one node to what was happening on the other node, by
+  timestamp. That only works if both clocks agree on what time it is. If they drift, an
+  investigator reading two events from two different hosts could conclude one happened
+  before the other when really they were simultaneous — that's exactly the kind of
+  confusion that makes an RCA wrong, not just slow."
+- **Likely question 4:** "What's the trickiest part of adding DNS to a system that
+  already has Docker, Prometheus, and Loki configs pointing at raw IPs?"
+  **Answer:** "Two things I flagged before touching anything. First, Ubuntu's
+  systemd-resolved already listens on 127.0.0.53:53 by default — I saw that in this lab's
+  own Phase 1 evidence — so dnsmasq has to bind its own interface IP explicitly, not a
+  wildcard address, or it'll fail to start. Second, switching Prometheus's scrape targets
+  or Alloy's Loki URL from IPs to hostnames is optional, not required — the IP-based
+  config already works and is stable, so I treated that as a readability improvement to
+  do deliberately later, not something to rush into this pass."
+- **Likely question 5:** "Why merge DNS and NTP into one phase instead of keeping them
+  separate like the original plan?"
+  **Answer:** "They're both 'invisible infrastructure' — nothing exciting to look at when
+  they work, but everything downstream depends on them, and the tool comparison/placement
+  reasoning for both follows the same shape: which node runs it, what's the simplest
+  correct tool, what breaks other things if it's wrong. Planning them together was more
+  efficient than writing two nearly-identical planning documents back to back."

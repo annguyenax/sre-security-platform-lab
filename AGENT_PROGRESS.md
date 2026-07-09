@@ -332,29 +332,58 @@ across both nodes)
 
 ---
 
-## Phase 5 — DNS with dnsmasq or bind9
+## Phase 5 — Internal DNS + Time Synchronization (dnsmasq + chrony)
 
-**Status:** NOT STARTED
+**Status:** IN PROGRESS (Phase 5A planning done, Phase 5B implementation not started)
 
-- **Done:** —
-- **Files changed:** —
-- **Commands run:** —
-- **Verification:** —
-- **Errors:** —
-- **Next step:** Stand up internal DNS resolution for lab hostnames; verify with `dig`/`nslookup`.
+**Scope note:** This phase now covers both internal DNS (originally "Phase 5 — DNS with
+dnsmasq or bind9") and time synchronization (originally the separate "Phase 6 —
+NTP/chrony"). The two were merged into one phase because they're both foundational
+"invisible infrastructure" the rest of the lab depends on, and planning them together
+avoids a second near-identical planning pass. Phase 6 as a standalone phase is retired;
+its content lives here now. Phase numbering for Phase 7 onward is unchanged.
 
----
-
-## Phase 6 — NTP/chrony
-
-**Status:** NOT STARTED
-
-- **Done:** —
-- **Files changed:** —
-- **Commands run:** —
-- **Verification:** —
-- **Errors:** —
-- **Next step:** Configure chrony on both VMs, verify sync status and drift correction.
+- **Done — Phase 5A (planning):** Read CLAUDE.md, PROJECT_BRIEF.md, AGENT_PROGRESS.md,
+  TODO.md, DECISIONS.md, INTERVIEW_NOTES.md, README.md, architecture/network-plan.md,
+  docker/docker-compose.yml, docker/haproxy/haproxy.cfg, monitoring/phase-03-plan.md,
+  logging/phase-04-plan.md, docs/learning/phase-02-03-explained-for-beginners.md, and
+  troubleshooting/case-01 through case-03 to ground the plan in the current state (Phase 4
+  done, commit `e8bab3f`). Explained why DNS matters here (avoid hardcoded IPs across
+  haproxy.cfg/prometheus.yml/Alloy configs, readability, future scaling) and why time sync
+  matters (cross-host log/metric correlation, already proven in Phase 4, silently breaks
+  under clock drift — made concrete by this lab's own history of the VMs being found
+  powered off before Phase 4B). Compared `/etc/hosts`-only vs `dnsmasq` vs `bind9` and
+  recommended **`dnsmasq`** (simplest real DNS server, avoids `bind9`'s unneeded
+  complexity). Compared `systemd-timesyncd` vs `chrony` and recommended **`chrony`** on
+  both nodes (JD-named tool, better re-convergence after a clock gap — directly relevant
+  given this lab's real VM-suspend incident). Defined the 6 `.lab` DNS names
+  (`sre-node-1.lab`, `sre-node-2.lab`, `sre-lb.lab`, `prometheus.lab`, `grafana.lab`,
+  `loki.lab`), placed DNS on `sre-node-2` (continuing the Phase 1 core/observability
+  placement), and flagged the one real technical gotcha to handle in Phase 5B:
+  `dnsmasq` must bind its own interface IP, not a wildcard, to avoid colliding with
+  `systemd-resolved`'s existing `127.0.0.53:53` stub (already visible in this lab's own
+  Phase 1 evidence). Defined which Phase 5B configs are required (both nodes' resolver
+  config) vs. optional (switching Prometheus scrape targets and Alloy's Loki URL from IPs
+  to hostnames; an optional Windows-host hosts-file convenience). Defined the evidence
+  file list for `screenshots/phase-05/` and a proactive troubleshooting runbook covering
+  four symptoms (DNS not resolving, DNS resolving wrong, IP-works-but-name-doesn't, and
+  time-sync drift/down), to be reproduced with real evidence in Phase 5B. Added a
+  beginner-friendly Vietnamese explanation of DNS, NTP, IP-vs-hostname, and why clock
+  drift breaks RCA.
+- **Files changed:** `architecture/phase-05-dns-time-plan.md` (new),
+  `troubleshooting/case-04-dns-time-sync-issues.md` (new), `DECISIONS.md`, `TODO.md`,
+  `INTERVIEW_NOTES.md`, `AGENT_PROGRESS.md`.
+- **Commands run:** None — planning/documentation only, per explicit instruction. No
+  packages installed, no `sudo` used, `/etc/hosts`/DNS/`systemd-timesyncd`/`chrony` and the
+  Phase 2/3/4 stacks were not touched or modified.
+- **Verification:** N/A yet — nothing has been implemented. All verification commands are
+  documented in `architecture/phase-05-dns-time-plan.md` §8 but not executed.
+- **Errors:** None.
+- **Next step:** Phase 5B — user manually installs `dnsmasq` (sre-node-2 only) and
+  `chrony` (both nodes) (`sudo` required), agent configures the 6 DNS records and both
+  nodes' resolvers, verifies with real `dig`/`curl`/`chronyc` output, reproduces the
+  planned troubleshooting cases, saves evidence under `screenshots/phase-05/`, then marks
+  Phase 5 DONE before starting Phase 7 (Bash/Python automation).
 
 ---
 

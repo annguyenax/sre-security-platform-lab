@@ -297,3 +297,65 @@ apt packages install with zero new repo/trust setup, not just "no new Docker dae
 **Revisit if:** The Grafana apt repo's `loki`/`alloy` packages turn out to be missing,
 broken, or too outdated on Ubuntu 22.04 in practice — at that point Docker on `sre-node-2`
 (or manual binary + systemd unit installation) would need to be reconsidered.
+
+---
+
+## 2026-07-09 — Internal DNS: dnsmasq vs bind9
+
+**Options considered:** (a) `dnsmasq`, (b) `bind9`, (c) keep `/etc/hosts` only (no real
+DNS server).
+
+**Decision:** `dnsmasq`, running on `sre-node-2`.
+
+**Why:** `dnsmasq` is the simplest tool that still counts as a real, running DNS server —
+which is the actual point of Phase 5, versus the `/etc/hosts` bootstrap already in place
+since Phase 1. `bind9`'s zone-file model and feature set (DNSSEC, zone transfers,
+split-horizon) solve problems a 2-node lab doesn't have; using it here would mean
+explaining machinery that adds no real value, conflicting with "keep it
+interview-explainable." `/etc/hosts` stays in place as a fallback and as a legitimate
+example of a DNS-resolution failure mode (see `troubleshooting/case-04`), not removed.
+
+**Revisit if:** A later phase needs DNS features `dnsmasq` doesn't support well (e.g. real
+zone delegation, DNSSEC) — none are anticipated given PROJECT_BRIEF's scope.
+
+---
+
+## 2026-07-09 — Time sync: chrony vs systemd-timesyncd
+
+**Options considered:** (a) `systemd-timesyncd` (Ubuntu's built-in default), (b) `chrony`.
+
+**Decision:** `chrony`, installed and enabled on both `sre-node-1` and `sre-node-2`, each
+syncing independently to public NTP pool servers over the already-verified NAT/internet
+path. No internal NTP server hierarchy is being built — both nodes are simple NTP
+clients.
+
+**Why:** `chrony` is the tool explicitly named in the target JD ("NTP/chrony"), and it
+handles re-converging after a clock gap (e.g. a suspended/powered-off VM) better than
+`timesyncd`'s simpler algorithm — directly relevant since this lab's VMs were found
+powered off once already, during Phase 4B. `systemd-timesyncd` would have been "good
+enough" in the abstract, but doesn't match the JD keyword and is the weaker choice for a
+project whose VMs have already demonstrated they get suspended/restarted between
+sessions.
+
+**Revisit if:** Outbound UDP 123 turns out to be blocked in this network in a way that
+can't be fixed, forcing a fallback to `timesyncd` or a different sync strategy.
+
+---
+
+## 2026-07-09 — DNS server placement: sre-node-2
+
+**Options considered:** Run `dnsmasq` on `sre-node-1`, on `sre-node-2`, or on both
+(redundant).
+
+**Decision:** `sre-node-2` only, no redundancy.
+
+**Why:** Matches the service placement decided in Phase 1 (`sre-node-2` = core/
+observability + control node, with port `53` already reserved for DNS in
+`network-plan.md` since before any VM existed) and continues the pattern every phase
+since has followed: `sre-node-1` only ever gains things needed to *serve* traffic,
+`sre-node-2` accumulates "core" services (Prometheus, Grafana, Loki, and now DNS). A
+redundant second DNS server would be over-engineering for a 2-node lab with no
+high-availability requirement on DNS itself.
+
+**Revisit if:** `sre-node-2` becomes a single point of failure that matters for a later
+phase's demonstration goals — not anticipated given PROJECT_BRIEF's scope.
