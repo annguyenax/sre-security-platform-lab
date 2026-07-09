@@ -1,0 +1,103 @@
+---
+# Phase 8 — validate-dns-time.yml
+#
+# Read-only check of dnsmasq (sre-node-2 only), chrony (both nodes), .lab DNS resolution
+# and external DNS forwarding (both nodes), and service URL reachability by hostname
+# (both nodes, since Phase 5B already proved cross-host .lab resolution works).
+#
+# Safety: no `become`. `dig`/`chronyc` are read-only commands, marked `changed_when:
+# false` so Ansible's own change-tracking stays honest.
+
+- name: Validate dnsmasq is active on dns_nodes
+  hosts: dns_nodes
+  gather_facts: false
+  tasks:
+    - name: Gather systemd service facts
+      ansible.builtin.service_facts:
+
+    - name: Assert dnsmasq is active
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services['dnsmasq.service'] is defined
+          - ansible_facts.services['dnsmasq.service'].state == 'running'
+        fail_msg: "dnsmasq is not active on {{ inventory_hostname }}"
+        success_msg: "dnsmasq is active on {{ inventory_hostname }}"
+
+- name: Validate chrony, .lab DNS, external DNS, and service URLs on all nodes
+  hosts: all_nodes
+  gather_facts: false
+  tasks:
+    - name: Gather systemd service facts
+      ansible.builtin.service_facts:
+
+    - name: Assert chrony is active
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services['chrony.service'] is defined
+          - ansible_facts.services['chrony.service'].state == 'running'
+        fail_msg: "chrony is not active on {{ inventory_hostname }}"
+        success_msg: "chrony is active on {{ inventory_hostname }}"
+
+    - name: Check chronyc tracking
+      ansible.builtin.command: chronyc tracking
+      register: chrony_tracking
+      changed_when: false
+
+    - name: Assert chronyc tracking reports Leap status Normal
+      ansible.builtin.assert:
+        that:
+          - "'Leap status' in chrony_tracking.stdout"
+          - "'Normal' in chrony_tracking.stdout"
+        fail_msg: "chronyc tracking did not report Leap status Normal on {{ inventory_hostname }}: {{ chrony_tracking.stdout }}"
+        success_msg: "chronyc tracking reports Leap status: Normal on {{ inventory_hostname }}"
+
+    - name: Resolve each expected .lab DNS record
+      ansible.builtin.command: "dig {{ item.key }} +short"
+      register: lab_dns_result
+      changed_when: false
+      loop: "{{ expected_lab_dns_records | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Assert each .lab record resolves to its expected IP
+      ansible.builtin.assert:
+        that:
+          - (item.stdout | trim) == item.item.value
+        fail_msg: "{{ item.item.key }} resolved to '{{ item.stdout | trim }}' on {{ inventory_hostname }}, expected {{ item.item.value }}"
+        success_msg: "{{ item.item.key }} resolves to {{ item.item.value }} on {{ inventory_hostname }}, confirmed"
+      loop: "{{ lab_dns_result.results }}"
+      loop_control:
+        label: "{{ item.item.key }}"
+
+    - name: Check external DNS still resolves (dnsmasq upstream forwarding)
+      ansible.builtin.command: "dig {{ external_dns_check_domain }} +short"
+      register: external_dns_result
+      changed_when: false
+
+    - name: Assert external domain resolved to a non-empty answer
+      ansible.builtin.assert:
+        that:
+          - (external_dns_result.stdout | trim | length) > 0
+        fail_msg: "{{ external_dns_check_domain }} did not resolve on {{ inventory_hostname }}"
+        success_msg: "{{ external_dns_check_domain }} resolves on {{ inventory_hostname }}: {{ external_dns_result.stdout | trim }}"
+
+    - name: Check each service URL is reachable by hostname
+      ansible.builtin.uri:
+        url: "{{ item.url }}"
+        return_content: false
+        timeout: 5
+      loop: "{{ service_urls }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: service_url_result
+      failed_when: false
+
+    - name: Assert every service URL responded 200
+      ansible.builtin.assert:
+        that:
+          - (item.status | default(-1)) == 200
+        fail_msg: "{{ item.item.name }} ({{ item.item.url }}) did not respond 200 from {{ inventory_hostname }}"
+        success_msg: "{{ item.item.name }} responded 200 from {{ inventory_hostname }}"
+      loop: "{{ service_url_result.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"

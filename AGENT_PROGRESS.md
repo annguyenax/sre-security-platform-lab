@@ -555,7 +555,7 @@ its content lives here now. Phase numbering for Phase 7 onward is unchanged.
 
 ## Phase 8 — Ansible automation
 
-**Status:** IN PROGRESS (Phase 8A planning done, Phase 8B implementation not started)
+**Status:** DONE (planning and implementation both complete, verified with real evidence)
 
 - **Done — Phase 8A (planning):** Read CLAUDE.md, PROJECT_BRIEF.md, AGENT_PROGRESS.md,
   TODO.md, DECISIONS.md, INTERVIEW_NOTES.md, README.md, architecture/network-plan.md,
@@ -614,11 +614,87 @@ its content lives here now. Phase numbering for Phase 7 onward is unchanged.
 - **Verification:** N/A yet — nothing has been implemented. All planned checks are
   documented in `ansible/phase-08-plan.md` §4–§7 but not executed.
 - **Errors:** None.
-- **Next step:** Start Phase 8B (implementation) only on explicit instruction: user
-  installs Ansible on `sre-node-2` and sets up the new SSH keypair, then write
-  `inventory.ini`/`group_vars/all.yml`, then the read-only validation playbooks, run them
-  for real, save evidence under `screenshots/phase-08/`, and reproduce at least one
-  `case-06` symptom safely.
+- **Done — Phase 8B (implementation):** Before touching anything, confirmed both VMs
+  running (`vmrun list`) and Phase 2/3/4/5/7 healthy via `automation/scripts/
+  health-check.sh` (`ALL CHECKS PASSED`). Confirmed Ansible was **not** installed on
+  `sre-node-2` (`apt-cache policy ansible` showed candidate `2.10.7...`, none installed)
+  and Python 3.10.12 was present on both nodes. Generated a **new** ed25519 SSH keypair
+  directly on `sre-node-2` (`~/.ssh/ansible_ed25519`, no `sudo`) and appended its public
+  half to `sre-node-1`'s `~/.ssh/authorized_keys` (also no `sudo` — a plain user-home
+  operation), verified the new key connects. **Stopped and asked the user to install
+  Ansible manually** (`sudo apt update && sudo apt install -y ansible`, per the explicit
+  rule) — the agent never ran `sudo`; user confirmed once done. Wrote the full
+  `ansible/` structure locally in the Windows repo (`ansible.cfg`, `inventory.ini`,
+  `group_vars/all.yml`, and all 5 playbooks exactly per `ansible/phase-08-plan.md`
+  §3–§6), validated YAML syntax locally, then `scp`'d the whole directory to
+  `~/sre-lab/ansible/` on `sre-node-2` (the Windows repo remains the source of truth,
+  same "config lives in repo, runs on VM" pattern as every prior phase). Verified
+  `ansible --version` → 2.10.8, and `ansible-inventory --graph` → confirmed the 4 groups
+  parse exactly as designed. **Real finding during first connectivity check:** `ansible
+  all_nodes -m ping` initially failed for `sre-node-1` with `Host key verification
+  failed`, even though a manual SSH test with the same key had just succeeded — because
+  the manual test connected by the hostname alias (recording a `known_hosts` entry keyed
+  to that name), while `inventory.ini` connects by IP (`192.168.56.11`, a different
+  `known_hosts` entry entirely). Fixed by connecting once directly to the IP with
+  `-o StrictHostKeyChecking=accept-new` to record the real host key for that address
+  (host-key checking stayed **on** throughout — this recorded the key, it did not disable
+  verification). Re-ran the ping check: both hosts `SUCCESS`. Ran all 5 playbooks for
+  real from `sre-node-2` against the live lab: `validate-docker.yml` (all 3 Compose
+  projects report their expected container count `Up`; node_exporter's `:9100/metrics`
+  answered 200; `ok=4 failed=0`), `validate-observability.yml` (all 5 services active,
+  all 4 Prometheus jobs `up`, Loki `/ready`, Grafana `database: ok`; `ok=7 failed=0`),
+  `validate-dns-time.yml` (`dnsmasq` active; `chrony` active + `Leap status: Normal` on
+  both nodes; all 6 `.lab` records resolve correctly from **both** nodes; `ubuntu.com`
+  still resolves from both; all 4 service URLs reachable by `.lab` hostname from both
+  nodes; `ok=10`/`ok=12`, `failed=0`), `validate-all.yml` (umbrella run of all three,
+  same results), and `collect-facts.yml` (informational OS/memory/disk snapshot — **real
+  finding, not fabricated:** `sre-node-2` has only 0.9 GB free root filesystem space
+  vs. `sre-node-1`'s 2.89 GB, both sharing the same 9.75 GB root filesystem; flagged as
+  worth watching since `sre-node-2` hosts Prometheus/Loki/Grafana's on-disk data, not an
+  immediate failure). **Deliberately reproduced `case-06`'s Symptom B** (wrong IP in the
+  inventory) using a throwaway inventory copy (`inventory-broken-test.ini`, deleted
+  immediately after) with `sre-node-1`'s IP changed to a nonexistent address — **this
+  reproduction surfaced a real, previously-undocumented Ansible behavior**: the first
+  attempt placed the broken copy in `/tmp`, and Ansible's `group_vars/` auto-loading
+  resolves relative to the inventory file's own directory, so `/tmp`'s missing
+  `group_vars/` caused a confusing, unrelated-looking failure
+  (`'docker_compose_projects' is undefined`) instead of the expected connectivity error.
+  Moved the throwaway copy into `~/sre-lab/ansible/` itself (alongside the real
+  `group_vars/`) and re-ran: got the intended clean result — `UNREACHABLE`, `No route to
+  host`, ~9.6 seconds total (bounded by `ansible.cfg`'s `ConnectTimeout=5`, not a hang).
+  Deleted the throwaway file immediately after, confirmed the real `inventory.ini`
+  unchanged. Final health check (`automation/scripts/health-check.sh`) confirmed Phase
+  2/3/4/5 container/service uptimes were unchanged by any of this testing.
+- **Files changed:** `ansible/ansible.cfg` (new), `ansible/inventory.ini` (new),
+  `ansible/group_vars/all.yml` (new), `ansible/playbooks/validate-all.yml` (new),
+  `ansible/playbooks/validate-docker.yml` (new),
+  `ansible/playbooks/validate-observability.yml` (new),
+  `ansible/playbooks/validate-dns-time.yml` (new),
+  `ansible/playbooks/collect-facts.yml` (new), `ansible/README.md` (rewritten with real
+  results), `troubleshooting/case-06-ansible-validation-failure.md` (updated with real
+  results), `TODO.md`, `INTERVIEW_NOTES.md`, `AGENT_PROGRESS.md`.
+- **Commands run (real, from `sre-node-2` as the Ansible control node, no `sudo` by the
+  agent):** `ssh-keygen` (new keypair), `ansible --version`, `ansible-inventory
+  --graph`, `ansible all_nodes -m ping`, `ansible-playbook` for all 5 playbooks, plus the
+  Symptom B reproduction. Full real output saved under `screenshots/phase-08/`:
+  `ansible-version.txt`, `ansible-inventory-graph.txt`, `validate-all-output.txt`,
+  `validate-docker-output.txt`, `validate-observability-output.txt`,
+  `validate-dns-time-output.txt`, `collect-facts-output.txt`,
+  `case06-symptomB-wrong-ip-test.txt`.
+- **Verification:** All real. Every check in `ansible/phase-08-plan.md` §6 passed
+  against the live lab; the one deliberate failure test behaved as designed (fast,
+  correct `UNREACHABLE`) after moving the test inventory to the right directory.
+- **Errors:** Two real findings, both documented rather than hidden: (1) a host-key
+  mismatch between hostname-based and IP-based SSH connections to the same machine,
+  encountered naturally during control-node setup, not a deliberate reproduction; (2)
+  Ansible's `group_vars/` auto-loading being relative to the inventory file's directory,
+  discovered while deliberately reproducing Symptom B, which initially produced a
+  misleading "undefined variable" error instead of the intended connectivity failure. One
+  informational finding (not an error): `sre-node-2`'s low free disk space (0.9 GB),
+  flagged for future attention. No other errors.
+- **Next step:** Start Phase 9 (OS hardening) — decide the hardening checklist scope
+  (SSH, firewall, users/permissions, updates) and record it in DECISIONS.md before
+  implementing anything.
 
 ---
 

@@ -1,0 +1,150 @@
+
+PLAY [Validate Docker Compose stacks on app_nodes] *****************************
+
+TASK [Run docker compose ps for each Compose project] **************************
+ok: [sre-node-1] => (item=phase-02)
+ok: [sre-node-1] => (item=phase-03)
+ok: [sre-node-1] => (item=phase-04)
+
+TASK [Assert each project reports the expected number of containers Up] ********
+ok: [sre-node-1] => (item=phase-02) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_facts": {
+            "discovered_interpreter_python": "/usr/bin/python3"
+        },
+        "ansible_loop_var": "item",
+        "changed": false,
+        "cmd": "cd ~/sre-lab/phase-02 && docker compose ps\n",
+        "delta": "0:00:00.065363",
+        "end": "2026-07-09 05:33:00.884571",
+        "failed": false,
+        "invocation": {
+            "module_args": {
+                "_raw_params": "cd ~/sre-lab/phase-02 && docker compose ps\n",
+                "_uses_shell": true,
+                "argv": null,
+                "chdir": null,
+                "creates": null,
+                "executable": null,
+                "removes": null,
+                "stdin": null,
+                "stdin_add_newline": true,
+                "strip_empty_ends": true,
+                "warn": true
+            }
+        },
+        "item": {
+            "expected_up_count": 3,
+            "path": "phase-02"
+        },
+        "rc": 0,
+        "start": "2026-07-09 05:33:00.819208",
+        "stderr": "",
+        "stderr_lines": [],
+        "stdout": "NAME       IMAGE                COMMAND                  SERVICE   CREATED        STATUS       PORTS\nsre-app1   traefik/whoami       \"/whoami\"                app1      20 hours ago   Up 3 hours   80/tcp\nsre-app2   traefik/whoami       \"/whoami\"                app2      20 hours ago   Up 3 hours   80/tcp\nsre-lb     haproxy:2.8-alpine   \"docker-entrypoint.s…\"   lb        20 hours ago   Up 3 hours   0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:8404->8404/tcp, [::]:8404->8404/tcp",
+        "stdout_lines": [
+            "NAME       IMAGE                COMMAND                  SERVICE   CREATED        STATUS       PORTS",
+            "sre-app1   traefik/whoami       \"/whoami\"                app1      20 hours ago   Up 3 hours   80/tcp",
+            "sre-app2   traefik/whoami       \"/whoami\"                app2      20 hours ago   Up 3 hours   80/tcp",
+            "sre-lb     haproxy:2.8-alpine   \"docker-entrypoint.s…\"   lb        20 hours ago   Up 3 hours   0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:8404->8404/tcp, [::]:8404->8404/tcp"
+        ]
+    },
+    "msg": "phase-02: 3 container(s) Up, confirmed"
+}
+ok: [sre-node-1] => (item=phase-03) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "cmd": "cd ~/sre-lab/phase-03 && docker compose ps\n",
+        "delta": "0:00:00.051799",
+        "end": "2026-07-09 05:33:02.254998",
+        "failed": false,
+        "invocation": {
+            "module_args": {
+                "_raw_params": "cd ~/sre-lab/phase-03 && docker compose ps\n",
+                "_uses_shell": true,
+                "argv": null,
+                "chdir": null,
+                "creates": null,
+                "executable": null,
+                "removes": null,
+                "stdin": null,
+                "stdin_add_newline": true,
+                "strip_empty_ends": true,
+                "warn": true
+            }
+        },
+        "item": {
+            "expected_up_count": 1,
+            "path": "phase-03"
+        },
+        "rc": 0,
+        "start": "2026-07-09 05:33:02.203199",
+        "stderr": "",
+        "stderr_lines": [],
+        "stdout": "NAME                IMAGE                                     COMMAND                  SERVICE         CREATED        STATUS       PORTS\nsre-node-exporter   quay.io/prometheus/node-exporter:latest   \"/bin/node_exporter …\"   node-exporter   16 hours ago   Up 3 hours   ",
+        "stdout_lines": [
+            "NAME                IMAGE                                     COMMAND                  SERVICE         CREATED        STATUS       PORTS",
+            "sre-node-exporter   quay.io/prometheus/node-exporter:latest   \"/bin/node_exporter …\"   node-exporter   16 hours ago   Up 3 hours   "
+        ]
+    },
+    "msg": "phase-03: 1 container(s) Up, confirmed"
+}
+ok: [sre-node-1] => (item=phase-04) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "cmd": "cd ~/sre-lab/phase-04 && docker compose ps\n",
+        "delta": "0:00:00.064178",
+        "end": "2026-07-09 05:33:03.669930",
+        "failed": false,
+        "invocation": {
+            "module_args": {
+                "_raw_params": "cd ~/sre-lab/phase-04 && docker compose ps\n",
+                "_uses_shell": true,
+                "argv": null,
+                "chdir": null,
+                "creates": null,
+                "executable": null,
+                "removes": null,
+                "stdin": null,
+                "stdin_add_newline": true,
+                "strip_empty_ends": true,
+                "warn": true
+            }
+        },
+        "item": {
+            "expected_up_count": 1,
+            "path": "phase-04"
+        },
+        "rc": 0,
+        "start": "2026-07-09 05:33:03.605752",
+        "stderr": "",
+        "stderr_lines": [],
+        "stdout": "NAME        IMAGE                  COMMAND                  SERVICE   CREATED       STATUS       PORTS\nsre-alloy   grafana/alloy:latest   \"/bin/alloy run --se…\"   alloy     2 hours ago   Up 2 hours   127.0.0.1:12345->12345/tcp",
+        "stdout_lines": [
+            "NAME        IMAGE                  COMMAND                  SERVICE   CREATED       STATUS       PORTS",
+            "sre-alloy   grafana/alloy:latest   \"/bin/alloy run --se…\"   alloy     2 hours ago   Up 2 hours   127.0.0.1:12345->12345/tcp"
+        ]
+    },
+    "msg": "phase-04: 1 container(s) Up, confirmed"
+}
+
+TASK [Check node_exporter's Docker-based metrics endpoint answers] *************
+ok: [sre-node-1]
+
+TASK [Assert node_exporter metrics endpoint responded 200] *********************
+ok: [sre-node-1] => {
+    "changed": false,
+    "msg": "node_exporter on sre-node-1 answered :9100/metrics with 200"
+}
+
+PLAY RECAP *********************************************************************
+sre-node-1                 : ok=4    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

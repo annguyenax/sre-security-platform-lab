@@ -1,0 +1,29 @@
+
+PLAY [Collect basic facts from all nodes] **************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [sre-node-2]
+ok: [sre-node-1]
+
+TASK [Print a short fact summary per host] *************************************
+ok: [sre-node-1] => {
+    "msg": [
+        "Host: sre-node-1",
+        "OS: Ubuntu 22.04 (kernel 5.15.0-185-generic)",
+        "Memory: 1927 MB total, 125 MB free",
+        "Root filesystem: 9.75 GB total, 2.89 GB available"
+    ]
+}
+ok: [sre-node-2] => {
+    "msg": [
+        "Host: sre-node-2",
+        "OS: Ubuntu 22.04 (kernel 5.15.0-185-generic)",
+        "Memory: 1927 MB total, 77 MB free",
+        "Root filesystem: 9.75 GB total, 0.9 GB available"
+    ]
+}
+
+PLAY RECAP *********************************************************************
+sre-node-1                 : ok=2    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+sre-node-2                 : ok=2    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

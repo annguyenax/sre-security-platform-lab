@@ -1,0 +1,9 @@
+@all:
+  |--@all_nodes:
+  |  |--@app_nodes:
+  |  |  |--sre-node-1
+  |  |--@dns_nodes:
+  |  |  |--sre-node-2
+  |  |--@observability_nodes:
+  |  |  |--sre-node-2
+  |--@ungrouped:

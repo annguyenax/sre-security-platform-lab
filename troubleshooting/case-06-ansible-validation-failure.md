@@ -1,10 +1,17 @@
 # Case 06 — Ansible Validation Failure
 
-Status: **Planned runbook only — not yet reproduced.** Written during Phase 8A
-(planning), before Ansible has been installed or any playbook has been run. Per this
-project's practice (same as cases 01–05 before their first real reproduction), the
-symptoms and fixes below are the expected diagnostic approach; they will be updated with
-real command output once Phase 8B actually runs `ansible-playbook` against the live lab.
+Status: **Symptom B reproduced for real on 2026-07-09 (Phase 8B)** — and the reproduction
+itself surfaced a real, previously-undocumented Ansible behavior (`group_vars/`
+auto-loading is relative to the inventory file's own directory). See "How Symptom B was
+actually reproduced" below. A real Symptom A variant (host-key mismatch, not a broken
+key/alias) was also hit for real while setting up the control node — see "Real finding
+during control-node setup" below; that one wasn't a deliberate reproduction, it happened
+naturally during Phase 8B's first connectivity check. Symptoms C, D, E, and F were **not**
+separately induced this session (Python was present on both nodes, no task ever needed
+`become`, every service was genuinely healthy throughout, and no false positive/negative
+was found in the validation logic itself), so their sections remain planned runbooks, not
+yet reproduced — same reasoning as the untested symptoms in cases 02–05. Real evidence:
+`screenshots/phase-08/case06-symptomB-wrong-ip-test.txt`.
 
 This case covers **six related but distinct symptoms** an Ansible validation layer can
 hit — mirroring `case-05`'s structure for the Bash/Python automation layer, but for the
@@ -98,6 +105,9 @@ grep -A2 "sre-node-1\|sre-node-2" architecture/network-plan.md
 |---|---|
 | Wrong IP | Correct `ansible_host` in `inventory.ini` to match `architecture/network-plan.md`'s current IP table |
 | Wrong group membership | Move the host to the correct `[group_name]` section in `inventory.ini`, matching §3's group definitions |
+
+**Reproduced for real in Phase 8B — see "How Symptom B was actually reproduced" near the
+end of this file.**
 
 ---
 
@@ -250,6 +260,91 @@ ssh sre-node-1 "dig sre-lb.lab +short"
 
 ---
 
+## Real finding during control-node setup (Symptom A variant, not deliberately induced)
+
+While setting up `sre-node-2` as the control node in Phase 8B — before any playbook had
+been written yet — the very first connectivity check hit a real Symptom A variant:
+
+```
+$ ansible all_nodes -i inventory.ini -m ping
+sre-node-1 | UNREACHABLE! => {
+    "changed": false,
+    "msg": "Failed to connect to the host via ssh: Host key verification failed.",
+    "unreachable": true
+}
+sre-node-2 | SUCCESS => { ... "ping": "pong" }
+```
+
+This wasn't root cause #1 or #2 from Symptom A's list above (the key *was* correctly
+generated and *was* correctly appended to `sre-node-1`'s `authorized_keys` — a manual
+`ssh -i ~/.ssh/ansible_ed25519 ... sre-node-1 "hostname"` had already succeeded moments
+earlier). The actual cause was more specific: the manual test connected using the
+hostname alias `sre-node-1` (resolved via `/etc/hosts`/dnsmasq), which recorded a
+`known_hosts` entry keyed to that *name*. But `inventory.ini`'s `ansible_host` is the IP
+`192.168.56.11` — SSH treats a hostname and an IP as different destinations for
+`known_hosts` purposes, even when they resolve to the same machine, so Ansible had never
+seen a host-key entry for the IP itself.
+
+**Fix:** connected once directly to the IP with `-o StrictHostKeyChecking=accept-new` to
+record the real host key for that address — this recorded the key, it did **not** disable
+verification (`host_key_checking = True` stayed on in `ansible.cfg` throughout). Re-ran
+`ansible all_nodes -m ping`: both hosts returned `SUCCESS`/`pong`.
+
+**Interview-relevant nuance:** this is a distinct root cause from the three already listed
+under Symptom A — worth adding as a fourth: *the manual test and the inventory connect to
+the same host through different names/addresses, so a successful manual SSH test doesn't
+guarantee Ansible's own connection (by IP) has a recorded host key too.*
+
+---
+
+## How Symptom B was actually reproduced (Phase 8B, real evidence)
+
+**Safe method used:** a throwaway copy of `inventory.ini` (`inventory-broken-test.ini`,
+inside `~/sre-lab/ansible/` on the control node, deleted immediately after the test) with
+`sre-node-1`'s `ansible_host` changed from `192.168.56.11` to a nonexistent address,
+`192.168.56.99`. The real `inventory.ini` was never touched.
+
+**First attempt, real result — a genuinely confusing, unrelated-looking error:**
+```
+$ ansible-playbook -i /tmp/inventory-broken-ip.ini playbooks/validate-docker.yml
+fatal: [sre-node-1]: FAILED! => {"msg": "'docker_compose_projects' is undefined"}
+```
+This is *not* what Symptom B predicts (a connectivity failure) — it looks like a
+completely different bug (a missing variable). **Root cause, a real, previously-
+undocumented-in-this-project Ansible behavior:** the first attempt placed the broken
+inventory copy in `/tmp/`, and Ansible's `group_vars/` auto-loading resolves relative to
+the **inventory file's own directory** — since `/tmp/group_vars/` doesn't exist,
+`docker_compose_projects` (defined in `ansible/group_vars/all.yml`) was never loaded at
+all, and the playbook failed on that missing variable before ever attempting to connect
+to `sre-node-1`.
+
+**Fix:** moved the throwaway inventory copy into `~/sre-lab/ansible/` itself (alongside
+the real `group_vars/`), so group_vars resolution still succeeds. Re-ran:
+```
+$ time ansible-playbook -i inventory-broken-test.ini playbooks/validate-docker.yml
+failed: [sre-node-1] (item=phase-02) => {"msg": "Failed to connect to the host via ssh:
+  ssh: connect to host 192.168.56.99 port 22: No route to host", "unreachable": true}
+...
+PLAY RECAP ***
+sre-node-1  : ok=0  changed=0  unreachable=1  failed=0  ...
+
+real    0m9.575s
+```
+This is the real Symptom B result: a clean, fast (~9.6 second) `UNREACHABLE` failure with
+a clear `No route to host` message — not a hang, and not a confusing unrelated error.
+Evidence saved at `screenshots/phase-08/case06-symptomB-wrong-ip-test.txt`. The throwaway
+inventory copy was deleted immediately after (`rm inventory-broken-test.ini`), and the
+real `inventory.ini` was confirmed unchanged.
+
+**Why this matters beyond "remember where you put your test file":** it's a concrete
+example of the same discipline this project has followed since `case-05`'s real Symptom
+F — don't assume the first error message describes the actual root cause. The
+`'docker_compose_projects' is undefined` error, taken at face value, would send someone
+hunting through `group_vars/all.yml` for a typo that doesn't exist, instead of recognizing
+the real problem was a broken inventory entry one directory away.
+
+---
+
 ## Interview talking point
 
 "I wrote this runbook before installing Ansible or running a single playbook — the same
@@ -262,3 +357,20 @@ carried over the exact lesson from Phase 7B's real false-positive bug — compar
 validation result against the manual command, every time — because that's the failure
 mode that actually happened last time I built an automation layer for this lab, not just
 a hypothetical one."
+
+### Additional interview talking point — the real findings
+
+"When I actually reproduced Symptom B — a wrong IP in the inventory — my first attempt
+gave me a completely unrelated-looking error: 'docker_compose_projects is undefined.'
+That wasn't a typo in my variables file; it was because I'd put my throwaway broken
+inventory copy in `/tmp`, and Ansible loads `group_vars/` relative to wherever the
+inventory file itself lives, not relative to the playbook. Moving the test file next to
+the real inventory fixed it and gave me the clean connectivity failure I was actually
+looking for. Separately, before I'd even written a playbook, my first `ansible -m ping`
+check failed with a host-key error — even though I'd just proven the same SSH key worked
+manually seconds earlier. The difference was that my manual test connected by hostname,
+which recorded a `known_hosts` entry for that name, while Ansible connects by the IP in
+the inventory — a different `known_hosts` entry entirely. Neither of these was a
+hypothetical risk I planned for in the abstract; both were real things I hit and had to
+diagnose properly, the same way I'd want to handle an unexpected error on the job instead
+of assuming the first error message is the real story."

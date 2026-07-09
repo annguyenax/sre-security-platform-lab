@@ -1,0 +1,16 @@
+
+PLAY [Validate Docker Compose stacks on app_nodes] *****************************
+
+TASK [Run docker compose ps for each Compose project] **************************
+failed: [sre-node-1] (item=phase-02) => {"ansible_loop_var": "item", "item": {"expected_up_count": 3, "path": "phase-02"}, "msg": "Failed to connect to the host via ssh: ssh: connect to host 192.168.56.99 port 22: No route to host", "unreachable": true}
+failed: [sre-node-1] (item=phase-03) => {"ansible_loop_var": "item", "item": {"expected_up_count": 1, "path": "phase-03"}, "msg": "Failed to connect to the host via ssh: ssh: connect to host 192.168.56.99 port 22: No route to host", "unreachable": true}
+failed: [sre-node-1] (item=phase-04) => {"ansible_loop_var": "item", "item": {"expected_up_count": 1, "path": "phase-04"}, "msg": "Failed to connect to the host via ssh: ssh: connect to host 192.168.56.99 port 22: No route to host", "unreachable": true}
+fatal: [sre-node-1]: UNREACHABLE! => {"changed": false, "msg": "All items completed", "results": [{"ansible_loop_var": "item", "item": {"expected_up_count": 3, "path": "phase-02"}, "msg": "Failed to connect to the host via ssh: ssh: connect to host 192.168.56.99 port 22: No route to host", "unreachable": true}, {"ansible_loop_var": "item", "item": {"expected_up_count": 1, "path": "phase-03"}, "msg": "Failed to connect to the host via ssh: ssh: connect to host 192.168.56.99 port 22: No route to host", "unreachable": true}, {"ansible_loop_var": "item", "item": {"expected_up_count": 1, "path": "phase-04"}, "msg": "Failed to connect to the host via ssh: ssh: connect to host 192.168.56.99 port 22: No route to host", "unreachable": true}]}
+
+PLAY RECAP *********************************************************************
+sre-node-1                 : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0   
+
+
+real	0m9.575s
+user	0m1.522s
+sys	0m0.137s

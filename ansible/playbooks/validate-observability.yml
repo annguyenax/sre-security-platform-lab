@@ -1,0 +1,66 @@
+---
+# Phase 8 — validate-observability.yml
+#
+# Read-only check of Prometheus/Grafana/Loki/Alloy/node_exporter (native systemd) on
+# sre-node-2, plus a data-level check that every expected Prometheus scrape job is "up"
+# and that Grafana/Loki's own health endpoints agree.
+#
+# Safety: no `become`. service_facts/uri/assert never report "changed" for a GET/read,
+# so no explicit changed_when is needed here (unlike the shell-based Docker checks).
+
+- name: Validate observability stack on sre-node-2
+  hosts: observability_nodes
+  gather_facts: false
+  tasks:
+    - name: Gather systemd service facts
+      ansible.builtin.service_facts:
+
+    - name: Assert each observability service is active
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services[item + '.service'] is defined
+          - ansible_facts.services[item + '.service'].state == 'running'
+        fail_msg: "{{ item }} is not active on {{ inventory_hostname }}"
+        success_msg: "{{ item }} is active on {{ inventory_hostname }}"
+      loop: "{{ observability_services }}"
+
+    - name: Query Prometheus's own targets API
+      ansible.builtin.uri:
+        url: "http://localhost:9090/api/v1/targets"
+        return_content: true
+        timeout: 5
+      register: prometheus_targets
+
+    - name: Assert every expected Prometheus job is up
+      ansible.builtin.assert:
+        that:
+          - >-
+            (prometheus_targets.json.data.activeTargets
+              | selectattr('labels.job', 'equalto', item)
+              | map(attribute='health')
+              | list
+              | first
+              | default('missing')) == 'up'
+        fail_msg: "Prometheus job '{{ item }}' is not up"
+        success_msg: "Prometheus job '{{ item }}' is up"
+      loop: "{{ expected_prometheus_jobs }}"
+
+    - name: Check Loki is ready
+      ansible.builtin.uri:
+        url: "http://localhost:3100/ready"
+        status_code: 200
+        timeout: 5
+
+    - name: Check Grafana health endpoint
+      ansible.builtin.uri:
+        url: "http://localhost:3000/api/health"
+        return_content: true
+        timeout: 5
+      register: grafana_health
+
+    - name: Assert Grafana reports its database ok
+      ansible.builtin.assert:
+        that:
+          - grafana_health.json.database == "ok"
+        fail_msg: "Grafana health endpoint did not report database: ok"
+        success_msg: "Grafana reports database: ok"

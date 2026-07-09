@@ -1,0 +1,1156 @@
+
+PLAY [Validate dnsmasq is active on dns_nodes] *********************************
+
+TASK [Gather systemd service facts] ********************************************
+ok: [sre-node-2]
+
+TASK [Assert dnsmasq is active] ************************************************
+ok: [sre-node-2] => {
+    "changed": false,
+    "msg": "dnsmasq is active on sre-node-2"
+}
+
+PLAY [Validate chrony, .lab DNS, external DNS, and service URLs on all nodes] ***
+
+TASK [Gather systemd service facts] ********************************************
+ok: [sre-node-2]
+ok: [sre-node-1]
+
+TASK [Assert chrony is active] *************************************************
+ok: [sre-node-1] => {
+    "changed": false,
+    "msg": "chrony is active on sre-node-1"
+}
+ok: [sre-node-2] => {
+    "changed": false,
+    "msg": "chrony is active on sre-node-2"
+}
+
+TASK [Check chronyc tracking] **************************************************
+ok: [sre-node-2]
+ok: [sre-node-1]
+
+TASK [Assert chronyc tracking reports Leap status Normal] **********************
+ok: [sre-node-1] => {
+    "changed": false,
+    "msg": "chronyc tracking reports Leap status: Normal on sre-node-1"
+}
+ok: [sre-node-2] => {
+    "changed": false,
+    "msg": "chronyc tracking reports Leap status: Normal on sre-node-2"
+}
+
+TASK [Resolve each expected .lab DNS record] ***********************************
+ok: [sre-node-2] => (item=sre-node-1.lab)
+ok: [sre-node-2] => (item=sre-node-2.lab)
+ok: [sre-node-2] => (item=sre-lb.lab)
+ok: [sre-node-2] => (item=prometheus.lab)
+ok: [sre-node-2] => (item=grafana.lab)
+ok: [sre-node-2] => (item=loki.lab)
+ok: [sre-node-1] => (item=sre-node-1.lab)
+ok: [sre-node-1] => (item=sre-node-2.lab)
+ok: [sre-node-1] => (item=sre-lb.lab)
+ok: [sre-node-1] => (item=prometheus.lab)
+ok: [sre-node-1] => (item=grafana.lab)
+ok: [sre-node-1] => (item=loki.lab)
+
+TASK [Assert each .lab record resolves to its expected IP] *********************
+ok: [sre-node-1] => (item=sre-node-1.lab) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "cmd": [
+            "dig",
+            "sre-node-1.lab",
+            "+short"
+        ],
+        "delta": "0:00:00.020548",
+        "end": "2026-07-09 05:33:43.365224",
+        "failed": false,
+        "invocation": {
+            "module_args": {
+                "_raw_params": "dig sre-node-1.lab +short",
+                "_uses_shell": false,
+                "argv": null,
+                "chdir": null,
+                "creates": null,
+                "executable": null,
+                "removes": null,
+                "stdin": null,
+                "stdin_add_newline": true,
+                "strip_empty_ends": true,
+                "warn": true
+            }
+        },
+        "item": {
+            "key": "sre-node-1.lab",
+            "value": "192.168.56.11"
+        },
+        "rc": 0,
+        "start": "2026-07-09 05:33:43.344676",
+        "stderr": "",
+        "stderr_lines": [],
+        "stdout": "192.168.56.11",
+        "stdout_lines": [
+            "192.168.56.11"
+        ]
+    },
+    "msg": "sre-node-1.lab resolves to 192.168.56.11 on sre-node-1, confirmed"
+}
+ok: [sre-node-1] => (item=sre-node-2.lab) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "cmd": [
+            "dig",
+            "sre-node-2.lab",
+            "+short"
+        ],
+        "delta": "0:00:00.018525",
+        "end": "2026-07-09 05:33:44.706505",
+        "failed": false,
+        "invocation": {
+            "module_args": {
+                "_raw_params": "dig sre-node-2.lab +short",
+                "_uses_shell": false,
+                "argv": null,
+                "chdir": null,
+                "creates": null,
+                "executable": null,
+                "removes": null,
+                "stdin": null,
+                "stdin_add_newline": true,
+                "strip_empty_ends": true,
+                "warn": true
+            }
+        },
+        "item": {
+            "key": "sre-node-2.lab",
+            "value": "192.168.56.12"
+        },
+        "rc": 0,
+        "start": "2026-07-09 05:33:44.687980",
+        "stderr": "",
+        "stderr_lines": [],
+        "stdout": "192.168.56.12",
+        "stdout_lines": [
+            "192.168.56.12"
+        ]
+    },
+    "msg": "sre-node-2.lab resolves to 192.168.56.12 on sre-node-1, confirmed"
+}
+ok: [sre-node-1] => (item=sre-lb.lab) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "cmd": [
+            "dig",
+            "sre-lb.lab",
+            "+short"
+        ],
+        "delta": "0:00:00.020337",
+        "end": "2026-07-09 05:33:46.056254",
+        "failed": false,
+        "invocation": {
+            "module_args": {
+                "_raw_params": "dig sre-lb.lab +short",
+                "_uses_shell": false,
+                "argv": null,
+                "chdir": null,
+                "creates": null,
+                "executable": null,
+                "removes": null,
+                "stdin": null,
+                "stdin_add_newline": true,
+                "strip_empty_ends": true,
+                "warn": true
+            }
+        },
+        "item": {
+            "key": "sre-lb.lab",
+            "value": "192.168.56.11"
+        },
+        "rc": 0,
+        "start": "2026-07-09 05:33:46.035917",
+        "stderr": "",
+        "stderr_lines": [],
+        "stdout": "192.168.56.11",
+        "stdout_lines": [
+            "192.168.56.11"
+        ]
+    },
+    "msg": "sre-lb.lab resolves to 192.168.56.11 on sre-node-1, confirmed"
+}
+ok: [sre-node-1] => (item=prometheus.lab) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "cmd": [
+            "dig",
+            "prometheus.lab",
+            "+short"
+        ],
+        "delta": "0:00:00.020828",
+        "end": "2026-07-09 05:33:47.409287",
+        "failed": false,
+        "invocation": {
+            "module_args": {
+                "_raw_params": "dig prometheus.lab +short",
+                "_uses_shell": false,
+                "argv": null,
+                "chdir": null,
+                "creates": null,
+                "executable": null,
+                "removes": null,
+                "stdin": null,
+                "stdin_add_newline": true,
+                "strip_empty_ends": true,
+                "warn": true
+            }
+        },
+        "item": {
+            "key": "prometheus.lab",
+            "value": "192.168.56.12"
+        },
+        "rc": 0,
+        "start": "2026-07-09 05:33:47.388459",
+        "stderr": "",
+        "stderr_lines": [],
+        "stdout": "192.168.56.12",
+        "stdout_lines": [
+            "192.168.56.12"
+        ]
+    },
+    "msg": "prometheus.lab resolves to 192.168.56.12 on sre-node-1, confirmed"
+}
+ok: [sre-node-1] => (item=grafana.lab) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "cmd": [
+            "dig",
+            "grafana.lab",
+            "+short"
+        ],
+        "delta": "0:00:00.019866",
+        "end": "2026-07-09 05:33:48.727135",
+        "failed": false,
+        "invocation": {
+            "module_args": {
+                "_raw_params": "dig grafana.lab +short",
+                "_uses_shell": false,
+                "argv": null,
+                "chdir": null,
+                "creates": null,
+                "executable": null,
+                "removes": null,
+                "stdin": null,
+                "stdin_add_newline": true,
+                "strip_empty_ends": true,
+                "warn": true
+            }
+        },
+        "item": {
+            "key": "grafana.lab",
+            "value": "192.168.56.12"
+        },
+        "rc": 0,
+        "start": "2026-07-09 05:33:48.707269",
+        "stderr": "",
+        "stderr_lines": [],
+        "stdout": "192.168.56.12",
+        "stdout_lines": [
+            "192.168.56.12"
+        ]
+    },
+    "msg": "grafana.lab resolves to 192.168.56.12 on sre-node-1, confirmed"
+}
+ok: [sre-node-2] => (item=sre-node-1.lab) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "cmd": [
+            "dig",
+            "sre-node-1.lab",
+            "+short"
+        ],
+        "delta": "0:00:00.012840",
+        "end": "2026-07-09 05:33:42.390944",
+        "failed": false,
+        "invocation": {
+            "module_args": {
+                "_raw_params": "dig sre-node-1.lab +short",
+                "_uses_shell": false,
+                "argv": null,
+                "chdir": null,
+                "creates": null,
+                "executable": null,
+                "removes": null,
+                "stdin": null,
+                "stdin_add_newline": true,
+                "strip_empty_ends": true,
+                "warn": true
+            }
+        },
+        "item": {
+            "key": "sre-node-1.lab",
+            "value": "192.168.56.11"
+        },
+        "rc": 0,
+        "start": "2026-07-09 05:33:42.378104",
+        "stderr": "",
+        "stderr_lines": [],
+        "stdout": "192.168.56.11",
+        "stdout_lines": [
+            "192.168.56.11"
+        ]
+    },
+    "msg": "sre-node-1.lab resolves to 192.168.56.11 on sre-node-2, confirmed"
+}
+ok: [sre-node-2] => (item=sre-node-2.lab) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "cmd": [
+            "dig",
+            "sre-node-2.lab",
+            "+short"
+        ],
+        "delta": "0:00:00.019857",
+        "end": "2026-07-09 05:33:42.535151",
+        "failed": false,
+        "invocation": {
+            "module_args": {
+                "_raw_params": "dig sre-node-2.lab +short",
+                "_uses_shell": false,
+                "argv": null,
+                "chdir": null,
+                "creates": null,
+                "executable": null,
+                "removes": null,
+                "stdin": null,
+                "stdin_add_newline": true,
+                "strip_empty_ends": true,
+                "warn": true
+            }
+        },
+        "item": {
+            "key": "sre-node-2.lab",
+            "value": "192.168.56.12"
+        },
+        "rc": 0,
+        "start": "2026-07-09 05:33:42.515294",
+        "stderr": "",
+        "stderr_lines": [],
+        "stdout": "192.168.56.12",
+        "stdout_lines": [
+            "192.168.56.12"
+        ]
+    },
+    "msg": "sre-node-2.lab resolves to 192.168.56.12 on sre-node-2, confirmed"
+}
+ok: [sre-node-2] => (item=sre-lb.lab) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "cmd": [
+            "dig",
+            "sre-lb.lab",
+            "+short"
+        ],
+        "delta": "0:00:00.021786",
+        "end": "2026-07-09 05:33:42.671047",
+        "failed": false,
+        "invocation": {
+            "module_args": {
+                "_raw_params": "dig sre-lb.lab +short",
+                "_uses_shell": false,
+                "argv": null,
+                "chdir": null,
+                "creates": null,
+                "executable": null,
+                "removes": null,
+                "stdin": null,
+                "stdin_add_newline": true,
+                "strip_empty_ends": true,
+                "warn": true
+            }
+        },
+        "item": {
+            "key": "sre-lb.lab",
+            "value": "192.168.56.11"
+        },
+        "rc": 0,
+        "start": "2026-07-09 05:33:42.649261",
+        "stderr": "",
+        "stderr_lines": [],
+        "stdout": "192.168.56.11",
+        "stdout_lines": [
+            "192.168.56.11"
+        ]
+    },
+    "msg": "sre-lb.lab resolves to 192.168.56.11 on sre-node-2, confirmed"
+}
+ok: [sre-node-1] => (item=loki.lab) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "cmd": [
+            "dig",
+            "loki.lab",
+            "+short"
+        ],
+        "delta": "0:00:00.009057",
+        "end": "2026-07-09 05:33:50.029519",
+        "failed": false,
+        "invocation": {
+            "module_args": {
+                "_raw_params": "dig loki.lab +short",
+                "_uses_shell": false,
+                "argv": null,
+                "chdir": null,
+                "creates": null,
+                "executable": null,
+                "removes": null,
+                "stdin": null,
+                "stdin_add_newline": true,
+                "strip_empty_ends": true,
+                "warn": true
+            }
+        },
+        "item": {
+            "key": "loki.lab",
+            "value": "192.168.56.12"
+        },
+        "rc": 0,
+        "start": "2026-07-09 05:33:50.020462",
+        "stderr": "",
+        "stderr_lines": [],
+        "stdout": "192.168.56.12",
+        "stdout_lines": [
+            "192.168.56.12"
+        ]
+    },
+    "msg": "loki.lab resolves to 192.168.56.12 on sre-node-1, confirmed"
+}
+ok: [sre-node-2] => (item=prometheus.lab) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "cmd": [
+            "dig",
+            "prometheus.lab",
+            "+short"
+        ],
+        "delta": "0:00:00.010217",
+        "end": "2026-07-09 05:33:42.798475",
+        "failed": false,
+        "invocation": {
+            "module_args": {
+                "_raw_params": "dig prometheus.lab +short",
+                "_uses_shell": false,
+                "argv": null,
+                "chdir": null,
+                "creates": null,
+                "executable": null,
+                "removes": null,
+                "stdin": null,
+                "stdin_add_newline": true,
+                "strip_empty_ends": true,
+                "warn": true
+            }
+        },
+        "item": {
+            "key": "prometheus.lab",
+            "value": "192.168.56.12"
+        },
+        "rc": 0,
+        "start": "2026-07-09 05:33:42.788258",
+        "stderr": "",
+        "stderr_lines": [],
+        "stdout": "192.168.56.12",
+        "stdout_lines": [
+            "192.168.56.12"
+        ]
+    },
+    "msg": "prometheus.lab resolves to 192.168.56.12 on sre-node-2, confirmed"
+}
+ok: [sre-node-2] => (item=grafana.lab) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "cmd": [
+            "dig",
+            "grafana.lab",
+            "+short"
+        ],
+        "delta": "0:00:00.020272",
+        "end": "2026-07-09 05:33:42.977989",
+        "failed": false,
+        "invocation": {
+            "module_args": {
+                "_raw_params": "dig grafana.lab +short",
+                "_uses_shell": false,
+                "argv": null,
+                "chdir": null,
+                "creates": null,
+                "executable": null,
+                "removes": null,
+                "stdin": null,
+                "stdin_add_newline": true,
+                "strip_empty_ends": true,
+                "warn": true
+            }
+        },
+        "item": {
+            "key": "grafana.lab",
+            "value": "192.168.56.12"
+        },
+        "rc": 0,
+        "start": "2026-07-09 05:33:42.957717",
+        "stderr": "",
+        "stderr_lines": [],
+        "stdout": "192.168.56.12",
+        "stdout_lines": [
+            "192.168.56.12"
+        ]
+    },
+    "msg": "grafana.lab resolves to 192.168.56.12 on sre-node-2, confirmed"
+}
+ok: [sre-node-2] => (item=loki.lab) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "cmd": [
+            "dig",
+            "loki.lab",
+            "+short"
+        ],
+        "delta": "0:00:00.021317",
+        "end": "2026-07-09 05:33:43.141676",
+        "failed": false,
+        "invocation": {
+            "module_args": {
+                "_raw_params": "dig loki.lab +short",
+                "_uses_shell": false,
+                "argv": null,
+                "chdir": null,
+                "creates": null,
+                "executable": null,
+                "removes": null,
+                "stdin": null,
+                "stdin_add_newline": true,
+                "strip_empty_ends": true,
+                "warn": true
+            }
+        },
+        "item": {
+            "key": "loki.lab",
+            "value": "192.168.56.12"
+        },
+        "rc": 0,
+        "start": "2026-07-09 05:33:43.120359",
+        "stderr": "",
+        "stderr_lines": [],
+        "stdout": "192.168.56.12",
+        "stdout_lines": [
+            "192.168.56.12"
+        ]
+    },
+    "msg": "loki.lab resolves to 192.168.56.12 on sre-node-2, confirmed"
+}
+
+TASK [Check external DNS still resolves (dnsmasq upstream forwarding)] *********
+ok: [sre-node-2]
+ok: [sre-node-1]
+
+TASK [Assert external domain resolved to a non-empty answer] *******************
+ok: [sre-node-1] => {
+    "changed": false,
+    "msg": "ubuntu.com resolves on sre-node-1: 185.125.190.29\n185.125.190.20\n185.125.190.21"
+}
+ok: [sre-node-2] => {
+    "changed": false,
+    "msg": "ubuntu.com resolves on sre-node-2: 185.125.190.29\n185.125.190.20\n185.125.190.21"
+}
+
+TASK [Check each service URL is reachable by hostname] *************************
+ok: [sre-node-2] => (item=HAProxy (sre-lb.lab))
+ok: [sre-node-2] => (item=Prometheus healthy (prometheus.lab))
+ok: [sre-node-2] => (item=Grafana health (grafana.lab))
+ok: [sre-node-2] => (item=Loki ready (loki.lab))
+ok: [sre-node-1] => (item=HAProxy (sre-lb.lab))
+ok: [sre-node-1] => (item=Prometheus healthy (prometheus.lab))
+ok: [sre-node-1] => (item=Grafana health (grafana.lab))
+ok: [sre-node-1] => (item=Loki ready (loki.lab))
+
+TASK [Assert every service URL responded 200] **********************************
+ok: [sre-node-1] => (item=HAProxy (sre-lb.lab)) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "connection": "close",
+        "content_length": "181",
+        "content_type": "text/plain; charset=utf-8",
+        "cookies": {},
+        "cookies_string": "",
+        "date": "Thu, 09 Jul 2026 05:33:52 GMT",
+        "elapsed": 0,
+        "failed": false,
+        "failed_when_result": false,
+        "invocation": {
+            "module_args": {
+                "attributes": null,
+                "body": null,
+                "body_format": "raw",
+                "client_cert": null,
+                "client_key": null,
+                "creates": null,
+                "dest": null,
+                "follow_redirects": "safe",
+                "force": false,
+                "force_basic_auth": false,
+                "group": null,
+                "headers": {},
+                "http_agent": "ansible-httpget",
+                "method": "GET",
+                "mode": null,
+                "owner": null,
+                "remote_src": false,
+                "removes": null,
+                "return_content": false,
+                "selevel": null,
+                "serole": null,
+                "setype": null,
+                "seuser": null,
+                "src": null,
+                "status_code": [
+                    200
+                ],
+                "timeout": 5,
+                "unix_socket": null,
+                "unsafe_writes": false,
+                "url": "http://sre-lb.lab/",
+                "url_password": null,
+                "url_username": null,
+                "use_proxy": true,
+                "validate_certs": true
+            }
+        },
+        "item": {
+            "name": "HAProxy (sre-lb.lab)",
+            "url": "http://sre-lb.lab/"
+        },
+        "msg": "OK (181 bytes)",
+        "redirected": false,
+        "status": 200,
+        "url": "http://sre-lb.lab/"
+    },
+    "msg": "HAProxy (sre-lb.lab) responded 200 from sre-node-1"
+}
+ok: [sre-node-1] => (item=Prometheus healthy (prometheus.lab)) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "connection": "close",
+        "content_length": "23",
+        "content_type": "text/plain; charset=utf-8",
+        "cookies": {},
+        "cookies_string": "",
+        "date": "Thu, 09 Jul 2026 05:33:54 GMT",
+        "elapsed": 0,
+        "failed": false,
+        "failed_when_result": false,
+        "invocation": {
+            "module_args": {
+                "attributes": null,
+                "body": null,
+                "body_format": "raw",
+                "client_cert": null,
+                "client_key": null,
+                "creates": null,
+                "dest": null,
+                "follow_redirects": "safe",
+                "force": false,
+                "force_basic_auth": false,
+                "group": null,
+                "headers": {},
+                "http_agent": "ansible-httpget",
+                "method": "GET",
+                "mode": null,
+                "owner": null,
+                "remote_src": false,
+                "removes": null,
+                "return_content": false,
+                "selevel": null,
+                "serole": null,
+                "setype": null,
+                "seuser": null,
+                "src": null,
+                "status_code": [
+                    200
+                ],
+                "timeout": 5,
+                "unix_socket": null,
+                "unsafe_writes": false,
+                "url": "http://prometheus.lab:9090/-/healthy",
+                "url_password": null,
+                "url_username": null,
+                "use_proxy": true,
+                "validate_certs": true
+            }
+        },
+        "item": {
+            "name": "Prometheus healthy (prometheus.lab)",
+            "url": "http://prometheus.lab:9090/-/healthy"
+        },
+        "msg": "OK (23 bytes)",
+        "redirected": false,
+        "status": 200,
+        "url": "http://prometheus.lab:9090/-/healthy"
+    },
+    "msg": "Prometheus healthy (prometheus.lab) responded 200 from sre-node-1"
+}
+ok: [sre-node-1] => (item=Grafana health (grafana.lab)) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "cache_control": "no-store",
+        "changed": false,
+        "connection": "close",
+        "content_length": "101",
+        "content_type": "application/json; charset=UTF-8",
+        "cookies": {},
+        "cookies_string": "",
+        "date": "Thu, 09 Jul 2026 05:33:55 GMT",
+        "elapsed": 0,
+        "failed": false,
+        "failed_when_result": false,
+        "invocation": {
+            "module_args": {
+                "attributes": null,
+                "body": null,
+                "body_format": "raw",
+                "client_cert": null,
+                "client_key": null,
+                "creates": null,
+                "dest": null,
+                "follow_redirects": "safe",
+                "force": false,
+                "force_basic_auth": false,
+                "group": null,
+                "headers": {},
+                "http_agent": "ansible-httpget",
+                "method": "GET",
+                "mode": null,
+                "owner": null,
+                "remote_src": false,
+                "removes": null,
+                "return_content": false,
+                "selevel": null,
+                "serole": null,
+                "setype": null,
+                "seuser": null,
+                "src": null,
+                "status_code": [
+                    200
+                ],
+                "timeout": 5,
+                "unix_socket": null,
+                "unsafe_writes": false,
+                "url": "http://grafana.lab:3000/api/health",
+                "url_password": null,
+                "url_username": null,
+                "use_proxy": true,
+                "validate_certs": true
+            }
+        },
+        "item": {
+            "name": "Grafana health (grafana.lab)",
+            "url": "http://grafana.lab:3000/api/health"
+        },
+        "json": {
+            "commit": "b309c9bb3b81a748c3a75289236a27309ed2566a",
+            "database": "ok",
+            "version": "13.1.0"
+        },
+        "msg": "OK (101 bytes)",
+        "redirected": false,
+        "status": 200,
+        "url": "http://grafana.lab:3000/api/health",
+        "x_content_type_options": "nosniff",
+        "x_frame_options": "deny",
+        "x_xss_protection": "1; mode=block"
+    },
+    "msg": "Grafana health (grafana.lab) responded 200 from sre-node-1"
+}
+ok: [sre-node-1] => (item=Loki ready (loki.lab)) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "connection": "close",
+        "content_length": "6",
+        "content_type": "text/plain; charset=utf-8",
+        "cookies": {},
+        "cookies_string": "",
+        "date": "Thu, 09 Jul 2026 05:33:57 GMT",
+        "elapsed": 0,
+        "failed": false,
+        "failed_when_result": false,
+        "invocation": {
+            "module_args": {
+                "attributes": null,
+                "body": null,
+                "body_format": "raw",
+                "client_cert": null,
+                "client_key": null,
+                "creates": null,
+                "dest": null,
+                "follow_redirects": "safe",
+                "force": false,
+                "force_basic_auth": false,
+                "group": null,
+                "headers": {},
+                "http_agent": "ansible-httpget",
+                "method": "GET",
+                "mode": null,
+                "owner": null,
+                "remote_src": false,
+                "removes": null,
+                "return_content": false,
+                "selevel": null,
+                "serole": null,
+                "setype": null,
+                "seuser": null,
+                "src": null,
+                "status_code": [
+                    200
+                ],
+                "timeout": 5,
+                "unix_socket": null,
+                "unsafe_writes": false,
+                "url": "http://loki.lab:3100/ready",
+                "url_password": null,
+                "url_username": null,
+                "use_proxy": true,
+                "validate_certs": true
+            }
+        },
+        "item": {
+            "name": "Loki ready (loki.lab)",
+            "url": "http://loki.lab:3100/ready"
+        },
+        "msg": "OK (6 bytes)",
+        "redirected": false,
+        "status": 200,
+        "url": "http://loki.lab:3100/ready",
+        "x_content_type_options": "nosniff"
+    },
+    "msg": "Loki ready (loki.lab) responded 200 from sre-node-1"
+}
+ok: [sre-node-2] => (item=HAProxy (sre-lb.lab)) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "connection": "close",
+        "content_length": "181",
+        "content_type": "text/plain; charset=utf-8",
+        "cookies": {},
+        "cookies_string": "",
+        "date": "Thu, 09 Jul 2026 05:33:52 GMT",
+        "elapsed": 0,
+        "failed": false,
+        "failed_when_result": false,
+        "invocation": {
+            "module_args": {
+                "attributes": null,
+                "body": null,
+                "body_format": "raw",
+                "client_cert": null,
+                "client_key": null,
+                "creates": null,
+                "dest": null,
+                "follow_redirects": "safe",
+                "force": false,
+                "force_basic_auth": false,
+                "group": null,
+                "headers": {},
+                "http_agent": "ansible-httpget",
+                "method": "GET",
+                "mode": null,
+                "owner": null,
+                "remote_src": false,
+                "removes": null,
+                "return_content": false,
+                "selevel": null,
+                "serole": null,
+                "setype": null,
+                "seuser": null,
+                "src": null,
+                "status_code": [
+                    200
+                ],
+                "timeout": 5,
+                "unix_socket": null,
+                "unsafe_writes": false,
+                "url": "http://sre-lb.lab/",
+                "url_password": null,
+                "url_username": null,
+                "use_proxy": true,
+                "validate_certs": true
+            }
+        },
+        "item": {
+            "name": "HAProxy (sre-lb.lab)",
+            "url": "http://sre-lb.lab/"
+        },
+        "msg": "OK (181 bytes)",
+        "redirected": false,
+        "status": 200,
+        "url": "http://sre-lb.lab/"
+    },
+    "msg": "HAProxy (sre-lb.lab) responded 200 from sre-node-2"
+}
+ok: [sre-node-2] => (item=Prometheus healthy (prometheus.lab)) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "connection": "close",
+        "content_length": "23",
+        "content_type": "text/plain; charset=utf-8",
+        "cookies": {},
+        "cookies_string": "",
+        "date": "Thu, 09 Jul 2026 05:33:52 GMT",
+        "elapsed": 0,
+        "failed": false,
+        "failed_when_result": false,
+        "invocation": {
+            "module_args": {
+                "attributes": null,
+                "body": null,
+                "body_format": "raw",
+                "client_cert": null,
+                "client_key": null,
+                "creates": null,
+                "dest": null,
+                "follow_redirects": "safe",
+                "force": false,
+                "force_basic_auth": false,
+                "group": null,
+                "headers": {},
+                "http_agent": "ansible-httpget",
+                "method": "GET",
+                "mode": null,
+                "owner": null,
+                "remote_src": false,
+                "removes": null,
+                "return_content": false,
+                "selevel": null,
+                "serole": null,
+                "setype": null,
+                "seuser": null,
+                "src": null,
+                "status_code": [
+                    200
+                ],
+                "timeout": 5,
+                "unix_socket": null,
+                "unsafe_writes": false,
+                "url": "http://prometheus.lab:9090/-/healthy",
+                "url_password": null,
+                "url_username": null,
+                "use_proxy": true,
+                "validate_certs": true
+            }
+        },
+        "item": {
+            "name": "Prometheus healthy (prometheus.lab)",
+            "url": "http://prometheus.lab:9090/-/healthy"
+        },
+        "msg": "OK (23 bytes)",
+        "redirected": false,
+        "status": 200,
+        "url": "http://prometheus.lab:9090/-/healthy"
+    },
+    "msg": "Prometheus healthy (prometheus.lab) responded 200 from sre-node-2"
+}
+ok: [sre-node-2] => (item=Grafana health (grafana.lab)) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "cache_control": "no-store",
+        "changed": false,
+        "connection": "close",
+        "content_length": "101",
+        "content_type": "application/json; charset=UTF-8",
+        "cookies": {},
+        "cookies_string": "",
+        "date": "Thu, 09 Jul 2026 05:33:52 GMT",
+        "elapsed": 0,
+        "failed": false,
+        "failed_when_result": false,
+        "invocation": {
+            "module_args": {
+                "attributes": null,
+                "body": null,
+                "body_format": "raw",
+                "client_cert": null,
+                "client_key": null,
+                "creates": null,
+                "dest": null,
+                "follow_redirects": "safe",
+                "force": false,
+                "force_basic_auth": false,
+                "group": null,
+                "headers": {},
+                "http_agent": "ansible-httpget",
+                "method": "GET",
+                "mode": null,
+                "owner": null,
+                "remote_src": false,
+                "removes": null,
+                "return_content": false,
+                "selevel": null,
+                "serole": null,
+                "setype": null,
+                "seuser": null,
+                "src": null,
+                "status_code": [
+                    200
+                ],
+                "timeout": 5,
+                "unix_socket": null,
+                "unsafe_writes": false,
+                "url": "http://grafana.lab:3000/api/health",
+                "url_password": null,
+                "url_username": null,
+                "use_proxy": true,
+                "validate_certs": true
+            }
+        },
+        "item": {
+            "name": "Grafana health (grafana.lab)",
+            "url": "http://grafana.lab:3000/api/health"
+        },
+        "json": {
+            "commit": "b309c9bb3b81a748c3a75289236a27309ed2566a",
+            "database": "ok",
+            "version": "13.1.0"
+        },
+        "msg": "OK (101 bytes)",
+        "redirected": false,
+        "status": 200,
+        "url": "http://grafana.lab:3000/api/health",
+        "x_content_type_options": "nosniff",
+        "x_frame_options": "deny",
+        "x_xss_protection": "1; mode=block"
+    },
+    "msg": "Grafana health (grafana.lab) responded 200 from sre-node-2"
+}
+ok: [sre-node-2] => (item=Loki ready (loki.lab)) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": {
+        "ansible_loop_var": "item",
+        "changed": false,
+        "connection": "close",
+        "content_length": "6",
+        "content_type": "text/plain; charset=utf-8",
+        "cookies": {},
+        "cookies_string": "",
+        "date": "Thu, 09 Jul 2026 05:33:52 GMT",
+        "elapsed": 0,
+        "failed": false,
+        "failed_when_result": false,
+        "invocation": {
+            "module_args": {
+                "attributes": null,
+                "body": null,
+                "body_format": "raw",
+                "client_cert": null,
+                "client_key": null,
+                "creates": null,
+                "dest": null,
+                "follow_redirects": "safe",
+                "force": false,
+                "force_basic_auth": false,
+                "group": null,
+                "headers": {},
+                "http_agent": "ansible-httpget",
+                "method": "GET",
+                "mode": null,
+                "owner": null,
+                "remote_src": false,
+                "removes": null,
+                "return_content": false,
+                "selevel": null,
+                "serole": null,
+                "setype": null,
+                "seuser": null,
+                "src": null,
+                "status_code": [
+                    200
+                ],
+                "timeout": 5,
+                "unix_socket": null,
+                "unsafe_writes": false,
+                "url": "http://loki.lab:3100/ready",
+                "url_password": null,
+                "url_username": null,
+                "use_proxy": true,
+                "validate_certs": true
+            }
+        },
+        "item": {
+            "name": "Loki ready (loki.lab)",
+            "url": "http://loki.lab:3100/ready"
+        },
+        "msg": "OK (6 bytes)",
+        "redirected": false,
+        "status": 200,
+        "url": "http://loki.lab:3100/ready",
+        "x_content_type_options": "nosniff"
+    },
+    "msg": "Loki ready (loki.lab) responded 200 from sre-node-2"
+}
+
+PLAY RECAP *********************************************************************
+sre-node-1                 : ok=10   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+sre-node-2                 : ok=12   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

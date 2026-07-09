@@ -680,3 +680,60 @@ Good for a last read-through the night before an interview.
   case-insensitive `grep` in my own script produced a real false PASS during a deliberate
   failure test. I'm carrying that lesson forward rather than assuming a new tool
   (Ansible) is somehow immune to the same class of bug."
+
+---
+
+## Phase 8B — Ansible read-only validation (implementation, real evidence)
+
+- **What I built:** Implemented and ran, for real, all 5 planned playbooks
+  (`validate-docker.yml`, `validate-observability.yml`, `validate-dns-time.yml`,
+  `validate-all.yml`, `collect-facts.yml`) plus the inventory/config, from `sre-node-2`
+  against the live lab — and, while setting up connectivity and deliberately testing a
+  failure case, hit two real, previously-undocumented findings.
+- **Why:** Same discipline as every phase — the Phase 8A plan only proves itself once
+  Ansible is actually installed, actually connects, and actually validates the live
+  infrastructure with real command output, not just well-designed YAML.
+- **Likely question 1:** "You said you'd never run `sudo` — how did Ansible get
+  installed?"
+  **Answer:** "I checked first (`apt-cache policy ansible` showed nothing installed),
+  then stopped and asked the user to run `sudo apt install -y ansible` themselves — the
+  exact same handoff pattern as every native-systemd install since Phase 3. Everything
+  else — generating the new SSH keypair on `sre-node-2`, writing the inventory and
+  playbooks, copying them over, running the validation playbooks themselves — needed no
+  `sudo` at all, so only that one step was blocked on the user."
+- **Likely question 2:** "You hit a host-key error before you'd even written a playbook —
+  what happened?"
+  **Answer:** "My very first connectivity check, `ansible -m ping`, failed with 'Host key
+  verification failed' for `sre-node-1' — confusing, because I'd just tested the same SSH
+  key manually and it worked. The difference was subtle: my manual test connected using
+  the hostname `sre-node-1`, which recorded a `known_hosts` entry for that name, but my
+  inventory connects by IP address — SSH treats those as two different destinations for
+  host-key purposes, even though they're the same machine. I fixed it properly, by
+  connecting once directly to the IP with `accept-new` to record that specific host key —
+  I did not disable host-key checking, which would have been the unsafe shortcut."
+- **Likely question 3:** "Walk me through the failure-mode test you did deliberately."
+  **Answer:** "I copied the inventory to a throwaway file with `sre-node-1`'s IP changed
+  to something nonexistent, to reproduce Symptom B from my runbook — a wrong IP. My first
+  attempt gave me a completely unrelated error: 'docker_compose_projects is undefined' —
+  which looked like a bug in my variables file. It wasn't. I'd put the broken copy in
+  `/tmp`, and Ansible loads `group_vars/` relative to wherever the inventory file itself
+  lives, not relative to the playbook — so `/tmp` had no `group_vars/` to find. Once I
+  moved the test file next to the real inventory, I got the actual result I was looking
+  for: a clean, fast `UNREACHABLE` failure in under 10 seconds, not a hang."
+- **Likely question 4:** "Why does that `group_vars` finding matter beyond 'you put the
+  file in the wrong place'?"
+  **Answer:** "Because it's a good demonstration of exactly the discipline I built into
+  this project from `case-05` onward: don't trust the first error message as the real
+  root cause. If I'd taken 'undefined variable' at face value, I'd have gone hunting
+  through my YAML for a typo that didn't exist, instead of recognizing the actual problem
+  was one directory away. I documented it as a real, previously-unknown-to-me Ansible
+  behavior rather than quietly fixing my test and moving on."
+- **Likely question 5:** "Did you find anything about the lab itself, not just about
+  Ansible?"
+  **Answer:** "Yes — `collect-facts.yml`'s informational snapshot showed `sre-node-2` has
+  only 0.9 GB of free disk space left, out of a 9.75 GB root filesystem shared with
+  `sre-node-1`'s 2.89 GB free. That's not a failure — nothing asserted on it, since
+  `collect-facts.yml` is deliberately informational, not pass/fail — but it's a real,
+  concrete thing worth watching, since that's the node running Prometheus, Loki, and
+  Grafana, all of which write data to disk. I flagged it in the docs rather than letting
+  it pass by unnoticed just because no check was designed to catch it."

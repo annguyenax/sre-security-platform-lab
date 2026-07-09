@@ -1,0 +1,15 @@
+---
+# Phase 8 — validate-all.yml
+#
+# Runs every read-only validation playbook in sequence: Docker -> observability ->
+# DNS/time. The Ansible equivalent of automation/scripts/health-check.sh — one command
+# for "is everything still healthy."
+
+- name: Import Docker validation
+  ansible.builtin.import_playbook: validate-docker.yml
+
+- name: Import observability validation
+  ansible.builtin.import_playbook: validate-observability.yml
+
+- name: Import DNS/time validation
+  ansible.builtin.import_playbook: validate-dns-time.yml

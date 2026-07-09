@@ -1,0 +1,20 @@
+---
+# Phase 8 — collect-facts.yml
+#
+# Informational only — no pass/fail verdict. The Ansible equivalent of
+# automation/scripts/generate_status_report.py: a timestamped snapshot of basic OS/
+# memory/disk facts for both nodes, gathered via Ansible's built-in `setup` module.
+#
+# Safety: read-only. `gather_facts`/`debug` never modify anything on the target.
+
+- name: Collect basic facts from all nodes
+  hosts: all_nodes
+  gather_facts: true
+  tasks:
+    - name: Print a short fact summary per host
+      ansible.builtin.debug:
+        msg:
+          - "Host: {{ inventory_hostname }}"
+          - "OS: {{ ansible_facts.distribution }} {{ ansible_facts.distribution_version }} (kernel {{ ansible_facts.kernel }})"
+          - "Memory: {{ ansible_facts.memtotal_mb }} MB total, {{ ansible_facts.memfree_mb }} MB free"
+          - "Root filesystem: {{ (ansible_facts.mounts | selectattr('mount', 'equalto', '/') | map(attribute='size_total') | first / 1073741824) | round(2) }} GB total, {{ (ansible_facts.mounts | selectattr('mount', 'equalto', '/') | map(attribute='size_available') | first / 1073741824) | round(2) }} GB available"

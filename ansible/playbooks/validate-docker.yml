@@ -1,0 +1,50 @@
+---
+# Phase 8 — validate-docker.yml
+#
+# Read-only check of the 3 Docker Compose projects on sre-node-1 (Phase 2/3/4), plus a
+# reachability check of node_exporter's own metrics endpoint on sre-node-1.
+#
+# Safety: no `become`, no restarts, no config writes. `docker compose ps` is read-only
+# and marked `changed_when: false` so Ansible's own change-tracking stays honest (a
+# read-only check never actually changes anything on the target).
+
+- name: Validate Docker Compose stacks on app_nodes
+  hosts: app_nodes
+  gather_facts: false
+  tasks:
+    - name: Run docker compose ps for each Compose project
+      ansible.builtin.shell: |
+        cd ~/sre-lab/{{ item.path }} && docker compose ps
+      register: compose_ps_result
+      changed_when: false
+      loop: "{{ docker_compose_projects }}"
+      loop_control:
+        label: "{{ item.path }}"
+
+    - name: Assert each project reports the expected number of containers Up
+      ansible.builtin.assert:
+        that:
+          - (item.stdout_lines | select('search', 'Up') | list | length) == item.item.expected_up_count
+        fail_msg: >-
+          {{ item.item.path }}: expected {{ item.item.expected_up_count }} container(s) Up,
+          real docker compose ps output did not confirm that:
+          {{ item.stdout }}
+        success_msg: "{{ item.item.path }}: {{ item.item.expected_up_count }} container(s) Up, confirmed"
+      loop: "{{ compose_ps_result.results }}"
+      loop_control:
+        label: "{{ item.item.path }}"
+
+    - name: Check node_exporter's Docker-based metrics endpoint answers
+      ansible.builtin.uri:
+        url: "http://localhost:9100/metrics"
+        return_content: false
+        timeout: 5
+      register: node_exporter_check
+      failed_when: false
+
+    - name: Assert node_exporter metrics endpoint responded 200
+      ansible.builtin.assert:
+        that:
+          - (node_exporter_check.status | default(-1)) == 200
+        fail_msg: "node_exporter on {{ inventory_hostname }} did not answer :9100/metrics with 200"
+        success_msg: "node_exporter on {{ inventory_hostname }} answered :9100/metrics with 200"

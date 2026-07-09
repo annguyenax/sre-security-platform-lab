@@ -1,0 +1,58 @@
+---
+# Shared expected-state variables for Phase 8 validation playbooks. Values reused from
+# automation/phase-07-plan.md (Prometheus jobs) and architecture/network-plan.md (.lab
+# records, service URLs) so the Bash/Python and Ansible automation layers don't quietly
+# disagree about what "correct" looks like.
+
+# Prometheus scrape jobs expected to report health: "up" (same list
+# automation/scripts/check_prometheus_targets.py already checks).
+expected_prometheus_jobs:
+  - prometheus
+  - node_sre_node_1
+  - node_sre_node_2
+  - haproxy
+
+# systemd services expected active on sre-node-2 (native installs from Phase 3/4).
+observability_services:
+  - prometheus
+  - grafana-server
+  - loki
+  - alloy
+  - prometheus-node-exporter
+
+# The 6 internal .lab DNS records dnsmasq serves (architecture/network-plan.md).
+expected_lab_dns_records:
+  sre-node-1.lab: 192.168.56.11
+  sre-node-2.lab: 192.168.56.12
+  sre-lb.lab: 192.168.56.11
+  prometheus.lab: 192.168.56.12
+  grafana.lab: 192.168.56.12
+  loki.lab: 192.168.56.12
+
+# A domain outside the .lab zone, used to confirm dnsmasq's upstream forwarding still
+# works (same check automation/scripts/check-dns-time.sh already does).
+external_dns_check_domain: ubuntu.com
+
+# Service URLs expected reachable by .lab hostname (architecture/network-plan.md's
+# "Internal DNS" table — all 4 already confirmed manually in Phase 5B).
+service_urls:
+  - name: "HAProxy (sre-lb.lab)"
+    url: "http://sre-lb.lab/"
+  - name: "Prometheus healthy (prometheus.lab)"
+    url: "http://prometheus.lab:9090/-/healthy"
+  - name: "Grafana health (grafana.lab)"
+    url: "http://grafana.lab:3000/api/health"
+  - name: "Loki ready (loki.lab)"
+    url: "http://loki.lab:3100/ready"
+
+# Docker Compose projects on sre-node-1 (app_nodes) and how many containers each should
+# report "Up" — phase-02 (HAProxy + app1 + app2), phase-03 (node_exporter), phase-04
+# (Alloy). Deployed under ~/sre-lab/<path>/ on sre-node-1, per every prior phase's
+# deploy-path convention.
+docker_compose_projects:
+  - path: phase-02
+    expected_up_count: 3
+  - path: phase-03
+    expected_up_count: 1
+  - path: phase-04
+    expected_up_count: 1

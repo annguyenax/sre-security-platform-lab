@@ -1,0 +1,82 @@
+
+PLAY [Validate observability stack on sre-node-2] ******************************
+
+TASK [Gather systemd service facts] ********************************************
+ok: [sre-node-2]
+
+TASK [Assert each observability service is active] *****************************
+ok: [sre-node-2] => (item=prometheus) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": "prometheus",
+    "msg": "prometheus is active on sre-node-2"
+}
+ok: [sre-node-2] => (item=grafana-server) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": "grafana-server",
+    "msg": "grafana-server is active on sre-node-2"
+}
+ok: [sre-node-2] => (item=loki) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": "loki",
+    "msg": "loki is active on sre-node-2"
+}
+ok: [sre-node-2] => (item=alloy) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": "alloy",
+    "msg": "alloy is active on sre-node-2"
+}
+ok: [sre-node-2] => (item=prometheus-node-exporter) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": "prometheus-node-exporter",
+    "msg": "prometheus-node-exporter is active on sre-node-2"
+}
+
+TASK [Query Prometheus's own targets API] **************************************
+ok: [sre-node-2]
+
+TASK [Assert every expected Prometheus job is up] ******************************
+ok: [sre-node-2] => (item=prometheus) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": "prometheus",
+    "msg": "Prometheus job 'prometheus' is up"
+}
+ok: [sre-node-2] => (item=node_sre_node_1) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": "node_sre_node_1",
+    "msg": "Prometheus job 'node_sre_node_1' is up"
+}
+ok: [sre-node-2] => (item=node_sre_node_2) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": "node_sre_node_2",
+    "msg": "Prometheus job 'node_sre_node_2' is up"
+}
+ok: [sre-node-2] => (item=haproxy) => {
+    "ansible_loop_var": "item",
+    "changed": false,
+    "item": "haproxy",
+    "msg": "Prometheus job 'haproxy' is up"
+}
+
+TASK [Check Loki is ready] *****************************************************
+ok: [sre-node-2]
+
+TASK [Check Grafana health endpoint] *******************************************
+ok: [sre-node-2]
+
+TASK [Assert Grafana reports its database ok] **********************************
+ok: [sre-node-2] => {
+    "changed": false,
+    "msg": "Grafana reports database: ok"
+}
+
+PLAY RECAP *********************************************************************
+sre-node-2                 : ok=7    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
