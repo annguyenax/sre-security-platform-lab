@@ -1,0 +1,16 @@
+=== rca-file-list.txt - Phase 10B - 2026-07-09 16:06:08 UTC ===
+
+--- Real listing of rca/ after Phase 10B ---
+total 88
+drwxr-xr-x 1 ADMIN 197121     0 Jul  9 23:05 .
+drwxr-xr-x 1 ADMIN 197121     0 Jul  9 22:56 ..
+-rw-r--r-- 1 ADMIN 197121  3825 Jul  9 23:05 README.md
+-rw-r--r-- 1 ADMIN 197121  4989 Jul  9 23:02 incident-01-haproxy-backend-failure.md
+-rw-r--r-- 1 ADMIN 197121  5008 Jul  9 23:02 incident-02-prometheus-target-down.md
+-rw-r--r-- 1 ADMIN 197121  5084 Jul  9 23:03 incident-03-logging-pipeline-down.md
+-rw-r--r-- 1 ADMIN 197121  5488 Jul  9 23:03 incident-04-automation-false-positive.md
+-rw-r--r-- 1 ADMIN 197121  5865 Jul  9 23:04 incident-05-ssh-hardening-config-order.md
+-rw-r--r-- 1 ADMIN 197121  6310 Jul  9 23:04 incident-06-firewall-rollout-validation.md
+-rw-r--r-- 1 ADMIN 197121  2827 Jul  9 23:05 incident-summary-table.md
+-rw-r--r-- 1 ADMIN 197121 18982 Jul  9 22:52 phase-10-plan.md
+-rw-r--r-- 1 ADMIN 197121  3689 Jul  9 22:53 template.md

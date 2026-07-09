@@ -1,0 +1,39 @@
+=== final-rca-index.txt - Phase 10B - 2026-07-09 ===
+
+Final manifest of all RCA reports written in Phase 10B (rca/):
+
+1. incident-01-haproxy-backend-failure.md
+   Expected 502 Bad Gateway, actual 503 Service Unavailable when both HAProxy
+   backends were stopped. Phase 2B.
+
+2. incident-02-prometheus-target-down.md
+   node_exporter stopped/restarted; Prometheus correctly isolated the failure to one
+   target and recovered automatically within one scrape interval. Phase 3B.
+
+3. incident-03-logging-pipeline-down.md
+   Alloy stopped during a real HTTP request; the missed log line was recovered
+   retroactively after Alloy restarted, differently than the original plan assumed.
+   Phase 4B.
+
+4. incident-04-automation-false-positive.md
+   A case-insensitive grep in health-check.sh matched SSH's own error message,
+   producing a false PASS; found while testing an unrelated symptom. Phase 7B.
+
+5. incident-05-ssh-hardening-config-order.md
+   99-lab-hardening.conf silently lost to 50-cloud-init.conf due to OpenSSH's
+   Include/first-value-wins ordering; sshd -T caught it before any reload. Phase 9C.
+
+6. incident-06-firewall-rollout-validation.md
+   UFW enabled on both nodes; both allowed and deliberately denied traffic verified
+   for real, including one honestly unresolved Docker/UFW interaction question.
+   Phase 9E.
+
+Plus:
+- incident-summary-table.md - one-page index across all 6, and notes on the 2 real
+  findings (DNS/time-sync, Ansible validation) that stayed as case notes instead of
+  full RCA reports.
+- template.md - the reusable 11-section skeleton all 6 reports follow.
+
+Quality check: all 17 evidence filenames referenced across the 6 reports verified
+present on disk (0 missing) - see rca-summary-check.txt. All 6 reports individually
+checked against troubleshooting/case-08's 6 quality symptoms - 0 symptoms triggered.

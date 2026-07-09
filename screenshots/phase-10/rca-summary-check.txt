@@ -1,0 +1,119 @@
+=== rca-summary-check.txt - Phase 10B quality check - 2026-07-09 16:06:49 UTC ===
+
+--- Step 1: extract every screenshots/phase-0N/ filename referenced across all 6 RCA reports ---
+screenshots/phase-02/502-troubleshooting.txt
+screenshots/phase-02/failover-test.txt
+screenshots/phase-02/haproxy-logs.txt
+screenshots/phase-02/haproxy-stats.txt
+screenshots/phase-03/prometheus-targets-raw.txt
+screenshots/phase-03/prometheus-targets.txt
+screenshots/phase-03/target-down-test.txt
+screenshots/phase-03/target-recovery-test.txt
+screenshots/phase-04/loki-query-docker-logs.txt
+screenshots/phase-04/pipeline-down-test.txt
+screenshots/phase-07/case05-symptomA-broken-ssh-alias-test.txt
+screenshots/phase-07/health-check-output.txt
+screenshots/phase-09/firewall-rollout-summary.md
+screenshots/phase-09/ssh-hardening-node1.txt
+screenshots/phase-09/ssh-hardening-node2.txt
+screenshots/phase-09/ufw-node1-verification.txt
+screenshots/phase-09/ufw-node2-verification.txt
+
+--- Step 2: verify each referenced file actually exists on disk ---
+OK   - screenshots/phase-02/502-troubleshooting.txt
+OK   - screenshots/phase-02/failover-test.txt
+OK   - screenshots/phase-02/haproxy-logs.txt
+OK   - screenshots/phase-02/haproxy-stats.txt
+OK   - screenshots/phase-03/prometheus-targets-raw.txt
+OK   - screenshots/phase-03/prometheus-targets.txt
+OK   - screenshots/phase-03/target-down-test.txt
+OK   - screenshots/phase-03/target-recovery-test.txt
+OK   - screenshots/phase-04/loki-query-docker-logs.txt
+OK   - screenshots/phase-04/pipeline-down-test.txt
+OK   - screenshots/phase-07/case05-symptomA-broken-ssh-alias-test.txt
+OK   - screenshots/phase-07/health-check-output.txt
+OK   - screenshots/phase-09/firewall-rollout-summary.md
+OK   - screenshots/phase-09/ssh-hardening-node1.txt
+OK   - screenshots/phase-09/ssh-hardening-node2.txt
+OK   - screenshots/phase-09/ufw-node1-verification.txt
+OK   - screenshots/phase-09/ufw-node2-verification.txt
+
+--- Result: 0 missing file(s) out of 17 referenced ---
+
+--- Step 3: quality check against troubleshooting/case-08's 6 symptoms (manual review, real result per report) ---
+Reviewed all 6 reports individually against troubleshooting/case-08's 6 symptoms:
+
+incident-01-haproxy-backend-failure.md
+  1. Timeline contradiction: none - matches case-01's real reproduction order exactly.
+  2. Root cause not supported: root cause references the real HAProxy log lines and
+     stats page state described in case-01; evidence file linked.
+  3. Too verbose: no - ~90 lines, one screen-page per section group.
+  4. Hides surprising result: no - "What surprised us" states the 502-vs-503 correction
+     plainly, matching case-01's own framing.
+  5. Duplicates raw logs: no - only the HTTP status line is quoted directly; full logs
+     stay in the linked evidence file.
+  6. "Fixed" without follow-up: no - Prevention/follow-up names the doc correction and
+     the still-open true-502 gap explicitly.
+
+incident-02-prometheus-target-down.md
+  1. Timeline contradiction: none - matches case-02 Symptom A's real order.
+  2. Root cause not supported: references the real "connection refused" + lastError
+     text and the node_uname_info confirmation from case-02.
+  3. Too verbose: no.
+  4. Hides surprising result: N/A by design - this incident's real finding is that
+     nothing contradicted the plan; stated explicitly rather than inventing a surprise.
+  5. Duplicates raw logs: no.
+  6. "Fixed" without follow-up: Resolution correctly states recovery was automatic, not
+     a manual fix beyond the restart itself - matches rule "do not claim a fix was
+     applied if the incident was only observed/validated." Prevention section explicitly
+     states no change was needed, and says why.
+
+incident-03-logging-pipeline-down.md
+  1. Timeline contradiction: none - matches case-03's real 5-step reproduction order.
+  2. Root cause not supported: references Alloy's real Docker log-source re-read
+     behavior as observed in pipeline-down-test.txt.
+  3. Too verbose: no.
+  4. Hides surprising result: no - the retroactive-recovery finding is stated plainly,
+     with its untested-rotation caveat carried over from case-03, not smoothed over.
+  5. Duplicates raw logs: no.
+  6. "Fixed" without follow-up: Prevention section names the specific doc correction
+     made to case-03's original assumption.
+
+incident-04-automation-false-positive.md
+  1. Timeline contradiction: none - matches case-05's real reproduction-and-fix order.
+  2. Root cause not supported: quotes the exact pattern change (grep -qi "hostname" ->
+     grep -q "^Hostname:") that is the confirmed cause.
+  3. Too verbose: no.
+  4. Hides surprising result: no - explicitly states the bug was found while testing an
+     unrelated symptom, not searched for directly.
+  5. Duplicates raw logs: no - references the real evidence file, quotes only the
+     specific grep pattern, not full script output.
+  6. "Fixed" without follow-up: Resolution + Prevention both name the actual code change
+     and where the broader lesson was written down.
+
+incident-05-ssh-hardening-config-order.md
+  1. Timeline contradiction: none - matches case-07's real Phase 9C sequence (node1
+     first, then node2's failed attempt, then the fix).
+  2. Root cause not supported: references the real sshd -T outputs on both nodes and
+     the OpenSSH Include/first-value-wins mechanism that explains the difference.
+  3. Too verbose: no.
+  4. Hides surprising result: no - states plainly that the bug fails quietly (valid
+     syntax, no error, setting just doesn't apply).
+  5. Duplicates raw logs: no.
+  6. "Fixed" without follow-up: Prevention names the source-of-truth file's own
+     documented header and the standing "check sshd -T, not just sshd -t" principle.
+
+incident-06-firewall-rollout-validation.md
+  1. Timeline contradiction: none - matches case-07's real Phase 9E rollout order.
+  2. Root cause not supported: N/A by design - explicitly labeled as a validation, not a
+     failure investigation, since nothing broke.
+  3. Too verbose: no.
+  4. Hides surprising result: no - explicitly states nothing went wrong, and separately
+     states the one honest, unresolved limitation (Docker/UFW deny-side not fully
+     testable) rather than claiming full coverage.
+  5. Duplicates raw logs: no.
+  6. "Fixed" without follow-up: Resolution correctly states "no incident to resolve" -
+     matches rule "do not claim a fix was applied if the incident was only observed/
+     validated," since this report is a validation, not a bug fix.
+
+Overall result: 0 of 6 reports triggered any of case-08's 6 quality symptoms.

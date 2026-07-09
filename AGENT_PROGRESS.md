@@ -1075,7 +1075,8 @@ evidence, no rollback needed)
 
 ## Phase 10 — Troubleshooting scenarios + RCA reports
 
-**Status:** IN PROGRESS (Phase 10A planning done, Phase 10B report writing not started)
+**Status:** DONE (Phase 10A planning and Phase 10B report writing both complete,
+verified with real evidence)
 
 - **Done — Phase 10A (planning):** Read CLAUDE.md, PROJECT_BRIEF.md, AGENT_PROGRESS.md,
   TODO.md, DECISIONS.md, INTERVIEW_NOTES.md, README.md, architecture/network-plan.md,
@@ -1153,6 +1154,65 @@ evidence, no rollback needed)
   evidence (no new incidents induced), following `template.md`'s structure and
   `phase-10-plan.md` §9's quality rules, then save the 3 planned evidence files under
   `screenshots/phase-10/`.
+- **Done — Phase 10B (writing the RCA reports):** Re-confirmed (via real `ls`) that
+  every evidence file referenced from Phase 10A's plan still exists under
+  `screenshots/phase-02/`, `phase-03/`, `phase-04/`, `phase-07/`, and `phase-09/` before
+  writing anything. Wrote all 6 planned RCA reports
+  (`rca/incident-01-haproxy-backend-failure.md` through
+  `rca/incident-06-firewall-rollout-validation.md`) using `rca/template.md`'s 11-section
+  structure, drawing only on the real timelines/root causes/evidence already documented
+  in `troubleshooting/case-01`, `case-02`, `case-03`, `case-05`, and `case-07` — no new
+  incident was induced, no service was touched. Preserved every specific real detail
+  this round required verbatim: HAProxy's expected-502-actual-503 result;
+  Prometheus's real isolated-detection-plus-automatic-recovery result;
+  Alloy's retroactive log recovery (with the untested-rotation caveat carried over
+  intact); the exact `grep -qi "hostname"` vs. SSH's own error-text false-positive
+  mechanism; the `99-lab-hardening.conf` vs. `50-cloud-init.conf` ordering bug caught by
+  `sshd -T` before any reload; and the UFW rollout's both-directions (allow and deny)
+  verification. Two reports (`incident-02`, `incident-06`) explicitly state no "fix" was
+  applied beyond what genuinely happened — Prometheus's recovery was automatic, and the
+  firewall rollout was a validation with nothing to resolve — rather than overclaiming a
+  fix for an incident that was only observed or confirmed working, per this round's
+  explicit rule. Wrote `rca/incident-summary-table.md` (a one-page index across all 6,
+  plus a note on the DNS/time-sync and Ansible findings that intentionally stayed as
+  case notes rather than becoming a 7th/8th RCA) and rewrote `rca/README.md` from a
+  "not yet written" plan description to a real, linked index. **Ran a real quality
+  check**: extracted every `screenshots/phase-0N/...` filename referenced across all 6
+  reports (17 total) and verified each one actually exists on disk — 0 missing (one
+  ambiguous reference in `incident-02`, originally written as
+  "`prometheus-targets.txt` / `prometheus-targets-raw.txt`" with only the first half
+  carrying an explicit path, was corrected to spell out both full paths before the
+  check, rather than leaving an evidence reference that couldn't be mechanically
+  verified). Then manually reviewed all 6 reports individually against
+  `troubleshooting/case-08-rca-documentation-quality.md`'s 6 quality symptoms (timeline
+  contradiction, unsupported root cause, excessive verbosity, hidden surprising results,
+  raw-log duplication, "fixed" without follow-up) — **0 of 6 reports triggered any of
+  the 6 symptoms**, recorded with the specific per-report, per-symptom reasoning, not
+  just a pass/fail checkbox. Saved all 3 planned evidence files under
+  `screenshots/phase-10/`.
+- **Files changed:** `rca/incident-01-haproxy-backend-failure.md` (new),
+  `rca/incident-02-prometheus-target-down.md` (new),
+  `rca/incident-03-logging-pipeline-down.md` (new),
+  `rca/incident-04-automation-false-positive.md` (new),
+  `rca/incident-05-ssh-hardening-config-order.md` (new),
+  `rca/incident-06-firewall-rollout-validation.md` (new),
+  `rca/incident-summary-table.md` (new), `rca/README.md` (rewritten with the real
+  index), `TODO.md`, `INTERVIEW_NOTES.md`, `AGENT_PROGRESS.md`.
+- **Commands run:** `ls` against `rca/` and all 5 relevant `screenshots/phase-0N/`
+  folders (real, confirming files before and after writing); a `grep`-based extraction
+  of every evidence filename referenced across the 6 RCA reports, followed by a
+  file-existence check for each one. No `sudo`, no destructive command, no service
+  stop/restart/modification — this phase was pure documentation work reading already-
+  captured evidence.
+- **Verification:** All real. 17 of 17 referenced evidence filenames confirmed present;
+  0 of 6 reports triggered any of `case-08`'s 6 quality symptoms. Full results saved in
+  `screenshots/phase-10/rca-summary-check.txt`.
+- **Errors:** One minor, self-caught documentation issue (the ambiguous dual-filename
+  reference in `incident-02`, described above) — fixed before finalizing the quality
+  check, not left in place. No other errors.
+- **Next step:** Phase 10 (troubleshooting scenarios + RCA reports) is now considered
+  complete. Start Phase 11 (README + CV bullets + consolidated interview notes) —
+  decide the scope of the final README/CV-bullet pass before implementing anything.
 
 ---
 

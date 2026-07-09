@@ -1080,3 +1080,61 @@ Good for a last read-through the night before an interview.
   earlier in the project. Phase 10B's evidence-file plan includes a specific
   cross-check step for the same reason: confirm every filename an RCA report references
   actually exists before treating the report as done."
+
+---
+
+## Phase 10B — Writing the final RCA reports (real evidence, quality-checked)
+
+- **What I built:** All 6 planned RCA reports, a one-page summary table, and a real
+  quality check of every report against my own pre-written quality checklist — not just
+  writing the reports, but verifying them the same way I'd verify any other claim in
+  this project.
+- **Why:** A plan is only as good as its execution — Phase 10A's format and case
+  selection only prove themselves once six real reports actually get written without
+  fabricating a timeline or quietly softening a surprising result along the way.
+- **Likely question 1:** "How did you make sure you didn't accidentally invent details
+  while writing six reports from memory of a long project?"
+  **Answer:** "I didn't write from memory — I pulled the timeline, root cause, and exact
+  wording of each surprising finding directly from the specific `troubleshooting/case-0N`
+  file that already documented it in full, and only referenced evidence filenames I'd
+  just re-confirmed exist with a real `ls`. When I finished, I ran a mechanical check:
+  extract every `screenshots/phase-0N/...` filename mentioned across all six reports,
+  and verify each one is a real file. All 17 were real. I actually found and fixed one
+  sloppy reference during that check — a filename written as shorthand
+  ('X.txt / Y.txt') where only one of the two had an explicit path — before I trusted
+  the check's result."
+- **Likely question 2:** "You wrote a quality checklist in Phase 10A and then graded
+  your own work against it in Phase 10B — did you find anything?"
+  **Answer:** "I went through all six reports individually against all six checklist
+  symptoms — timeline contradictions, unsupported root causes, verbosity, hidden
+  surprises, raw-log dumping, and unfollowed-up 'fixed' claims — and recorded the
+  specific reasoning for each, not just a pass/fail mark. None of the six reports
+  triggered any of the six symptoms, but the value wasn't just getting a clean result —
+  it was having a structured way to check, instead of just rereading my own writing and
+  assuming it was fine."
+- **Likely question 3:** "Two of your reports don't really have a 'root cause' or
+  'resolution' in the usual sense — why?"
+  **Answer:** "Because two of the six incidents I selected aren't failures at all — the
+  Prometheus target-down test and the firewall rollout both worked exactly as intended.
+  I explicitly labeled their Root Cause and Resolution sections as not applicable rather
+  than inventing a problem to solve, because the instruction was clear: don't claim a
+  fix was applied if the incident was only observed or validated. Reporting 'this
+  confirms the design works, here's the evidence' is a legitimate, honest RCA outcome,
+  not a gap in the report."
+- **Likely question 4:** "What's an example of a specific detail you were careful to
+  preserve exactly, rather than paraphrase loosely?"
+  **Answer:** "The SSH hardening ordering bug is a good one. It would have been easy to
+  write 'the config didn't apply correctly' as a vague summary, but the actual,
+  specific mechanism — OpenSSH's `Include` resolves files in lexical order and uses the
+  first value it finds per keyword, so `50-cloud-init.conf` beat `99-lab-hardening.conf`
+  but lost to `01-lab-hardening.conf` — is the entire point of the finding. A vaguer
+  version would have been easier to write but far less useful to an interviewer asking
+  'so what exactly was the bug?'"
+- **Likely question 5:** "Why keep the DNS/time-sync and Ansible findings out of the
+  final RCA set instead of just writing all eight?"
+  **Answer:** "I stuck with the curation decision from Phase 10A rather than expanding
+  it under time pressure. Both are real, good findings, but their existing case files
+  already tell those stories completely — a seventh and eighth RCA would have mostly
+  repeated that content under new headings. I referenced both from the summary table
+  instead, so they're still visible to anyone skimming the RCA folder, just not
+  duplicated as full reports."
