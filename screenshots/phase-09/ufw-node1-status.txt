@@ -1,0 +1,28 @@
+=== ufw-node1-status.txt - Phase 9E - 2026-07-09 (real, user-run sudo commands) ===
+
+--- User-run: sudo ufw default deny incoming / allow outgoing, allow rules, ufw --force enable ---
+Default incoming policy changed to 'deny'
+Default outgoing policy changed to 'allow'
+Rules updated (x4)
+
+--- User-run: sudo ufw show added (rules staged before enable) ---
+ufw allow from 192.168.56.0/24 to any port 22 proto tcp
+ufw allow from 192.168.56.0/24 to any port 80 proto tcp
+ufw allow from 192.168.56.0/24 to any port 8404 proto tcp
+ufw allow from 192.168.56.12 to any port 9100 proto tcp
+
+--- User-run: sudo ufw --force enable ---
+Firewall is active and enabled on system startup
+
+--- User-run: sudo ufw status verbose (AFTER enable, real) ---
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), deny (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    192.168.56.0/24
+80/tcp                     ALLOW IN    192.168.56.0/24
+8404/tcp                   ALLOW IN    192.168.56.0/24
+9100/tcp                   ALLOW IN    192.168.56.12

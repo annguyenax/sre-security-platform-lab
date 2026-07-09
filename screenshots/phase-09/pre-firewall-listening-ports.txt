@@ -1,0 +1,43 @@
+=== pre-firewall-listening-ports.txt - 2026-07-09 15:23:34 UTC ===
+
+--- sre-node-1: ss -tulnp ---
+Netid State  Recv-Q Send-Q        Local Address:Port  Peer Address:PortProcess
+udp   UNCONN 0      0                 127.0.0.1:323        0.0.0.0:*          
+udp   UNCONN 0      0             127.0.0.53%lo:53         0.0.0.0:*          
+udp   UNCONN 0      0      192.168.77.142%ens33:68         0.0.0.0:*          
+udp   UNCONN 0      0                     [::1]:323           [::]:*          
+tcp   LISTEN 0      4096          127.0.0.53%lo:53         0.0.0.0:*          
+tcp   LISTEN 0      128                 0.0.0.0:22         0.0.0.0:*          
+tcp   LISTEN 0      4096                0.0.0.0:80         0.0.0.0:*          
+tcp   LISTEN 0      4096                0.0.0.0:8404       0.0.0.0:*          
+tcp   LISTEN 0      4096              127.0.0.1:12345      0.0.0.0:*          
+tcp   LISTEN 0      4096                      *:9100             *:*          
+tcp   LISTEN 0      128                    [::]:22            [::]:*          
+tcp   LISTEN 0      4096                   [::]:80            [::]:*          
+tcp   LISTEN 0      4096                   [::]:8404          [::]:*          
+
+--- sre-node-2: ss -tulnp ---
+Netid State  Recv-Q Send-Q        Local Address:Port  Peer Address:PortProcess
+udp   UNCONN 0      0                 127.0.0.1:323        0.0.0.0:*          
+udp   UNCONN 0      0             192.168.56.12:53         0.0.0.0:*          
+udp   UNCONN 0      0             127.0.0.53%lo:53         0.0.0.0:*          
+udp   UNCONN 0      0      192.168.77.143%ens33:68         0.0.0.0:*          
+udp   UNCONN 0      0                     [::1]:323           [::]:*          
+tcp   LISTEN 0      4096              127.0.0.1:12345      0.0.0.0:*          
+tcp   LISTEN 0      4096          127.0.0.53%lo:53         0.0.0.0:*          
+tcp   LISTEN 0      32            192.168.56.12:53         0.0.0.0:*          
+tcp   LISTEN 0      128                 0.0.0.0:22         0.0.0.0:*          
+tcp   LISTEN 0      4096                      *:3000             *:*          
+tcp   LISTEN 0      4096                      *:9096             *:*          
+tcp   LISTEN 0      4096                      *:9100             *:*          
+tcp   LISTEN 0      4096                      *:9090             *:*          
+tcp   LISTEN 0      4096                      *:3100             *:*          
+tcp   LISTEN 0      128                    [::]:22            [::]:*          
+
+--- sre-node-1: systemctl is-active ufw / ufw status (no sudo, expect denial) ---
+active
+ERROR: You need to be root to run this script
+
+--- sre-node-2: systemctl is-active ufw / ufw status (no sudo, expect denial) ---
+active
+ERROR: You need to be root to run this script

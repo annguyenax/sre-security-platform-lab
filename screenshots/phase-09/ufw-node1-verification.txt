@@ -1,0 +1,51 @@
+=== ufw-node1-verification.txt - 2026-07-09 15:30:39 UTC ===
+
+--- Fresh independent SSH session (from Windows host) ---
+sre-node-1
+sre
+SSH_KEY_LOGIN_OK
+
+--- ss -tulnp on sre-node-1 (cross-check real exposure vs ufw status, per Docker/UFW risk) ---
+Netid State  Recv-Q Send-Q        Local Address:Port  Peer Address:PortProcess
+udp   UNCONN 0      0                 127.0.0.1:323        0.0.0.0:*          
+udp   UNCONN 0      0             127.0.0.53%lo:53         0.0.0.0:*          
+udp   UNCONN 0      0      192.168.77.142%ens33:68         0.0.0.0:*          
+udp   UNCONN 0      0                     [::1]:323           [::]:*          
+tcp   LISTEN 0      4096          127.0.0.53%lo:53         0.0.0.0:*          
+tcp   LISTEN 0      128                 0.0.0.0:22         0.0.0.0:*          
+tcp   LISTEN 0      4096                0.0.0.0:80         0.0.0.0:*          
+tcp   LISTEN 0      4096                0.0.0.0:8404       0.0.0.0:*          
+tcp   LISTEN 0      4096              127.0.0.1:12345      0.0.0.0:*          
+tcp   LISTEN 0      4096                      *:9100             *:*          
+tcp   LISTEN 0      128                    [::]:22            [::]:*          
+tcp   LISTEN 0      4096                   [::]:80            [::]:*          
+tcp   LISTEN 0      4096                   [::]:8404          [::]:*          
+
+--- Windows host -> HAProxy (:80) ---
+HTTP status: 200
+
+--- Windows host -> HAProxy stats/metrics (:8404) ---
+HTTP status: 200
+
+--- Windows host -> node_exporter (:9100) - NOT in the allow list (only 192.168.56.12 is), expect this to still work if Windows host also matches 192.168.56.0/24 rule... checking node_exporter's specific rule (192.168.56.12 only) ---
+HTTP status: 000
+
+--- sre-node-2 -> node_exporter on sre-node-1 (:9100) - the real Prometheus scrape direction ---
+HTTP status: 200
+
+--- sre-node-2 -> HAProxy stats/metrics on sre-node-1 (:8404) ---
+HTTP status: 200
+
+--- Docker stack on sre-node-1 still healthy (Phase 2/3/4 compose projects) ---
+NAME       IMAGE                COMMAND                  SERVICE   CREATED        STATUS        PORTS
+sre-app1   traefik/whoami       "/whoami"                app1      30 hours ago   Up 13 hours   80/tcp
+sre-app2   traefik/whoami       "/whoami"                app2      30 hours ago   Up 13 hours   80/tcp
+sre-lb     haproxy:2.8-alpine   "docker-entrypoint.s…"   lb        30 hours ago   Up 13 hours   0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:8404->8404/tcp, [::]:8404->8404/tcp
+NAME                IMAGE                                     COMMAND                  SERVICE         CREATED        STATUS        PORTS
+sre-node-exporter   quay.io/prometheus/node-exporter:latest   "/bin/node_exporter …"   node-exporter   26 hours ago   Up 13 hours   
+NAME        IMAGE                  COMMAND                  SERVICE   CREATED        STATUS        PORTS
+sre-alloy   grafana/alloy:latest   "/bin/alloy run --se…"   alloy     12 hours ago   Up 12 hours   127.0.0.1:12345->12345/tcp
+haproxy up 
+node_sre_node_1 up 
+node_sre_node_2 up 
+prometheus up 

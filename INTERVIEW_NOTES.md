@@ -970,3 +970,55 @@ Good for a last read-through the night before an interview.
   having multiple SSH sessions open across two hosts during a one-node-at-a-time
   rollout — that's a mistake this exact rollout process makes more likely, not a
   hypothetical one copied from a generic firewall checklist."
+
+---
+
+## Phase 9E — Firewall (UFW) implementation (real evidence, no rollback needed)
+
+- **What I built:** Enabled `ufw` on both nodes for real, one at a time exactly per the
+  Phase 9D plan, and proved it actually enforces the intended rules — not just that it
+  reports "active" — by deliberately testing the *deny* cases, not only the allow cases.
+- **Why:** This was the highest blast-radius change in the whole project — a single
+  wrong rule could have affected SSH, HAProxy, every observability service, DNS, and
+  Ansible all at once. The plan from Phase 9D existed specifically to make this rollout
+  boring and predictable instead of eventful.
+- **Likely question 1:** "How do you know the firewall actually did anything, rather
+  than just being 'on' with rules that happen to allow everything anyway?"
+  **Answer:** "I specifically tested a case where the rule should reject traffic:
+  `node_exporter` on `sre-node-1` is only allowed from `sre-node-2`'s specific IP, not
+  the whole subnet. A `curl` from the Windows host to that port returned connection
+  status zero — genuinely blocked. The same node's HAProxy ports, which *are* allowed
+  from the whole subnet, worked fine from the same Windows host at the same time. That
+  contrast is real proof the firewall is discriminating between allowed and
+  not-allowed sources, not just running in a permissive, do-nothing state."
+- **Likely question 2:** "You flagged an open decision in the planning phase about
+  Loki's gRPC port — what did you actually do, and how do you know it worked?"
+  **Answer:** "I went with not allowing it at all, since nothing in this lab's
+  single-instance Loki setup uses it. And I didn't just trust the absence of a rule —
+  I tested it directly: a `curl` to that port from the Windows host after enabling
+  `ufw` returned a connection failure, confirming it's genuinely unreachable, not just
+  unlisted in the rule set by omission."
+- **Likely question 3:** "Did the Docker/UFW interaction risk you flagged in planning
+  actually show up?"
+  **Answer:** "No — but I was careful not to overclaim that as 'proven safe.' Every
+  source I tested from was already inside the allowed subnet, so I confirmed the
+  Docker-published ports behaved exactly as their `ufw` rules describe for *allowed*
+  traffic. What I couldn't test, without introducing a genuinely unauthorized host into
+  the lab, is whether Docker's own rules would let *denied* traffic through anyway. I
+  documented that gap honestly instead of pretending the risk was fully ruled out just
+  because nothing went wrong in the cases I could actually test."
+- **Likely question 4:** "What would you have done if something had broken?"
+  **Answer:** "Nothing improvised — the rollback was already written before I ran a
+  single command. Keep the old SSH session open, `sudo ufw disable` from that session
+  if a new one failed, or add the specific missing rule if a service check failed but
+  SSH still worked. I never needed either path this time, but having them decided in
+  advance is what let me move through the rollout confidently instead of hesitating at
+  each step."
+- **Likely question 5:** "How many times did you actually verify health during this
+  rollout?"
+  **Answer:** "Three separate checkpoints — before touching either node, immediately
+  after `sre-node-1`, and immediately after `sre-node-2` — using the same two tools
+  every time: Phase 7's `health-check.sh` and Phase 8's Ansible `validate-all.yml`.
+  Identical, all-clear results at all three points. That's what let me confidently move
+  from `sre-node-1` to `sre-node-2` without wondering whether the first node's change
+  had some effect I hadn't noticed yet."

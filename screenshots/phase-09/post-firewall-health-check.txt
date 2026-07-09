@@ -1,0 +1,20 @@
+=== health-check.sh - 2026-07-09 15:37:30 UTC ===
+
+--- Phase 2: Docker app + HAProxy ---
+PASS - Phase 2: sre-lb, sre-app1, sre-app2 all Up
+PASS - Phase 2: HAProxy serving real traffic (curl http://localhost/)
+
+--- Phase 3: Prometheus + Grafana + node_exporter ---
+PASS - Phase 3: prometheus, grafana-server, prometheus-node-exporter all active on sre-node-2
+PASS - Phase 3: node_exporter container Up on sre-node-1
+
+--- Phase 4: Loki + Grafana Alloy ---
+PASS - Phase 4: loki, alloy both active on sre-node-2
+PASS - Phase 4: sre-alloy container Up on sre-node-1
+
+--- Phase 5: DNS (dnsmasq) + time sync (chrony) ---
+PASS - Phase 5: dnsmasq, chrony both active on sre-node-2
+PASS - Phase 5: chrony active on sre-node-1
+
+=== Summary: 0 check(s) failed ===
+ALL CHECKS PASSED

@@ -5,11 +5,11 @@ OS hardening and exposure review for both lab VMs. See
 [firewall-plan.md](firewall-plan.md) for the firewall (`ufw`) design.
 
 **Phase 9A (planning) done. Phase 9B (read-only audit) done. Phase 9C (SSH password-auth
-hardening) done. Phase 9D (firewall planning) done.** The one planned low-risk SSH change
-has been applied to both nodes, real evidence saved under
-[`../screenshots/phase-09/`](../screenshots/phase-09/). **Phase 9E (firewall
-implementation) has NOT been done** — `firewall-plan.md` is a plan only; `ufw` remains
-`inactive` on both nodes, unchanged, until Phase 9E is separately approved and executed.
+hardening) done. Phase 9D (firewall planning) done. Phase 9E (firewall implementation)
+done.** `ufw` is now **active on both nodes**, rolled out one node at a time and fully
+verified at each step, real evidence saved under
+[`../screenshots/phase-09/`](../screenshots/phase-09/). **Phase 9 is now considered
+complete** — see `firewall-rollout-summary.md` for the full real rollout results.
 
 ## Baseline philosophy
 
@@ -24,10 +24,10 @@ in. So Phase 9 is split into three sub-phases, each gated on the one before it:
   rollback, each verified with Phase 7's `health-check.sh` and Phase 8's
   `validate-all.yml` before moving to the next. **One change done: SSH password-auth
   disabled on both nodes** (see below).
-- **9D:** firewall (`ufw`) planning only — done, see `firewall-plan.md`. No firewall
-  rule has been written or enabled.
-- **9E (future):** firewall implementation, one node at a time, each fully verified
-  before the other is touched — **not started**, requires separate explicit approval.
+- **9D:** firewall (`ufw`) planning — done, see `firewall-plan.md`.
+- **9E:** firewall implementation, one node at a time, each fully verified before the
+  other was touched — **done**, see the real results below and
+  `firewall-rollout-summary.md`.
 
 ## Phase 9B real results (see `../screenshots/phase-09/hardening-audit-summary.md` for full detail)
 
@@ -127,32 +127,60 @@ finding from Phase 9C" section for the complete root-cause writeup.
   bound to `*`. Alloy's 12345 confirmed loopback-only. **Plus `9096/tcp`** (Loki gRPC,
   real finding, not in the original table — see above).
 
-## Phase 9D: firewall (UFW) planning — see `firewall-plan.md` for full detail
+## Phase 9E real results: firewall (UFW) now active on both nodes
 
-No firewall is currently enforced on either node (confirmed via `sudo ufw status`, not
-just `systemctl is-active`). `firewall-plan.md` defines, in full, but does **not**
-apply: the expected-port table per node (including the still-open decision on Loki's
-`9096/tcp` gRPC port — allow it from `sre-node-1` only, or don't allow it at all, since
-nothing in this lab's current design uses it), a safe `ufw` rule strategy (default deny
-incoming, default allow outgoing, SSH allowed *before* `ufw enable`, both TCP and UDP for
-DNS's port 53, one node at a time), the exact future Phase 9E command sequence, a
-rollback plan, and the evidence files Phase 9E will produce. The one rule that overrides
-everything else, unchanged from Phase 9A: **never enable `ufw` before the SSH allow rule
-for port 22 is confirmed in place, and always verify a brand-new SSH session before
-closing the one already open.**
+`ufw` was enabled **one node at a time** — `sre-node-1` first, fully verified, then
+`sre-node-2` — exactly per `firewall-plan.md` §5. **No rollback was needed at any
+point**; every check passed on the first attempt on both nodes.
 
-## Phase 9C candidates — status
+**`sre-node-1`:** default deny incoming / allow outgoing, plus SSH (`22/tcp`), HAProxy
+(`80/tcp`), HAProxy stats/metrics (`8404/tcp`) — all three from `192.168.56.0/24` — and
+`node_exporter` (`9100/tcp`) from `192.168.56.12` only (not the whole subnet).
 
-**Done:** (1) disable SSH password login — applied and verified on both nodes (see
-above). **Done (docs-only):** (2) the port-table documentation gap for Loki's 9096 —
-corrected in `architecture/network-plan.md`. **Still open, not applied:** (3) consider
-scoping observability services to the host-only interface instead of `*` — needs its
-own small plan/rollback before touching any service config, not part of this round.
-**Not justified:** further `PermitRootLogin` restriction (already safe, and now `no`
-rather than `without-password` after this round's change), `ufw` enablement (nothing
-urgent, explicitly out of scope this round), `fail2ban` (zero failed logins found),
-`auditd` (no compliance need, disk still limited), removing packages (nothing unused
-found). Full reasoning in `../screenshots/phase-09/hardening-audit-summary.md`.
+**`sre-node-2`:** default deny incoming / allow outgoing, plus SSH (`22/tcp`), dnsmasq
+(`53/tcp` **and** `53/udp`), Grafana (`3000/tcp`), Prometheus (`9090/tcp`),
+`node_exporter` (`9100/tcp`), Loki HTTP (`3100/tcp`) — all from `192.168.56.0/24`.
+**Loki's gRPC port (`9096/tcp`) was deliberately NOT allowed** (per §3a's resolved
+decision — nothing in this lab's single-instance Loki setup uses it) — confirmed
+blocked after enable (`curl` from the Windows host returned connection failure), not
+just assumed from the absence of a rule.
+
+**The most meaningful verification result:** `node_exporter` on `sre-node-1` correctly
+**rejected** the Windows host (not in its allow-list, only `sre-node-2`'s IP is) while
+`sre-node-2`'s real scrape traffic succeeded — concrete proof `ufw` is actually
+enforcing the intended restriction, not merely reporting "active." The same pattern
+held for Loki's gRPC port on `sre-node-2`: genuinely blocked, not just unlisted.
+
+**Docker/UFW interaction (§3b's flagged risk):** no discrepancy was found within what
+could safely be tested — HAProxy's Docker-published ports (`80`, `8404`) behaved exactly
+as their `ufw` rules describe, and the non-Docker `node_exporter` port was correctly
+restricted. This is an honest, bounded result: every real test source was already inside
+the allowed subnet, so this rollout did not (and could not safely) prove whether
+Docker's rules would bypass a `ufw` *deny* from a genuinely unauthorized source — that
+question remains open in the abstract but didn't affect this rollout's real, tested
+outcome. See `firewall-rollout-summary.md` for the full writeup.
+
+**Full verification performed on both nodes:** fresh independent SSH sessions (by both
+the user and the agent), `ss -tulnp` cross-checks, real `curl` tests from every relevant
+source (Windows host, cross-host between the two VMs), Docker stack health, all 4
+Prometheus targets `up`, `.lab` + external DNS resolution, a real Loki query returning
+data, and Ansible's own SSH path (`sre-node-2` → `sre-node-1`) confirmed working.
+`automation/scripts/health-check.sh` and `ansible-playbook validate-all.yml` were run
+before the whole rollout, after `sre-node-1`, and after `sre-node-2` — three checkpoints,
+identical all-clear results every time.
+
+## Phase 9C/9E candidates — final status
+
+**Done:** (1) disable SSH password login (Phase 9C). (2) the port-table documentation
+gap for Loki's 9096 — corrected in `architecture/network-plan.md` (Phase 9C). (3) `ufw`
+enabled on both nodes with the audited port table (Phase 9E). **Still open, not
+applied:** consider scoping observability services to the host-only interface instead
+of `*` (a separate, lower-priority hardening step, not part of this round). **Not
+justified:** further `PermitRootLogin` restriction (already safe), `fail2ban` (zero
+failed logins found), `auditd` (no compliance need, disk still limited), removing
+packages (nothing unused found). Full reasoning in
+`../screenshots/phase-09/hardening-audit-summary.md` and `firewall-rollout-summary.md`.
 
 See [`../troubleshooting/case-07-hardening-lockout-or-service-breakage.md`](../troubleshooting/case-07-hardening-lockout-or-service-breakage.md)
-for the failure-mode runbook, now corrected with Phase 9B's real firewall-check finding.
+for the failure-mode runbook, now updated with Phase 9E's real (successful, no-rollback)
+rollout.

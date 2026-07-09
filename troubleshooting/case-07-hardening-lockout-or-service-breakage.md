@@ -1,19 +1,17 @@
 # Case 07 — Hardening Lockout or Service Breakage
 
-Status: **Phase 9C (SSH password-auth hardening) applied successfully to both nodes on
-2026-07-09 — no lockout occurred, but a real, significant implementation bug was found
-and fixed mid-rollout. See "Real finding from Phase 9C" below.** Phase 9B (read-only
-audit) separately found one real correction to this runbook's own firewall-check
-assumption — see "Real finding from Phase 9B" below. **Phase 9D (firewall planning)**
-added Scenarios 6–7 (Ansible losing connectivity to a managed node; a `ufw` rule applied
-to the wrong node) and expanded Scenario 5 with the Prometheus-scrapes-`node_exporter`
-direction specifically. A follow-up note to Phase 9D added **Scenario 8**: Docker
-manages its own `iptables` rules on `sre-node-1` independently of `ufw`, so `ufw status`
-alone may not fully describe real port exposure there — verify with `ss -tulnp` and real
-connectivity tests, and document any mismatch honestly rather than forcing a manual
-`iptables` workaround. Firewall-related scenarios (2–8) remain planned, not yet
-exercised for real — `ufw` is still `inactive` on both nodes; Phase 9E (implementation)
-has not started.
+Status: **Phase 9E (firewall/UFW implementation) completed successfully on both nodes on
+2026-07-09 — no lockout, no service breakage, no rollback needed at any point.** See
+"Real results from Phase 9E" below for the full rollout writeup. Phase 9C (SSH
+password-auth hardening) was applied successfully to both nodes earlier the same day —
+no lockout occurred, but a real, significant implementation bug was found and fixed
+mid-rollout (see "Real finding from Phase 9C" below). Phase 9B (read-only audit)
+separately found one real correction to this runbook's own firewall-check assumption
+(see "Real finding from Phase 9B" below). Scenarios 1–8 below remain the planned
+diagnostic/rollback approach for failure modes that were **not** actually encountered
+during Phase 9E's real rollout — every check passed on the first attempt, so none of
+these scenarios were exercised for real this round, but they remain ready for any future
+firewall change.
 
 **This case is different in severity from every prior one.** Cases 01–06 covered
 application/observability/automation failures that could always be diagnosed and fixed
@@ -515,3 +513,57 @@ the kind of bug that's dangerous specifically because it fails quietly: syntax c
 passes, the file exists, nothing errors — but the setting you think you applied never
 actually takes effect. Catching it with `sshd -T` before ever reloading, on both nodes,
 meant I never reloaded a config I hadn't already confirmed was correct."
+
+---
+
+## Real results from Phase 9E: firewall rollout succeeded, no rollback needed
+
+`ufw` was enabled on `sre-node-1` first, fully verified, then on `sre-node-2` — neither
+node ever needed the rollback plan in this file. Full detail in
+`screenshots/phase-09/firewall-rollout-summary.md`; the key real results:
+
+- **`sre-node-1`:** SSH (`22/tcp`), HAProxy (`80/tcp`), HAProxy stats/metrics
+  (`8404/tcp`) allowed from `192.168.56.0/24`; `node_exporter` (`9100/tcp`) allowed from
+  `192.168.56.12` only. A brand-new SSH session succeeded (verified independently by
+  both the user and the agent). Docker stack, all 4 Prometheus targets, and both health
+  checks (Phase 7 + Phase 8) confirmed unaffected.
+- **`sre-node-2`:** SSH, dnsmasq (both `53/tcp` and `53/udp`), Grafana, Prometheus,
+  `node_exporter`, Loki HTTP allowed from `192.168.56.0/24`. Loki's gRPC port (`9096`)
+  deliberately **not** allowed, per `firewall-plan.md` §3a's resolved decision.
+- **The most meaningful real evidence, proving `ufw` actually enforces rules rather than
+  just reporting a status:** `node_exporter` on `sre-node-1` correctly **rejected** a
+  `curl` from the Windows host (HTTP status `000`) — the host isn't in that rule's
+  allow-list, only `sre-node-2`'s IP is — while `sre-node-2`'s own real scrape-direction
+  traffic succeeded (HTTP 200). Symmetrically, Loki's gRPC port on `sre-node-2` was
+  confirmed genuinely blocked (`000`) from the Windows host, confirming the deliberate
+  non-allow decision actually took effect, not just that no rule happened to be written.
+- **Scenario 8's Docker/UFW risk (real result):** no discrepancy found. HAProxy's
+  Docker-published ports behaved exactly as their `ufw` rules describe. This is an
+  honest, bounded result — every tested source was already inside the allowed subnet,
+  so this rollout didn't (and couldn't safely) test whether Docker's rules would bypass
+  a `ufw` *deny* from a genuinely unauthorized source. That question remains open in the
+  abstract; it didn't affect this rollout's real outcome.
+- **Cross-host and Ansible-specific checks (Scenarios 5 and 6), confirmed working for
+  real:** Prometheus's real scrape direction (`sre-node-2` → `sre-node-1`'s
+  `node_exporter`/HAProxy metrics) succeeded; Ansible's own path
+  (`sre-node-2` → `sre-node-1` over SSH, `ansible sre-node-1 -m ping`) succeeded.
+- **DNS (Scenario 4):** both `.lab` internal records and external `ubuntu.com`
+  resolution confirmed working from both nodes after `sre-node-2`'s `ufw` was enabled —
+  both TCP and UDP allow rules for port 53 were both in place from the start, so this
+  scenario's failure mode (only one protocol allowed) was never triggered.
+- **Health checks, three checkpoints:** before the rollout, after `sre-node-1`, and after
+  `sre-node-2` — `automation/scripts/health-check.sh` and `ansible-playbook
+  validate-all.yml` produced identical, all-clear results every time.
+
+### Interview talking point — Phase 9E
+
+"The firewall rollout went cleanly, but I didn't treat 'no errors' as proof it worked —
+I specifically tested the *deny* cases, not just the *allow* cases. Confirming that
+`node_exporter` correctly rejected a source that wasn't in its allow-list, and that
+Loki's gRPC port was genuinely unreachable after I deliberately chose not to allow it,
+is real evidence the firewall is enforcing what I intended — a clean rollout with only
+happy-path testing wouldn't have told me that. I also didn't claim more than I could
+actually prove: I noted honestly that I couldn't fully test the Docker/UFW interaction
+risk I'd flagged in planning, because every real test source happened to already be
+inside the allowed subnet. Rather than pretend that gap didn't exist, I documented
+exactly what was and wasn't tested."

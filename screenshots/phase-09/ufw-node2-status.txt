@@ -1,0 +1,39 @@
+=== ufw-node2-status.txt - Phase 9E - 2026-07-09 (real, user-run sudo commands) ===
+
+--- User-run: sudo ufw default deny incoming / allow outgoing, allow rules, ufw --force enable ---
+Default incoming policy changed to 'deny'
+Default outgoing policy changed to 'allow'
+Rules updated (x7)
+
+--- User-run: sudo ufw show added (rules staged before enable) ---
+ufw allow from 192.168.56.0/24 to any port 22 proto tcp
+ufw allow from 192.168.56.0/24 to any port 53 proto tcp
+ufw allow from 192.168.56.0/24 to any port 53 proto udp
+ufw allow from 192.168.56.0/24 to any port 3000 proto tcp
+ufw allow from 192.168.56.0/24 to any port 9090 proto tcp
+ufw allow from 192.168.56.0/24 to any port 9100 proto tcp
+ufw allow from 192.168.56.0/24 to any port 3100 proto tcp
+
+NOTE: no rule was added for 9096/tcp (Loki gRPC) - deliberate, per
+hardening/firewall-plan.md §3a (nothing in this lab's single-instance Loki setup
+uses it). Confirmed blocked in ufw-node2-verification.txt (Windows host -> :9096
+returns HTTP status 000).
+
+--- User-run: sudo ufw --force enable ---
+Firewall is active and enabled on system startup
+
+--- User-run: sudo ufw status verbose (AFTER enable, real) ---
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), disabled (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    192.168.56.0/24
+53/tcp                     ALLOW IN    192.168.56.0/24
+53/udp                     ALLOW IN    192.168.56.0/24
+3000/tcp                   ALLOW IN    192.168.56.0/24
+9090/tcp                   ALLOW IN    192.168.56.0/24
+9100/tcp                   ALLOW IN    192.168.56.0/24
+3100/tcp                   ALLOW IN    192.168.56.0/24

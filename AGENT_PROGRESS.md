@@ -700,9 +700,9 @@ its content lives here now. Phase numbering for Phase 7 onward is unchanged.
 
 ## Phase 9 — OS hardening
 
-**Status:** IN PROGRESS (Phase 9A planning done, Phase 9B read-only audit done, Phase 9C
-SSH password-auth hardening done, Phase 9D firewall planning done; Phase 9E firewall
-implementation not started)
+**Status:** DONE (Phase 9A planning, 9B read-only audit, 9C SSH password-auth hardening,
+9D firewall planning, and 9E firewall implementation all complete, verified with real
+evidence, no rollback needed)
 
 - **Done — Phase 9A (planning):** Read CLAUDE.md, PROJECT_BRIEF.md, AGENT_PROGRESS.md,
   TODO.md, DECISIONS.md, INTERVIEW_NOTES.md, README.md, architecture/network-plan.md,
@@ -987,6 +987,89 @@ implementation not started)
   follow `hardening/firewall-plan.md` §5's exact command sequence, one node at a time,
   starting with `sre-node-1`, with a fresh SSH session and full health check verifying
   each node before the other is ever touched.
+- **Done — Phase 9E (firewall/UFW implementation — real, successful rollout, no
+  rollback needed):** Confirmed both VMs running and ran pre-firewall baselines:
+  `automation/scripts/health-check.sh` (`ALL CHECKS PASSED`), `ansible-playbook
+  validate-all.yml` (`failed=0` both hosts), `ss -tulnp` and a non-`sudo` `ufw status`
+  attempt (correctly denied) on both nodes — all matched Phase 9B's findings exactly,
+  no surprises. **Enabled `ufw` on `sre-node-1` first** (user-run, `sudo`-gated: default
+  deny incoming/allow outgoing, then `ufw allow from 192.168.56.0/24 to any port
+  22/80/8404 proto tcp` and `ufw allow from 192.168.56.12 to any port 9100 proto tcp`,
+  then `ufw --force enable`) — the agent never ran `sudo`. **Independently verified**
+  (agent, not just accepting the user's paste): a brand-new SSH session succeeded;
+  `ss -tulnp` cross-checked against `ufw status` per the Docker/UFW risk in
+  `firewall-plan.md` §3b; Windows host → HAProxy (`:80`, `:8404`) both HTTP 200;
+  **Windows host → `node_exporter` (`:9100`) correctly returned HTTP status `000`
+  (blocked)** — real, meaningful proof `ufw` enforces the intended restriction (only
+  `sre-node-2`'s IP is allowed for that port, not the whole subnet), not just a status
+  string; `sre-node-2` → `node_exporter`/HAProxy metrics on `sre-node-1` both succeeded
+  (the real Prometheus scrape direction); Docker stack (`phase-02`/`03`/`04`) unaffected;
+  all 4 Prometheus targets still `up`. Re-ran `health-check.sh` and `validate-all.yml`:
+  identical, all-clear results. **Only then, with `sre-node-1` fully confirmed healthy,
+  enabled `ufw` on `sre-node-2`** (same pattern: SSH/dnsmasq `53/tcp`+`53/udp`/Grafana/
+  Prometheus/`node_exporter`/Loki HTTP allowed from `192.168.56.0/24`; **Loki's gRPC
+  port `9096/tcp` deliberately NOT allowed**, resolving `firewall-plan.md` §3a's open
+  decision — nothing in this lab's single-instance Loki setup uses it). **Independently
+  verified**: fresh SSH session succeeded; Grafana/Prometheus/Loki/`node_exporter` all
+  healthy; **Loki gRPC (`:9096`) from the Windows host correctly returned HTTP status
+  `000` (blocked)** — confirms the deliberate non-allow decision actually took effect,
+  not just that no rule was written; `dnsmasq`/`chrony`/`alloy`/`loki`/`prometheus`/
+  `grafana-server`/`prometheus-node-exporter` all `active`; all 6 tested `.lab` DNS
+  records resolved correctly from both nodes; external DNS (`ubuntu.com`) resolved from
+  both nodes; Prometheus's targets API still showed all 4 jobs `up`; a real Loki query
+  (`{compose_project="phase-02", service="lb"}`) returned 1 real log line; **Ansible
+  from `sre-node-2` to `sre-node-1` (`ansible sre-node-1 -m ping`) succeeded** —
+  confirming the control-node-to-managed-node SSH path survived the firewall change on
+  both ends. Ran the final `health-check.sh` and `validate-all.yml`: identical,
+  all-clear results — the third and final checkpoint, matching the pre-firewall
+  baseline exactly. **Rollback was never needed at any point** — every verification
+  succeeded on the first attempt, on both nodes, in both allow and deny directions.
+  On the Docker/UFW interaction risk flagged in Phase 9D (`firewall-plan.md` §3b): no
+  discrepancy was found, but this is documented as an honest, bounded result — every
+  real test source used in this rollout was already inside the `192.168.56.0/24` allow
+  rule, so the rollout did not (and could not safely) test whether Docker's own
+  `iptables` rules would bypass a `ufw` *deny* for a Docker-published port from a
+  genuinely unauthorized source; that question remains open in the abstract but did not
+  affect this rollout's real, tested outcome. Wrote
+  `screenshots/phase-09/firewall-rollout-summary.md` documenting all of the above.
+  Confirmed `architecture/network-plan.md`'s port table needed no further correction —
+  actual exposed ports matched the expected table exactly (Loki's `9096` was already
+  documented in Phase 9C, and this rollout confirmed it stays firewalled, not exposed).
+- **Files changed:** `hardening/README.md` (rewritten with real Phase 9E results),
+  `troubleshooting/case-07-hardening-lockout-or-service-breakage.md` (added "Real
+  results from Phase 9E" section and interview talking point), `TODO.md`,
+  `INTERVIEW_NOTES.md`, `AGENT_PROGRESS.md`.
+- **Commands run (user-run, `sudo`-gated — the agent never ran `sudo`):** on
+  `sre-node-1`: `ufw default deny incoming`/`allow outgoing`, 4× `ufw allow` rules,
+  `ufw show added`, `ufw --force enable`, `ufw status verbose`. On `sre-node-2`: same
+  pattern, 7× `ufw allow` rules (no rule for `9096`). **Commands run by the agent (no
+  `sudo`, real, from the Windows host):** `vmrun list`, `automation/scripts/
+  health-check.sh` (3 checkpoints), `ansible-playbook validate-all.yml` (3 checkpoints),
+  fresh independent `ssh ... "hostname && whoami && echo SSH_KEY_LOGIN_OK"` on both
+  nodes after each `ufw enable`, `ss -tulnp` on both nodes, `curl` tests from the
+  Windows host and cross-host between the two VMs (HAProxy, HAProxy metrics,
+  `node_exporter`, Grafana, Prometheus, Loki, Loki gRPC), `dig` for `.lab` and external
+  DNS from both nodes, a real Prometheus `/api/v1/targets` query, a real Loki
+  `/loki/api/v1/query_range` query, `docker compose ps` on all 3 `sre-node-1` projects,
+  `systemctl is-active` for `sre-node-2`'s 7 native services, and `ansible sre-node-1
+  -m ping` from `sre-node-2`. Full real output saved under `screenshots/phase-09/`:
+  `pre-firewall-health-check.txt`, `pre-firewall-ansible-validate.txt`,
+  `pre-firewall-listening-ports.txt`, `ufw-node1-status.txt`,
+  `ufw-node1-verification.txt`, `ufw-node2-status.txt`, `ufw-node2-verification.txt`,
+  `post-firewall-health-check.txt`, `post-firewall-ansible-validate.txt`,
+  `firewall-rollout-summary.md`.
+- **Verification:** All real. Every check in `hardening/firewall-plan.md` §5 passed
+  against the live lab, on both nodes, on the first attempt — no rollback exercised.
+- **Errors:** None. This is the first Phase 9 sub-phase (9A–9E) that produced zero real
+  findings requiring a fix — every prior sub-phase (9B's `ufw`-check proxy issue, 9C's
+  filename-ordering bug) surfaced something that needed correcting; 9E's rollout matched
+  the plan exactly. Noted honestly in `firewall-rollout-summary.md` that the Docker/UFW
+  interaction risk from Phase 9D §3b could not be fully stress-tested (no genuinely
+  unauthorized test source was available inside this lab), rather than overclaiming it
+  was definitively ruled out.
+- **Next step:** Phase 9 (OS hardening) is now considered complete. Start Phase 10
+  (troubleshooting scenarios + RCA reports) — decide which 2+ incidents to deliberately
+  induce and record the plan in DECISIONS.md before implementing anything.
 
 ---
 

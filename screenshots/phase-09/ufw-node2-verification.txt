@@ -1,0 +1,82 @@
+=== ufw-node2-verification.txt - 2026-07-09 15:36:26 UTC ===
+
+--- Fresh independent SSH session (from Windows host) ---
+sre-node-2
+sre
+SSH_KEY_LOGIN_OK
+
+--- ss -tulnp on sre-node-2 (cross-check) ---
+Netid State  Recv-Q Send-Q        Local Address:Port  Peer Address:PortProcess
+udp   UNCONN 0      0                 127.0.0.1:323        0.0.0.0:*          
+udp   UNCONN 0      0             192.168.56.12:53         0.0.0.0:*          
+udp   UNCONN 0      0             127.0.0.53%lo:53         0.0.0.0:*          
+udp   UNCONN 0      0      192.168.77.143%ens33:68         0.0.0.0:*          
+udp   UNCONN 0      0                     [::1]:323           [::]:*          
+tcp   LISTEN 0      4096              127.0.0.1:12345      0.0.0.0:*          
+tcp   LISTEN 0      4096          127.0.0.53%lo:53         0.0.0.0:*          
+tcp   LISTEN 0      32            192.168.56.12:53         0.0.0.0:*          
+tcp   LISTEN 0      128                 0.0.0.0:22         0.0.0.0:*          
+tcp   LISTEN 0      4096                      *:3000             *:*          
+tcp   LISTEN 0      4096                      *:9096             *:*          
+tcp   LISTEN 0      4096                      *:9100             *:*          
+tcp   LISTEN 0      4096                      *:9090             *:*          
+tcp   LISTEN 0      4096                      *:3100             *:*          
+tcp   LISTEN 0      128                    [::]:22            [::]:*          
+
+--- Windows host -> Grafana (:3000) ---
+{
+  "database": "ok",
+  "version": "13.1.0",
+  "commit": "b309c9bb3b81a748c3a75289236a27309ed2566a"
+}
+--- Windows host -> Prometheus (:9090) ---
+Prometheus is Healthy.
+
+--- Windows host -> Loki (:3100) ---
+ready
+
+--- Windows host -> node_exporter on sre-node-2 (:9100) ---
+HTTP status: 200
+
+--- Windows host -> Loki gRPC (:9096) - should be BLOCKED (no rule added deliberately) ---
+HTTP status: 000
+
+--- dnsmasq/chrony service state on sre-node-2 ---
+active
+active
+active
+active
+active
+active
+active
+--- DNS: .lab records from sre-node-1 (via dnsmasq on sre-node-2) ---
+192.168.56.11
+192.168.56.12
+192.168.56.12
+192.168.56.12
+
+--- DNS: .lab records from sre-node-2 itself ---
+192.168.56.11
+192.168.56.12
+
+--- DNS: external domain (ubuntu.com) from both nodes ---
+185.125.190.21
+185.125.190.21
+
+--- Prometheus targets (all 4 jobs) ---
+haproxy up
+node_sre_node_1 up
+node_sre_node_2 up
+prometheus up
+
+--- Loki query (real log data still queryable) ---
+1 log line(s) returned across 1 stream(s)
+
+--- Ansible: sre-node-2 -> sre-node-1 still works ---
+sre-node-1 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3"
+    },
+    "changed": false,
+    "ping": "pong"
+}
