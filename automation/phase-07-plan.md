@@ -66,6 +66,14 @@ reach them, and the Windows host already has direct network access to
 
 ## 3. Bash scripts (planned)
 
+**Every SSH call in every script below uses the same two flags, consistently, not just
+`ssh sre-node-1 "..."` on its own** — per §5's Windows/Git Bash compatibility rule:
+```bash
+ssh -o ConnectTimeout=5 -o BatchMode=yes sre-node-1 "..."
+```
+(shown abbreviated as `ssh sre-node-1 "..."` in the tables below purely for readability —
+the real script text always includes both flags on every call).
+
 ### `scripts/health-check.sh`
 
 Top-level "is everything OK" script. Calls out over SSH to check every phase's real
@@ -137,11 +145,21 @@ the individual checks exist.
 - **No destructive actions.** No script stops/restarts/deletes anything — these are
   observability tools, not remediation tools. (A future phase could add a *separate*,
   clearly-labeled remediation script, but that's explicitly out of scope here.)
-- **Timeout handling** on every network call: `ssh -o ConnectTimeout=8` (the pattern
-  already used in every prior phase), `curl --max-time 5`, and Python's
-  `urllib.request.urlopen(url, timeout=5)` — a hung check must fail loudly within a few
-  seconds, not hang indefinitely (relevant given this lab's real history of VMs being
-  found powered off).
+- **Timeout handling** on every network call — a hung check must fail loudly within a
+  few seconds, not hang indefinitely (relevant given this lab's real history of VMs being
+  found powered off). **Concrete rule, decided now rather than discovered mid-Phase 7B:**
+  do **not** rely on the generic Bash `timeout` command to wrap other commands — on
+  Windows/Git Bash it can behave inconsistently or collide with Windows' own
+  `timeout.exe`, since the scripts run from the Windows host (§2). Instead, use each
+  tool's **own built-in timeout flag**, which behaves the same regardless of host OS:
+  - SSH: `ssh -o ConnectTimeout=5 -o BatchMode=yes ...` — `ConnectTimeout` bounds how long
+    connection setup can take, and `BatchMode=yes` is just as important: it guarantees SSH
+    fails immediately instead of silently sitting at an interactive password/host-key
+    prompt if key auth isn't working for some reason (a hang that `ConnectTimeout` alone
+    would not catch, since the connection itself succeeded — it's the auth prompt that
+    would hang).
+  - `curl`: `curl --max-time 5 ...`.
+  - Python: `urllib.request.urlopen(url, timeout=5)`.
 - **Evidence saved under `screenshots/phase-07/`** — see §7.
 
 ## 6. What each script checks, mapped to phases
@@ -166,11 +184,21 @@ the individual checks exist.
 
 ## 8. Python dependency policy
 
-**Prefer the standard library only — and for the two required scripts, it's sufficient.**
-`urllib.request` + `json` can do everything needed here: an HTTP GET against
-Prometheus/Loki's API and parsing the JSON response. No `pip install` step, no version
-pinning, no dependency drift to manage — a real advantage for a lab where disk space is
-limited and every prior phase has been careful about adding new footprint.
+**Standard library only — exactly these five modules, nothing else:**
+
+| Module | Used for |
+|---|---|
+| `urllib.request` | The HTTP GET itself, with `timeout=5` passed to `urlopen()` — the standard-library equivalent of `curl --max-time 5` |
+| `json` | Parsing Prometheus/Loki's JSON responses |
+| `sys` | Reading arguments, setting the process exit code (`sys.exit(1)` on failure) |
+| `pathlib` | Building the `screenshots/phase-07/` evidence file paths in an OS-independent way (works the same whether the interpreter is native Windows Python or Git Bash's) |
+| `datetime` | Timestamping evidence output (e.g. in `generate_status_report.py`) |
+
+That's sufficient for everything both required scripts need to do: an HTTP GET against
+Prometheus/Loki's API, parsing the JSON response, and writing timestamped evidence. No
+`pip install` step, no version pinning, no dependency drift to manage — a real advantage
+for a lab where disk space is limited and every prior phase has been careful about adding
+new footprint.
 
 **`requests` is deliberately not used.** It would make the HTTP-calling code marginally
 more concise, but the actual need here (one GET, one JSON parse, a timeout parameter) is

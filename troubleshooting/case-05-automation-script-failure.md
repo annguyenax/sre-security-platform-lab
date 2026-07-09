@@ -115,10 +115,22 @@ entirely.
 1. **A timeout wasn't actually set on a specific call** — e.g. a `curl` or `ssh` in the
    script missing its `--max-time`/`-o ConnectTimeout` flag (see `phase-07-plan.md` §5 —
    every network call is supposed to have one; a missing one is a real script bug).
-2. **The target VM is unreachable** (powered off, network issue) — this lab has a real
+2. **An SSH call is missing `-o BatchMode=yes`** — even with `ConnectTimeout` set, SSH can
+   still sit indefinitely at an interactive password or "authenticity of host" prompt if
+   key auth isn't working for some reason, since `ConnectTimeout` only bounds the initial
+   connection, not an interactive prompt afterward. This is a distinct root cause from #1
+   — a call can have `ConnectTimeout` set and still hang for this reason.
+3. **The script (or something it wraps) used the generic Bash `timeout` command** instead
+   of each tool's own timeout flag — on Windows/Git Bash, `timeout` can behave
+   inconsistently or collide with Windows' own `timeout.exe`, since every Phase 7 script
+   runs from the Windows host (`phase-07-plan.md` §2). This isn't a hypothetical: it's
+   exactly why the plan standardized on `curl --max-time`, `ssh -o ConnectTimeout`, and
+   Python's `urlopen(timeout=...)` instead, and a future edit that reaches for `timeout ...`
+   out of habit would reintroduce this exact problem.
+4. **The target VM is unreachable** (powered off, network issue) — this lab has a real
    history of VMs being found powered off (Phase 4B); a script without a timeout would
    hang indefinitely instead of failing within a few seconds.
-3. **The target host is up but the specific service is hung** (not dead, not responding)
+5. **The target host is up but the specific service is hung** (not dead, not responding)
    — a slower, "worse than down" failure mode that a naive check might not distinguish
    from success if it doesn't also check the response content, not just that a connection
    opened.
@@ -137,7 +149,9 @@ grep -n "ssh \|curl " scripts/health-check.sh
 
 | Root cause | Fix |
 |---|---|
-| Missing timeout flag | Add `--max-time 5` / `-o ConnectTimeout=8` to the specific call, per `phase-07-plan.md` §5 |
+| Missing timeout flag | Add `--max-time 5` (curl) or `-o ConnectTimeout=5` (SSH) to the specific call, per `phase-07-plan.md` §5 |
+| Missing `-o BatchMode=yes` | Add it to the SSH call — without it, `ConnectTimeout` doesn't help if the hang is at an interactive prompt rather than during connection setup |
+| Generic `timeout` command used | Replace it with the specific tool's own timeout flag (`curl --max-time`, `ssh -o ConnectTimeout`, `urlopen(timeout=...)`) — don't reach for Bash's `timeout` wrapper on this project, since it runs from Windows/Git Bash |
 | VM actually unreachable | Not a script bug — power the VM back on (same fix as this lab's real Phase 4B incident) |
 | Service hung, not dead | Check the specific service's own logs, same as any other troubleshooting case — the script did its job by timing out instead of hanging forever |
 
