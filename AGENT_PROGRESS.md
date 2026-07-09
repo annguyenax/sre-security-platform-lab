@@ -334,7 +334,8 @@ across both nodes)
 
 ## Phase 5 — Internal DNS + Time Synchronization (dnsmasq + chrony)
 
-**Status:** IN PROGRESS (Phase 5A planning done, Phase 5B implementation not started)
+**Status:** DONE (planning and implementation both complete, verified with real evidence
+across both nodes)
 
 **Scope note:** This phase now covers both internal DNS (originally "Phase 5 — DNS with
 dnsmasq or bind9") and time synchronization (originally the separate "Phase 6 —
@@ -370,20 +371,82 @@ its content lives here now. Phase numbering for Phase 7 onward is unchanged.
   time-sync drift/down), to be reproduced with real evidence in Phase 5B. Added a
   beginner-friendly Vietnamese explanation of DNS, NTP, IP-vs-hostname, and why clock
   drift breaks RCA.
-- **Files changed:** `architecture/phase-05-dns-time-plan.md` (new),
+- **Files changed (Phase 5A):** `architecture/phase-05-dns-time-plan.md` (new),
   `troubleshooting/case-04-dns-time-sync-issues.md` (new), `DECISIONS.md`, `TODO.md`,
   `INTERVIEW_NOTES.md`, `AGENT_PROGRESS.md`.
-- **Commands run:** None — planning/documentation only, per explicit instruction. No
-  packages installed, no `sudo` used, `/etc/hosts`/DNS/`systemd-timesyncd`/`chrony` and the
-  Phase 2/3/4 stacks were not touched or modified.
-- **Verification:** N/A yet — nothing has been implemented. All verification commands are
-  documented in `architecture/phase-05-dns-time-plan.md` §8 but not executed.
-- **Errors:** None.
-- **Next step:** Phase 5B — user manually installs `dnsmasq` (sre-node-2 only) and
-  `chrony` (both nodes) (`sudo` required), agent configures the 6 DNS records and both
-  nodes' resolvers, verifies with real `dig`/`curl`/`chronyc` output, reproduces the
-  planned troubleshooting cases, saves evidence under `screenshots/phase-05/`, then marks
-  Phase 5 DONE before starting Phase 7 (Bash/Python automation).
+- **Done — Phase 5B (implementation):** Before touching anything, confirmed both VMs
+  running (`vmrun list`) and Phase 2/3/4 healthy via SSH. Prepared `dnsmasq.conf` (binds
+  only `192.168.56.12`, serves the 6 `.lab` A records, forwards everything else to
+  `192.168.77.2`) and a `systemd-resolved` drop-in (`DNS=192.168.56.12`) in the repo
+  (`dns-time/dnsmasq/dnsmasq.conf`, `dns-time/resolved/lab-dns.conf`), `scp`'d to both
+  nodes' home directories. User manually ran the `sudo`-gated install/config
+  (`apt install -y dnsmasq chrony` on `sre-node-2`; `apt install -y chrony` on
+  `sre-node-1`; copied the provided configs into `/etc/dnsmasq.conf` and
+  `/etc/systemd/resolved.conf.d/lab-dns.conf`; restarted `systemd-resolved`; enabled both
+  services) — the agent never ran `sudo`. One real hiccup during install, reported by the
+  user: `dnsmasq` initially failed because port 53 was already in use (systemd-resolved's
+  stub) — resolved correctly once the planned bind-to-`192.168.56.12`-only config was
+  actually applied and the service restarted. `systemd-timesyncd` was automatically
+  removed/masked on `sre-node-1` when `chrony` was installed (Ubuntu package behavior).
+  Agent independently verified via SSH (no `sudo`): all 6 `.lab` names resolved to the
+  correct IPs from **both** nodes; direct queries to `dnsmasq` (`dig @192.168.56.12 ...`)
+  confirmed it directly; `ubuntu.com` resolved correctly through `dnsmasq`'s upstream
+  forwarding from both nodes; real `curl`s succeeded via all 4 relevant hostnames
+  (`sre-lb.lab`, `prometheus.lab:9090/-/healthy`, `grafana.lab:3000/api/health`,
+  `loki.lab:3100/ready`), including a cross-host curl to `sre-lb.lab` from `sre-node-2`;
+  `curl https://ubuntu.com` succeeded (HTTP 200) from both nodes. `chronyc tracking` on
+  both nodes showed `Leap status: Normal` with sub-millisecond offsets, both converging on
+  the same reference server (`play.xtdv.gr`).
+- **Done — Troubleshooting reproduction (real, both cases):** User manually ran
+  `sudo systemctl stop dnsmasq` on `sre-node-2`; agent verified `sre-lb.lab` failed with
+  `NXDOMAIN` from both nodes and `curl` failed with "Could not resolve host" — as
+  predicted. **Real finding, differs from the plan:** `ubuntu.com` kept resolving
+  correctly the entire time `dnsmasq` was down. Investigated instead of assuming cache;
+  confirmed via `dig @192.168.77.2 ubuntu.com` (real answer) and
+  `dig @192.168.77.2 sre-lb.lab` (`NXDOMAIN`) that `systemd-resolved` independently keeps
+  `ens33`'s per-link DNS (`192.168.77.2`, from DHCP over NAT) active as a parallel
+  resolver alongside the global `DNS=192.168.56.12` setting — not a caching artifact. This
+  means a `dnsmasq` outage is less disruptive to external resolution than planned, while
+  `.lab` names still fail immediately and correctly (the part that actually signals the
+  outage). User then ran `sudo systemctl start dnsmasq`; agent confirmed full recovery on
+  both nodes. Separately, user ran `sudo systemctl stop chrony` on `sre-node-2`; agent
+  found `chronyc tracking` returned `506 Cannot talk to daemon` (a clearer, more direct
+  failure signal than the "stale data" originally assumed) while `sre-node-1`'s `chrony`
+  remained completely unaffected (isolated failure, confirmed). User ran
+  `sudo systemctl start chrony`; agent confirmed full recovery (`Leap status: Normal`,
+  sources re-contacted). A final combined health check confirmed Phase 2
+  (`sre-lb`/`sre-app1`/`sre-app2`, round-robin intact), Phase 3 (all 4 scrape targets
+  `up`), Phase 4 (`loki`/`alloy` active, LogQL query still returning data), and Phase 5
+  (`dnsmasq`/`chrony` active, all 6 `.lab` names + `ubuntu.com` resolving) were all healthy
+  together at the end.
+- **Files changed (Phase 5B):** `dns-time/dnsmasq/dnsmasq.conf` (new),
+  `dns-time/resolved/lab-dns.conf` (new), `troubleshooting/case-04-dns-time-sync-issues.md`
+  (updated with real results), `architecture/network-plan.md` (DNS/NTP port rows marked
+  confirmed, added the internal DNS record table, updated the `/etc/hosts` section to
+  reflect DNS now being live), `TODO.md`, `INTERVIEW_NOTES.md`, `AGENT_PROGRESS.md`.
+- **Commands run (real, via SSH, no `sudo` by the agent):** `vmrun list` (Windows host),
+  `dig`/`dig @<server>` for all 6 `.lab` names + `ubuntu.com`, `resolvectl status`, `curl`
+  to all 4 service URLs by hostname + `https://ubuntu.com`, `chronyc tracking`/
+  `chronyc sources -v` on both nodes, `docker compose ps` (all 3 Phase 2/3/4 projects),
+  `systemctl is-active` (read-only) for all `sre-node-2` services, Prometheus
+  `/api/v1/targets`, a real Loki LogQL query. Full real output saved under
+  `screenshots/phase-05/`: `baseline-resolver-before-phase05.txt`, `dns-resolution.txt`,
+  `service-url-curl.txt`, `time-sync-status.txt`, `dns-down-test.txt`,
+  `time-sync-down-test.txt`, `final-health-check-phase05.txt`.
+- **Verification:** All real, both nodes. Definition of done from
+  `architecture/phase-05-dns-time-plan.md` met. Note: `prometheus-targets-after-dns.txt`
+  and `loki-query-after-dns.txt` were not saved as separate files as originally planned —
+  that data was captured within `final-health-check-phase05.txt` instead (consolidated,
+  same real data, different file boundary — noted here for accuracy against the plan).
+- **Errors:** Three real findings, all documented rather than hidden: (1) `dnsmasq`
+  initially failed to bind due to the anticipated port-53 conflict, resolved once the
+  planned interface-specific bind was actually applied; (2) external domain resolution
+  survives a `dnsmasq` outage due to `systemd-resolved`'s per-link DNS fallback on `ens33`
+  — a real correction to the plan's assumption that all resolution breaks together;
+  (3) `chronyc tracking` reports `506 Cannot talk to daemon` when `chronyd` is stopped,
+  not a "stale" state as originally assumed.
+- **Next step:** Start Phase 7 (Bash/Python automation) — the standalone "Phase 6 —
+  NTP/chrony" is retired/merged into this phase (see the scope note above).
 
 ---
 

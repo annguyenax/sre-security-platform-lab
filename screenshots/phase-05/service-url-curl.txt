@@ -1,0 +1,23 @@
+=== curl http://sre-lb.lab/ (from sre-node-1) ===
+Hostname: ce21af5d0be5
+
+=== curl http://sre-lb.lab/ (from sre-node-2, cross-host) ===
+Hostname: be766bcf374a
+
+=== curl http://prometheus.lab:9090/-/healthy (from sre-node-2) ===
+Prometheus is Healthy.
+
+=== curl http://grafana.lab:3000/api/health (from sre-node-2) ===
+{
+  "database": "ok",
+  "version": "13.1.0",
+  "commit": "b309c9bb3b81a748c3a75289236a27309ed2566a"
+}
+=== curl http://loki.lab:3100/ready (from sre-node-2) ===
+ready
+
+=== curl https://ubuntu.com (from sre-node-1, external via dnsmasq forwarding) ===
+HTTP 200
+
+=== curl https://ubuntu.com (from sre-node-2) ===
+HTTP 200

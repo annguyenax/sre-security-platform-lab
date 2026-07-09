@@ -1,0 +1,78 @@
+=== sre-node-1: chronyc tracking ===
+Reference ID    : 67B87CFE (play.xtdv.gr)
+Stratum         : 4
+Ref time (UTC)  : Thu Jul 09 04:05:06 2026
+System time     : 0.000105446 seconds fast of NTP time
+Last offset     : +0.000068262 seconds
+RMS offset      : 0.009471857 seconds
+Frequency       : 9.535 ppm slow
+Residual freq   : +0.020 ppm
+Skew            : 5.678 ppm
+Root delay      : 0.044390175 seconds
+Root dispersion : 0.001817994 seconds
+Update interval : 64.5 seconds
+Leap status     : Normal
+
+=== sre-node-1: chronyc sources -v ===
+
+  .-- Source mode  '^' = server, '=' = peer, '#' = local clock.
+ / .- Source state '*' = current best, '+' = combined, '-' = not combined,
+| /             'x' = may be in error, '~' = too variable, '?' = unusable.
+||                                                 .- xxxx [ yyyy ] +/- zzzz
+||      Reachability register (octal) -.           |  xxxx = adjusted offset,
+||      Log2(Polling interval) --.      |          |  yyyy = measured offset,
+||                                \     |          |  zzzz = estimated error.
+||                                 |    |           \
+MS Name/IP address         Stratum Poll Reach LastRx Last sample               
+===============================================================================
+^- prod-ntp-5.ntp1.ps5.cano>     2   6   377     3    +13ms[  +13ms] +/-  109ms
+^- prod-ntp-4.ntp4.ps5.cano>     2   6   377     2  +9370us[+9370us] +/-  104ms
+^- alphyn.canonical.com          2   6   377     1  +2166us[+2166us] +/-  161ms
+^- prod-ntp-3.ntp4.ps5.cano>     2   6   377     4    +13ms[  +13ms] +/-  109ms
+^+ 103.70.12.61                  2   6   377     7  -1898us[-1898us] +/-   62ms
+^- 45.252.250.189                3   6   342   133  +2870us[+2927us] +/-  142ms
+^- 103.221.223.143               3   7   141    36  +1194us[+1261us] +/-  118ms
+^* play.xtdv.gr                  3   6   177    28   +783us[ +851us] +/-   24ms
+
+=== sre-node-1: systemd-timesyncd status (expect removed/inactive) ===
+○ systemd-timesyncd.service
+     Loaded: masked (Reason: Unit systemd-timesyncd.service is masked.)
+     Active: inactive (dead) since Thu 2026-07-09 03:58:50 UTC; 6min ago
+   Main PID: 704 (code=exited, status=0/SUCCESS)
+     Status: "Idle."
+
+=== sre-node-2: chronyc tracking ===
+Reference ID    : 67B87CFE (play.xtdv.gr)
+Stratum         : 4
+Ref time (UTC)  : Thu Jul 09 04:04:42 2026
+System time     : 0.000226311 seconds fast of NTP time
+Last offset     : +0.000074338 seconds
+RMS offset      : 0.002686477 seconds
+Frequency       : 9.556 ppm slow
+Residual freq   : +0.038 ppm
+Skew            : 2.010 ppm
+Root delay      : 0.042963646 seconds
+Root dispersion : 0.001743529 seconds
+Update interval : 64.5 seconds
+Leap status     : Normal
+
+=== sre-node-2: chronyc sources -v ===
+
+  .-- Source mode  '^' = server, '=' = peer, '#' = local clock.
+ / .- Source state '*' = current best, '+' = combined, '-' = not combined,
+| /             'x' = may be in error, '~' = too variable, '?' = unusable.
+||                                                 .- xxxx [ yyyy ] +/- zzzz
+||      Reachability register (octal) -.           |  xxxx = adjusted offset,
+||      Log2(Polling interval) --.      |          |  yyyy = measured offset,
+||                                \     |          |  zzzz = estimated error.
+||                                 |    |           \
+MS Name/IP address         Stratum Poll Reach LastRx Last sample               
+===============================================================================
+^- prod-ntp-5.ntp1.ps5.cano>     2   6   377    27    +12ms[  +12ms] +/-  102ms
+^- prod-ntp-4.ntp4.ps5.cano>     2   6   377    28    +10ms[  +10ms] +/-  104ms
+^- prod-ntp-3.ntp4.ps5.cano>     2   6   377    28  +9857us[+9857us] +/-  105ms
+^- alphyn.canonical.com          2   6   377    27   -146us[ -146us] +/-  159ms
+^- 45.252.250.189                3   6   365    91  +3242us[+3307us] +/-  142ms
+^+ 103.70.12.61                  2   6   377    29  -2104us[-2104us] +/-   61ms
+^- 103.221.223.143               3   6    27   123  +1470us[+1721us] +/-  116ms
+^* play.xtdv.gr                  3   6   177    53   +896us[ +970us] +/-   23ms

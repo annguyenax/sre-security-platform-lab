@@ -466,3 +466,51 @@ Good for a last read-through the night before an interview.
   reasoning for both follows the same shape: which node runs it, what's the simplest
   correct tool, what breaks other things if it's wrong. Planning them together was more
   efficient than writing two nearly-identical planning documents back to back."
+
+---
+
+## Phase 5B — Internal DNS + time sync (implementation, real evidence)
+
+- **What I built:** Deployed `dnsmasq` on `sre-node-2` and `chrony` on both nodes, then
+  proved both with real data — all 6 `.lab` names resolving correctly from both nodes,
+  real service `curl`s by hostname, and two deliberate outages (DNS and time sync) that
+  each produced a genuinely surprising, real finding.
+- **Likely question 1:** "How did you avoid breaking DNS for the whole lab while
+  reconfiguring it?"
+  **Answer:** "I captured the real 'before' state first — `resolvectl status` on both
+  nodes — so I had something to compare against and roll back to if needed. I also chose
+  `192.168.77.2`, the NAT gateway's own DNS proxy, as dnsmasq's upstream forwarder,
+  because I could see from that baseline capture it was already the working resolver both
+  nodes used — not a guess, a value I'd already confirmed was live."
+- **Likely question 2:** "What happened when you deliberately stopped dnsmasq?"
+  **Answer:** "Something I didn't expect: `.lab` names failed immediately, which was
+  correct, but `ubuntu.com` kept resolving the entire time. I didn't just accept that as
+  'must be caching' — I queried the NAT gateway's DNS directly and confirmed it answers
+  `ubuntu.com` correctly and returns NXDOMAIN for `sre-lb.lab`. That told me
+  systemd-resolved keeps the network adapter's own per-link DNS server active as a
+  parallel fallback, independent of the global DNS setting I'd configured. It's a real,
+  useful thing to know: a DNS outage on this lab is less disruptive to external traffic
+  than I'd planned for, but internal names still fail immediately, which is actually the
+  signal that matters for detecting it."
+- **Likely question 3:** "What happened when you stopped chrony?"
+  **Answer:** "`chronyc tracking` didn't show stale data like I'd assumed it would — it
+  returned 'Cannot talk to daemon,' because chronyd wasn't running to answer the query at
+  all. That's actually a cleaner failure signal than what I'd planned for. The other
+  node's chrony was completely unaffected the whole time, which confirmed the outage was
+  properly isolated to the one node I'd stopped it on."
+- **Likely question 4:** "How do you know introducing DNS didn't break anything that was
+  already working?"
+  **Answer:** "I ran a full health check across every prior phase after the change —
+  HAProxy still round-robining between both backends, all four Prometheus targets still
+  up, Loki still returning real log data, both new services active. I did the same check
+  again after each deliberate outage test, not just once at the end, so I'd catch it
+  immediately if a DNS or time change had a side effect on anything built in Phases 2
+  through 4."
+- **Likely question 5:** "Sudo came up again in this phase — how did you handle it?"
+  **Answer:** "Same pattern as every phase before it. I prepared the exact config files
+  locally, copied them to each VM's home directory myself (no sudo needed for that), and
+  handed the user one consolidated block of sudo commands per node — install, move the
+  config into place, restart the service. I verified every result independently afterward
+  over SSH rather than trusting the paste, which is actually how I caught both of the
+  real findings above — I was looking at real output, not assuming the plan matched
+  reality."

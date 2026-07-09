@@ -1,10 +1,13 @@
 # Case 04 — DNS Resolution and Time Sync Issues
 
-Status: **planned runbook — not yet reproduced.** Written during Phase 5A (planning),
-before anything is deployed, following the same proactive-runbook approach as
-`case-01-502-bad-gateway.md`, `case-02-prometheus-target-down.md`, and
-`case-03-loki-alloy-log-pipeline-down.md`. Will be deliberately reproduced with real
-evidence in Phase 5B. Nothing in this document is fabricated command output.
+Status: **Reproduced for real on 2026-07-09 (Phase 5B).** Symptom A (DNS down) and
+Symptom D (time sync down) were both deliberately induced and confirmed end-to-end with
+real evidence — see "How this was actually reproduced" below, including two real findings
+that correct assumptions made during planning. Symptoms B, C, and E were **not**
+separately broken this session (real verification found DNS and forwarding working
+correctly throughout), so their sections remain planned runbooks, not yet reproduced —
+same reasoning as case-02/case-03's untested symptoms. Real evidence:
+`screenshots/phase-05/dns-down-test.txt` and `time-sync-down-test.txt`.
 
 This case covers **five related but distinct symptoms** — a DNS name that doesn't
 resolve, one that resolves to the wrong answer, a service that works by IP but not by
@@ -253,33 +256,87 @@ the diagnostic commands above to confirm both `.lab` and external names resolve 
 
 ---
 
-## How this will be deliberately reproduced (Phase 5B, real evidence)
+## How this was actually reproduced (Phase 5B, real evidence)
 
-Simplest, most honest reproduction for each symptom, mirroring cases 01–03:
+`systemctl stop`/`start` require `sudo`, which the agent does not run — the user ran all
+four commands manually (`dnsmasq` stop/start, `chrony` stop/start), and the agent verified
+before/during/after state independently via SSH (no `sudo`, read-only checks only).
+
+### DNS-down (Symptom A) — real result
+
 ```bash
-# Symptom A: stop dnsmasq, confirm dig fails, restart, confirm recovery
+# User ran manually on sre-node-2:
 sudo systemctl stop dnsmasq
-dig sre-lb.lab            # expect failure
-sudo systemctl start dnsmasq
-dig sre-lb.lab            # expect recovery
 
-# Baseline check to run alongside Symptom A/E verification, every time — both halves
-# of DNS must work together, not just the .lab half:
-dig sre-lb.lab
-dig grafana.lab
-dig ubuntu.com
-curl https://ubuntu.com
-
-# Symptom D: stop chronyd, observe tracking state degrade over time, restart
-sudo systemctl stop chronyd
-chronyc tracking           # expect stale/last-known state, not live
-sudo systemctl start chronyd
-chronyc tracking           # expect re-sync
+# Agent verified via SSH (no sudo):
+dig sre-lb.lab            # from sre-node-1
+dig ubuntu.com             # from sre-node-1
 ```
-Evidence would be saved as `screenshots/phase-05/dns-resolution.txt` and
-`time-sync-status.txt` (before/after), following the same never-fabricate rule as
-cases 01–03 — this file will be updated with the real output and outcome once Phase 5B
-actually runs this, not before.
+
+**Real result** (`screenshots/phase-05/dns-down-test.txt`):
+- `sre-lb.lab` → `NXDOMAIN`, exactly as predicted — nothing else knows about `.lab`.
+- `curl http://sre-lb.lab/` → `curl: (6) Could not resolve host: sre-lb.lab`.
+- **`ubuntu.com` kept resolving correctly the whole time `dnsmasq` was down** — a real
+  finding that differs from the original assumption that all resolution would break
+  together. Root cause, confirmed by directly querying `192.168.77.2` (the VMware NAT
+  gateway's DNS proxy): `systemd-resolved` keeps `ens33`'s **per-link** DNS server
+  (`192.168.77.2`, assigned by DHCP over NAT) active as a parallel resolver alongside the
+  **global** `DNS=192.168.56.12` setting — it is not merely a stale cache. When the global
+  resolver (`dnsmasq`) stops answering, `systemd-resolved` falls back to the per-link
+  resolver, which correctly knows `ubuntu.com` (real public domain) but correctly returns
+  `NXDOMAIN` for `sre-lb.lab` (not a real public domain). Verified directly:
+  `dig @192.168.77.2 ubuntu.com` → real answer; `dig @192.168.77.2 sre-lb.lab` →
+  `NXDOMAIN`. This means the initial assumption in this file ("DNS is just slow/broken"
+  is Symptom E) needs a caveat: a `dnsmasq` outage on this lab is **less disruptive** than
+  planned for external domains specifically, because of this pre-existing per-link
+  fallback — but `.lab` names still fail immediately and correctly, which is what actually
+  matters for detecting the outage.
+- After `sudo systemctl start dnsmasq` (user-run) and re-verification: `sre-lb.lab`
+  resolved correctly again on both nodes, `curl http://sre-lb.lab/` succeeded, and
+  `ubuntu.com` continued to work throughout — full recovery confirmed.
+
+### Time-sync-down (Symptom D) — real result
+
+```bash
+# User ran manually on sre-node-2:
+sudo systemctl stop chrony
+
+# Agent verified via SSH (no sudo):
+chronyc tracking
+chronyc sources -v
+```
+
+**Real result** (`screenshots/phase-05/time-sync-down-test.txt`):
+- `chronyc tracking` did **not** show a "stale/last-known" state as originally assumed —
+  it returned `506 Cannot talk to daemon`, since `chronyd` itself wasn't running to answer
+  the control-socket query at all. This is actually a clearer, more direct failure signal
+  than "stale data" would have been — a real correction to this file's original
+  assumption, worth noting rather than silently fixing.
+- `sre-node-1`'s `chrony` was completely unaffected throughout (`systemctl is-active` →
+  `active`, `chronyc tracking` showing live, normal sync) — confirming the outage was
+  correctly isolated to `sre-node-2` alone, not lab-wide.
+- After `sudo systemctl start chrony` (user-run): `chronyc tracking` showed `Leap status:
+  Normal` again and `chronyc sources -v` showed real NTP sources being re-contacted
+  (reachability register climbing back up) — full recovery confirmed.
+
+### Final sanity check
+
+After both reproductions, a full health check confirmed: Phase 2
+(`sre-lb`/`sre-app1`/`sre-app2`, round-robin still alternating correctly), Phase 3
+(all 4 Prometheus scrape targets `up`), Phase 4 (`loki`/`alloy` both nodes `active`), and
+Phase 5 (`dnsmasq`/`chrony` both `active`, all 6 `.lab` names + `ubuntu.com` resolving)
+were all healthy together — see `screenshots/phase-05/final-health-check-phase05.txt`.
+
+### Additional interview talking point — the real finding
+
+"I assumed stopping dnsmasq would break all DNS resolution together. It didn't —
+external domains kept resolving because systemd-resolved was still using the NAT
+adapter's own per-link DNS server as a parallel resolver, independent of the global
+dnsmasq setting. I confirmed that by querying that per-link resolver directly rather than
+guessing, and it changed my read of the failure mode: the outage was still real and still
+detectable (`.lab` names failed immediately), just less disruptive to external traffic
+than I'd planned for. I'd rather report that nuance accurately than claim the simpler
+story I originally wrote down."
 
 ## Interview talking point
 

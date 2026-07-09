@@ -65,8 +65,8 @@ Docker bridge network `sre-lab`, subnet `172.20.0.0/24` (Compose-managed, not ye
 | Prometheus | sre-node-2 | 9090 | TCP | Lab network (UI) — **confirmed**, native systemd (`prometheus` apt package), Phase 3B |
 | Grafana | sre-node-2 | 3000 | TCP | Lab network (UI) — **confirmed**, native systemd (official Grafana apt repo), Phase 3B |
 | Loki | sre-node-2 | 3100 | TCP | **Confirmed**, native systemd (`loki` apt package), 24h retention, filesystem storage. Written to by Alloy on both `sre-node-1` (cross-host push) and `sre-node-2` (localhost push), Phase 4B. |
-| DNS (dnsmasq/bind9) | sre-node-2 | 53 | TCP+UDP | Lab network (name resolution) |
-| NTP/chrony | sre-node-2 | 123 | UDP | Lab network (time sync) |
+| DNS (dnsmasq) | sre-node-2 | 53 | UDP+TCP | **Confirmed**, native systemd (`dnsmasq` apt package), bound only to `192.168.56.12` (host-only interface, not a wildcard — avoids colliding with `systemd-resolved`'s `127.0.0.53:53` stub). Serves 6 `.lab` A records authoritatively, forwards everything else to `192.168.77.2` (the VMware NAT gateway's own DNS proxy). Phase 5B. `bind9` was considered and rejected — see DECISIONS.md. |
+| NTP/chrony | sre-node-1, sre-node-2 | 123 | UDP (outbound) | **Confirmed**, native systemd (`chrony` apt package) on **both** nodes (not just `sre-node-2` as the original Phase 1 placeholder assumed) — each node syncs independently to public NTP pool servers over the NAT adapter; no internal NTP server dependency. Phase 5B. `systemd-timesyncd` was automatically removed/masked when `chrony` was installed on `sre-node-1`. |
 | Ansible control | sre-node-2 | — | SSH (22) outbound | Connects out to sre-node-1 and itself, no inbound port of its own |
 
 Final LB choice (HAProxy vs Nginx) and DNS choice (dnsmasq vs bind9) are recorded as
@@ -77,15 +77,43 @@ this table uses the current default assumptions from PROJECT_BRIEF.md.
 
 - **sre-node-1 (edge):** reverse proxy/LB, app containers, `node_exporter`, **Alloy**
   (log agent — supersedes the original "promtail" placeholder from Phase 1; Promtail was
-  never deployed, it's EOL as of 2026, see DECISIONS.md).
-- **sre-node-2 (core):** Prometheus, Grafana, Loki, **Alloy**, DNS, NTP/chrony, Ansible
-  control node.
+  never deployed, it's EOL as of 2026, see DECISIONS.md), **chrony** (time sync client).
+- **sre-node-2 (core):** Prometheus, Grafana, Loki, **Alloy**, **dnsmasq** (internal DNS),
+  **chrony** (time sync client), Ansible control node.
 
-## `/etc/hosts` fallback (used before real DNS exists, i.e. Phases 1–4)
+## Internal DNS (`.lab`) — confirmed, Phase 5B
 
-Until Phase 5 stands up dnsmasq/bind9, name resolution between the two VMs is done with
-static `/etc/hosts` entries on **both** VMs (and optionally the Windows host, for
-convenience when curling from the laptop):
+`dnsmasq` on `sre-node-2` serves these 6 records authoritatively (see
+`architecture/phase-05-dns-time-plan.md` for the full design and
+`troubleshooting/case-04-dns-time-sync-issues.md` for real troubleshooting results):
+
+| Name | IP | Confirmed |
+|---|---|---|
+| `sre-node-1.lab` | `192.168.56.11` | Yes, from both nodes |
+| `sre-node-2.lab` | `192.168.56.12` | Yes, from both nodes |
+| `sre-lb.lab` | `192.168.56.11` | Yes — `curl http://sre-lb.lab/` succeeds |
+| `prometheus.lab` | `192.168.56.12` | Yes — `curl http://prometheus.lab:9090/-/healthy` succeeds |
+| `grafana.lab` | `192.168.56.12` | Yes — `curl http://grafana.lab:3000/api/health` succeeds |
+| `loki.lab` | `192.168.56.12` | Yes — `curl http://loki.lab:3100/ready` succeeds |
+
+Both nodes' `systemd-resolved` global `DNS=` points at `192.168.56.12`. External domains
+(`ubuntu.com`, etc.) still resolve correctly through `dnsmasq`'s upstream forwarding to
+`192.168.77.2`. **Real finding:** external domains also keep resolving even if `dnsmasq`
+goes down, because `systemd-resolved` independently keeps `ens33`'s per-link DNS
+(`192.168.77.2`, from DHCP) as a parallel fallback resolver — `.lab` names still fail
+immediately and correctly in that scenario, since only `dnsmasq` knows them. See
+`troubleshooting/case-04-dns-time-sync-issues.md`'s Symptom A write-up for the full real
+reproduction.
+
+## `/etc/hosts` fallback (used before real DNS existed, Phases 1–4; still present)
+
+This block was added in Phase 1, before `dnsmasq` existed (Phase 5B). It's still present
+on both VMs and does **not** conflict with the new `.lab` DNS records — the entries here
+use bare hostnames (`sre-node-1`, `sre-node-2`), not the `.lab`-suffixed names dnsmasq
+serves, so Ubuntu's `nsswitch.conf` "files before dns" precedence doesn't shadow anything
+introduced in Phase 5. Kept as documented, working name resolution for the two exact
+names it covers, and as the legitimate pre-DNS bootstrap technique described in
+DECISIONS.md.
 
 ```
 # /etc/hosts additions on sre-node-1 and sre-node-2

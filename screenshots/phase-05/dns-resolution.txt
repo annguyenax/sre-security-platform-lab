@@ -1,0 +1,106 @@
+=== sre-node-1: resolvectl status (after Phase 5B) ===
+Global
+         Protocols: -LLMNR -mDNS -DNSOverTLS DNSSEC=no/unsupported
+  resolv.conf mode: stub
+Current DNS Server: 192.168.56.12
+       DNS Servers: 192.168.56.12
+
+Link 2 (ens33)
+    Current Scopes: DNS
+         Protocols: +DefaultRoute +LLMNR -mDNS -DNSOverTLS DNSSEC=no/unsupported
+Current DNS Server: 192.168.77.2
+       DNS Servers: 192.168.77.2
+        DNS Domain: localdomain
+
+Link 3 (ens34)
+Current Scopes: none
+     Protocols: -DefaultRoute +LLMNR -mDNS -DNSOverTLS DNSSEC=no/unsupported
+
+Link 4 (docker0)
+Current Scopes: none
+     Protocols: -DefaultRoute +LLMNR -mDNS -DNSOverTLS DNSSEC=no/unsupported
+
+Link 5 (br-71765361292a)
+Current Scopes: none
+     Protocols: -DefaultRoute +LLMNR -mDNS -DNSOverTLS DNSSEC=no/unsupported
+
+Link 6 (veth36342af)
+Current Scopes: none
+     Protocols: -DefaultRoute +LLMNR -mDNS -DNSOverTLS DNSSEC=no/unsupported
+
+Link 7 (veth004f1c1)
+Current Scopes: none
+     Protocols: -DefaultRoute +LLMNR -mDNS -DNSOverTLS DNSSEC=no/unsupported
+
+Link 8 (veth4cb9bfc)
+Current Scopes: none
+     Protocols: -DefaultRoute +LLMNR -mDNS -DNSOverTLS DNSSEC=no/unsupported
+
+Link 9 (br-13e6501409ad)
+Current Scopes: none
+     Protocols: -DefaultRoute +LLMNR -mDNS -DNSOverTLS DNSSEC=no/unsupported
+
+Link 12 (veth666712e)
+Current Scopes: none
+     Protocols: -DefaultRoute +LLMNR -mDNS -DNSOverTLS DNSSEC=no/unsupported
+
+=== sre-node-1: dig all 6 .lab names ===
+--- dig sre-node-1.lab ---
+192.168.56.11
+--- dig sre-node-2.lab ---
+192.168.56.12
+--- dig sre-lb.lab ---
+192.168.56.11
+--- dig prometheus.lab ---
+192.168.56.12
+--- dig grafana.lab ---
+192.168.56.12
+--- dig loki.lab ---
+192.168.56.12
+
+=== sre-node-1: dig ubuntu.com ===
+185.125.190.20
+185.125.190.29
+185.125.190.21
+=== sre-node-2: resolvectl status (after Phase 5B) ===
+Global
+         Protocols: -LLMNR -mDNS -DNSOverTLS DNSSEC=no/unsupported
+  resolv.conf mode: stub
+Current DNS Server: 192.168.56.12
+       DNS Servers: 192.168.56.12
+
+Link 2 (ens33)
+    Current Scopes: DNS
+         Protocols: +DefaultRoute +LLMNR -mDNS -DNSOverTLS DNSSEC=no/unsupported
+Current DNS Server: 192.168.77.2
+       DNS Servers: 192.168.77.2
+        DNS Domain: localdomain
+
+Link 3 (ens34)
+Current Scopes: none
+     Protocols: -DefaultRoute +LLMNR -mDNS -DNSOverTLS DNSSEC=no/unsupported
+
+=== sre-node-2: dig all 6 .lab names ===
+--- dig sre-node-1.lab ---
+192.168.56.11
+--- dig sre-node-2.lab ---
+192.168.56.12
+--- dig sre-lb.lab ---
+192.168.56.11
+--- dig prometheus.lab ---
+192.168.56.12
+--- dig grafana.lab ---
+192.168.56.12
+--- dig loki.lab ---
+192.168.56.12
+
+=== sre-node-2: dig ubuntu.com ===
+185.125.190.21
+185.125.190.29
+185.125.190.20
+
+=== sre-node-2: dig directly against dnsmasq (bypass resolver chain) ===
+192.168.56.11
+185.125.190.20
+185.125.190.21
+185.125.190.29

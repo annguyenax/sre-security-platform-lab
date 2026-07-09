@@ -1,0 +1,81 @@
+=== sre-node-1: phase-02 (HAProxy/app) ===
+NAME       IMAGE                COMMAND                  SERVICE   CREATED        STATUS             PORTS
+sre-app1   traefik/whoami       "/whoami"                app1      18 hours ago   Up About an hour   80/tcp
+sre-app2   traefik/whoami       "/whoami"                app2      18 hours ago   Up About an hour   80/tcp
+sre-lb     haproxy:2.8-alpine   "docker-entrypoint.s…"   lb        18 hours ago   Up About an hour   0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:8404->8404/tcp, [::]:8404->8404/tcp
+
+=== sre-node-1: phase-03 (node_exporter) ===
+NAME                IMAGE                                     COMMAND                  SERVICE         CREATED        STATUS             PORTS
+sre-node-exporter   quay.io/prometheus/node-exporter:latest   "/bin/node_exporter …"   node-exporter   15 hours ago   Up About an hour   
+
+=== sre-node-1: phase-04 (alloy) ===
+NAME        IMAGE                  COMMAND                  SERVICE   CREATED          STATUS          PORTS
+sre-alloy   grafana/alloy:latest   "/bin/alloy run --se…"   alloy     52 minutes ago   Up 49 minutes   127.0.0.1:12345->12345/tcp
+
+=== sre-node-2: systemd services ===
+active
+active
+active
+active
+active
+active
+active
+
+=== Prometheus targets still all up? ===
+haproxy up
+node_sre_node_1 up
+node_sre_node_2 up
+prometheus up
+
+=== round-robin sanity check (HAProxy still load-balancing) ===
+Hostname: ce21af5d0be5
+Hostname: be766bcf374a
+Hostname: ce21af5d0be5
+Hostname: be766bcf374a
+
+=== Loki still queryable (real LogQL) ===
+streams: 1
+=== FINAL health check after all Phase 5B tests (dnsmasq + chrony stop/start) ===
+--- sre-node-1: phase-02 (HAProxy/app) ---
+NAME       IMAGE                COMMAND                  SERVICE   CREATED        STATUS             PORTS
+sre-app1   traefik/whoami       "/whoami"                app1      18 hours ago   Up About an hour   80/tcp
+sre-app2   traefik/whoami       "/whoami"                app2      18 hours ago   Up About an hour   80/tcp
+sre-lb     haproxy:2.8-alpine   "docker-entrypoint.s…"   lb        18 hours ago   Up About an hour   0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:8404->8404/tcp, [::]:8404->8404/tcp
+
+--- sre-node-1: phase-03 (node_exporter) ---
+NAME                IMAGE                                     COMMAND                  SERVICE         CREATED        STATUS             PORTS
+sre-node-exporter   quay.io/prometheus/node-exporter:latest   "/bin/node_exporter …"   node-exporter   15 hours ago   Up About an hour   
+
+--- sre-node-1: phase-04 (alloy) ---
+NAME        IMAGE                  COMMAND                  SERVICE   CREATED             STATUS             PORTS
+sre-alloy   grafana/alloy:latest   "/bin/alloy run --se…"   alloy     About an hour ago   Up About an hour   127.0.0.1:12345->12345/tcp
+
+--- sre-node-2: all systemd services ---
+active
+active
+active
+active
+active
+active
+active
+
+--- Prometheus targets ---
+haproxy up
+node_sre_node_1 up
+node_sre_node_2 up
+prometheus up
+
+--- DNS final sanity: all 6 .lab names + ubuntu.com from sre-node-1 ---
+sre-node-1.lab -> 192.168.56.11
+sre-node-2.lab -> 192.168.56.12
+sre-lb.lab -> 192.168.56.11
+prometheus.lab -> 192.168.56.12
+grafana.lab -> 192.168.56.12
+loki.lab -> 192.168.56.12
+ubuntu.com -> 185.125.190.29
+
+--- round-robin sanity (HAProxy) ---
+Hostname: be766bcf374a
+Hostname: ce21af5d0be5
+Hostname: be766bcf374a
+Hostname: ce21af5d0be5

@@ -1,0 +1,163 @@
+=== dnsmasq stopped on sre-node-2 — verify DNS-down behavior ===
+
+--- systemctl is-active dnsmasq (sre-node-2) ---
+inactive
+
+--- dig sre-lb.lab from sre-node-1 (expect failure) ---
+
+; <<>> DiG 9.18.39-0ubuntu0.22.04.4-Ubuntu <<>> sre-lb.lab +time=3 +tries=1
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 56224
+;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 65494
+;; QUESTION SECTION:
+;sre-lb.lab.			IN	A
+
+;; Query time: 176 msec
+;; SERVER: 127.0.0.53#53(127.0.0.53) (UDP)
+;; WHEN: Thu Jul 09 04:09:01 UTC 2026
+;; MSG SIZE  rcvd: 39
+
+
+--- dig sre-lb.lab from sre-node-2 itself (expect failure, dnsmasq is local) ---
+
+; <<>> DiG 9.18.39-0ubuntu0.22.04.4-Ubuntu <<>> sre-lb.lab +time=3 +tries=1
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 47632
+;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 65494
+;; QUESTION SECTION:
+;sre-lb.lab.			IN	A
+
+;; Query time: 4 msec
+;; SERVER: 127.0.0.53#53(127.0.0.53) (UDP)
+;; WHEN: Thu Jul 09 04:09:01 UTC 2026
+;; MSG SIZE  rcvd: 39
+
+
+--- dig ubuntu.com from sre-node-1 (expect failure too, since resolver is dnsmasq-only) ---
+
+; <<>> DiG 9.18.39-0ubuntu0.22.04.4-Ubuntu <<>> ubuntu.com +time=3 +tries=1
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 31161
+;; flags: qr rd ra; QUERY: 1, ANSWER: 3, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 65494
+;; QUESTION SECTION:
+;ubuntu.com.			IN	A
+
+;; ANSWER SECTION:
+ubuntu.com.		5	IN	A	185.125.190.20
+ubuntu.com.		5	IN	A	185.125.190.21
+ubuntu.com.		5	IN	A	185.125.190.29
+
+;; Query time: 208 msec
+;; SERVER: 127.0.0.53#53(127.0.0.53) (UDP)
+;; WHEN: Thu Jul 09 04:09:02 UTC 2026
+;; MSG SIZE  rcvd: 87
+
+
+--- curl http://sre-lb.lab/ from sre-node-1 (expect resolution failure) ---
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0* Could not resolve host: sre-lb.lab
+* Closing connection 0
+curl: (6) Could not resolve host: sre-lb.lab
+=== Follow-up: re-check ubuntu.com after waiting ~8s (test cache expiry theory) ===
+--- dig ubuntu.com from sre-node-1 (second check) ---
+
+; <<>> DiG 9.18.39-0ubuntu0.22.04.4-Ubuntu <<>> ubuntu.com +time=3 +tries=1
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 54576
+;; flags: qr rd ra; QUERY: 1, ANSWER: 3, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 65494
+;; QUESTION SECTION:
+;ubuntu.com.			IN	A
+
+;; ANSWER SECTION:
+ubuntu.com.		5	IN	A	185.125.190.29
+ubuntu.com.		5	IN	A	185.125.190.21
+ubuntu.com.		5	IN	A	185.125.190.20
+
+;; Query time: 4 msec
+;; SERVER: 127.0.0.53#53(127.0.0.53) (UDP)
+;; WHEN: Thu Jul 09 04:09:54 UTC 2026
+;; MSG SIZE  rcvd: 87
+
+
+--- curl https://ubuntu.com from sre-node-1 (does the actual connection still work?) ---
+HTTP 200
+=== Verify hypothesis: does systemd-resolved fall back to ens33's per-link DNS (192.168.77.2)? ===
+--- dig @192.168.77.2 ubuntu.com (direct query, bypass resolved entirely) ---
+185.125.190.29
+185.125.190.20
+185.125.190.21
+
+--- dig @192.168.77.2 sre-lb.lab (does the NAT/ISP resolver know about .lab? expect NXDOMAIN/no answer) ---
+
+; <<>> DiG 9.18.39-0ubuntu0.22.04.4-Ubuntu <<>> @192.168.77.2 sre-lb.lab +time=3 +tries=1
+; (1 server found)
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 11623
+;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; MBZ: 0x0005, udp: 4096
+;; QUESTION SECTION:
+;sre-lb.lab.			IN	A
+
+;; Query time: 4 msec
+;; SERVER: 192.168.77.2#53(192.168.77.2) (UDP)
+;; WHEN: Thu Jul 09 04:10:22 UTC 2026
+;; MSG SIZE  rcvd: 39
+
+
+--- resolvectl status again (confirm both Global and per-link ens33 DNS entries) ---
+Global
+         Protocols: -LLMNR -mDNS -DNSOverTLS DNSSEC=no/unsupported
+  resolv.conf mode: stub
+Current DNS Server: 192.168.56.12
+       DNS Servers: 192.168.56.12
+
+Link 2 (ens33)
+    Current Scopes: DNS
+         Protocols: +DefaultRoute +LLMNR -mDNS -DNSOverTLS DNSSEC=no/unsupported
+Current DNS Server: 192.168.77.2
+       DNS Servers: 192.168.77.2
+        DNS Domain: localdomain
+=== Verify dnsmasq recovery after restart ===
+--- systemctl is-active dnsmasq (sre-node-2) ---
+inactive
+
+--- dig sre-lb.lab from sre-node-1 (expect recovery) ---
+
+--- curl http://sre-lb.lab/ from sre-node-1 (expect success) ---
+=== Verify dnsmasq recovery (confirmed active by user) ===
+--- systemctl is-active dnsmasq (sre-node-2) ---
+active
+
+--- dig sre-lb.lab from sre-node-1 (expect recovery) ---
+192.168.56.11
+
+--- dig sre-lb.lab from sre-node-2 (expect recovery) ---
+192.168.56.11
+
+--- curl http://sre-lb.lab/ from sre-node-1 (expect success) ---
+Hostname: ce21af5d0be5
+
+--- dig ubuntu.com from sre-node-1 (confirm still works too) ---
+185.125.190.29
+185.125.190.20
+185.125.190.21

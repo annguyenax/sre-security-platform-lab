@@ -1,0 +1,55 @@
+=== chrony stopped on sre-node-2 — verify time-sync-down behavior ===
+
+--- systemctl is-active chrony (sre-node-2) ---
+inactive
+
+--- chronyc tracking (sre-node-2, expect stale/last-known, not live) ---
+506 Cannot talk to daemon
+
+--- chronyc sources -v (sre-node-2, expect connection error or stale) ---
+506 Cannot talk to daemon
+
+--- sre-node-1's chrony unaffected (still active, still tracking) ---
+active
+Reference ID    : 67B87CFE (play.xtdv.gr)
+Stratum         : 4
+Ref time (UTC)  : Thu Jul 09 04:14:45 2026
+System time     : 0.000350418 seconds fast of NTP time
+Last offset     : +0.000084420 seconds
+=== Verify chrony recovery after restart ===
+--- systemctl is-active chrony (sre-node-2) ---
+active
+
+--- chronyc tracking (sre-node-2, expect live tracking again) ---
+Reference ID    : 5BBD5B9D (alphyn.canonical.com)
+Stratum         : 3
+Ref time (UTC)  : Thu Jul 09 04:16:26 2026
+System time     : 0.000000342 seconds slow of NTP time
+Last offset     : +0.004506004 seconds
+RMS offset      : 0.004506004 seconds
+Frequency       : 9.221 ppm slow
+Residual freq   : -629.779 ppm
+Skew            : 0.362 ppm
+Root delay      : 0.313150674 seconds
+Root dispersion : 0.008548692 seconds
+Update interval : 2.2 seconds
+Leap status     : Normal
+
+--- chronyc sources -v (sre-node-2, expect real sources listed again) ---
+
+  .-- Source mode  '^' = server, '=' = peer, '#' = local clock.
+ / .- Source state '*' = current best, '+' = combined, '-' = not combined,
+| /             'x' = may be in error, '~' = too variable, '?' = unusable.
+||                                                 .- xxxx [ yyyy ] +/- zzzz
+||      Reachability register (octal) -.           |  xxxx = adjusted offset,
+||      Log2(Polling interval) --.      |          |  yyyy = measured offset,
+||                                \     |          |  zzzz = estimated error.
+||                                 |    |           \
+MS Name/IP address         Stratum Poll Reach LastRx Last sample               
+===============================================================================
+^+ prod-ntp-5.ntp4.ps5.cano>     2   6    17    11  +5772us[  +10ms] +/-  109ms
+^+ prod-ntp-4.ntp1.ps5.cano>     2   6    17    11  +2639us[+7145us] +/-  108ms
+^+ prod-ntp-3.ntp1.ps5.cano>     2   6    17    10  +3767us[+3767us] +/-  109ms
+^* alphyn.canonical.com          2   6    17    11    -10ms[-5794us] +/-  159ms
+^- 45.252.250.189                3   6    17    10  -6501us[-6501us] +/-  153ms
+^- 103.221.223.143               3   6   112     9  -7644us[-7644us] +/-  128ms
