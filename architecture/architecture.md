@@ -1,7 +1,12 @@
-# Architecture — Phase 1: VM/Network Design
+# Architecture — VM/Network Design
 
-Status: **design only** — no VM, no Docker Compose, no package has been installed yet.
-This document decides *what* we are going to build in Phase 1+ setup and *why*.
+Status: **as-built, Phase 11B.** This document was originally written in Phase 1, before
+any VM existed, to decide *what* to build and *why*. Every decision below was carried
+out and verified with real evidence across Phases 2–9 — §3's service placement table has
+been updated to name the tools actually chosen (HAProxy, dnsmasq, Grafana Alloy) rather
+than the still-open options this document originally listed. See
+[ascii-diagram.md](ascii-diagram.md) for the as-built topology and
+[DECISIONS.md](../DECISIONS.md) for the full rationale behind each tool choice.
 
 ## 1. Options considered
 
@@ -33,16 +38,18 @@ Desktop on this machine, the fallback path is the single-VM Compose mode (§4), 
 different hypervisor. See [DECISIONS.md](../DECISIONS.md) and
 [docs/setup-vm.md](../docs/setup-vm.md) for the full rationale and setup steps.
 
-## 3. Default service placement
+## 3. Default service placement (as built)
 
 | Node | Role | Services |
 |---|---|---|
-| **sre-node-1** | Edge / application node | Reverse proxy / load balancer (HAProxy or Nginx — decided in Phase 2), app containers, `node_exporter`, `promtail` |
-| **sre-node-2** | Core / observability + control node | Prometheus, Grafana, Loki, DNS (dnsmasq or bind9 — decided in Phase 5), NTP/chrony, Ansible control node |
+| **sre-node-1** | Edge / application node | HAProxy load balancer (Phase 2 — chosen over Nginx), `app1`/`app2` containers, `node_exporter`, Grafana Alloy (Docker, log collector — chosen over the now-EOL Promtail), chrony, UFW firewall |
+| **sre-node-2** | Core / observability + control node | Prometheus, Grafana, Loki, `node_exporter`, dnsmasq (Phase 5 — chosen over bind9), Grafana Alloy (native), chrony, Ansible control node (Phase 8), UFW firewall |
 
 Rationale for this split: it mirrors a real minimal production topology — one node facing
 "traffic" (edge), one node facing "operations" (observability + control) — and it's small
-enough to fully explain node-by-node in an interview.
+enough to fully explain node-by-node in an interview. Every tool named above is a real,
+verified decision recorded in `DECISIONS.md`, not the open options this table originally
+listed in Phase 1.
 
 ## 4. Fallback mode
 

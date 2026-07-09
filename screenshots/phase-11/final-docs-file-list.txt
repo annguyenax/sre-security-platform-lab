@@ -1,0 +1,30 @@
+=== final-docs-file-list.txt - Phase 11B - 2026-07-09 16:38:43 UTC ===
+
+--- Real listing: docs/ after Phase 11B ---
+total 85
+drwxr-xr-x 1 ADMIN 197121     0 Jul  9 23:38 .
+drwxr-xr-x 1 ADMIN 197121     0 Jul  9 23:32 ..
+-rw-r--r-- 1 ADMIN 197121   271 Jul  7 11:40 README.md
+-rw-r--r-- 1 ADMIN 197121  4014 Jul  9 23:34 cv-bullets.md
+-rw-r--r-- 1 ADMIN 197121  6063 Jul  9 23:33 final-project-summary.md
+-rw-r--r-- 1 ADMIN 197121  3568 Jul  9 23:34 interview-demo-script.md
+-rw-r--r-- 1 ADMIN 197121  5742 Jul  9 23:35 interview-qa-final.md
+drwxr-xr-x 1 ADMIN 197121     0 Jul  9 23:20 learning
+-rw-r--r-- 1 ADMIN 197121  7074 Jul  8 16:58 phase-02-commands.md
+-rw-r--r-- 1 ADMIN 197121 18006 Jul  9 23:16 phase-11-plan.md
+-rw-r--r-- 1 ADMIN 197121  4582 Jul  9 23:36 project-retrospective.md
+-rw-r--r-- 1 ADMIN 197121  8601 Jul  8 16:09 setup-vm.md
+-rw-r--r-- 1 ADMIN 197121  2397 Jul  9 23:38 skills-mapping.md
+
+--- Real listing: architecture/ after Phase 11B ---
+total 61
+drwxr-xr-x 1 ADMIN 197121     0 Jul  9 23:25 .
+drwxr-xr-x 1 ADMIN 197121     0 Jul  9 23:32 ..
+-rw-r--r-- 1 ADMIN 197121   371 Jul  7 11:39 README.md
+-rw-r--r-- 1 ADMIN 197121  5713 Jul  9 23:25 architecture.md
+-rw-r--r-- 1 ADMIN 197121  9838 Jul  9 23:25 ascii-diagram.md
+-rw-r--r-- 1 ADMIN 197121  9708 Jul  9 17:02 network-plan.md
+-rw-r--r-- 1 ADMIN 197121 18481 Jul  9 10:46 phase-05-dns-time-plan.md
+
+--- README.md (top-level) ---
+-rw-r--r-- 1 ADMIN 197121 9466 Jul  9 23:32 README.md

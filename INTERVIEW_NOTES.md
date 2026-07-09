@@ -1196,3 +1196,64 @@ Good for a last read-through the night before an interview.
   its own quality checklist to run before finalizing, the same self-check discipline I
   used on the RCA reports in Phase 10B. The goal is that Phase 11B is consolidation of
   things already proven true, not persuasive writing from scratch."
+
+---
+
+## Phase 11B — Final README, CV bullets, skills mapping, interview package (real content)
+
+- **What I built:** The actual final content for everything Phase 11A only outlined —
+  a rewritten README, three CV bullet tiers, a skills-mapping table, a 3-depth demo
+  script, a consolidated Q&A, and a project retrospective — plus a real correction to
+  the architecture diagrams that had been flagged as stale since Phase 11A.
+- **Why:** A plan is only useful once it's actually executed without drifting from its
+  own quality rules — this round is where "production-style, not production-ready" and
+  "every claim traces to something real" either hold up under real writing or don't.
+- **Likely question 1:** "You had an API error corrupt a README write mid-round — how
+  did you recover?"
+  **Answer:** "The user caught it and restored the file from git before handing control
+  back, which was the right move — I didn't try to guess what the corrupted version
+  might have been missing. I rewrote the README from scratch, but deliberately in small
+  sections instead of one large write: title and summary first, verify it looks right,
+  then architecture, verify again, and so on through the whole document. After every
+  section I checked the line count, the first and last few lines, and grepped for
+  mojibake before adding the next piece. It's slower, but it means a failure mid-write
+  would only ever cost one section, not the whole document, and I'd catch it
+  immediately instead of discovering it later."
+- **Likely question 2:** "Did your own verification process actually catch anything
+  real, or was it just process for its own sake?"
+  **Answer:** "It caught a real bug. `docs/skills-mapping.md`'s Bash and Python rows
+  listed several script filenames in a comma-separated shorthand where only the first
+  one had the full path spelled out — the exact same mistake I'd already made once in
+  Phase 10B's Prometheus RCA report and thought I'd learned from. My own mechanical
+  link-check flagged four files as 'missing' that were actually real; I'd just
+  referenced them ambiguously. Finding that the same mistake pattern recurred, and that
+  the same kind of automated check caught it again, is itself a small piece of evidence
+  that checking mechanically is worth more than trusting yourself to remember a lesson
+  from a previous round."
+- **Likely question 3:** "Why go back and fix the architecture diagrams in this round
+  instead of earlier?"
+  **Answer:** "I found the gap while planning Phase 11A but deliberately didn't fix it
+  then, since that round's instruction was planning only and the diagram itself wasn't
+  in that round's file list. I flagged it clearly instead, so it would get fixed
+  deliberately once the README's architecture section actually needed it to be
+  accurate. This round is exactly that moment — I corrected both the primary diagram
+  and the architecture decision doc's service-placement table to name HAProxy, dnsmasq,
+  and Grafana Alloy instead of the original open options, and added a small table
+  showing what changed and why, rather than silently overwriting the history."
+- **Likely question 4:** "How did you make sure the CV bullets and Q&A didn't quietly
+  overclaim once you actually wrote them?"
+  **Answer:** "Every Q&A answer was written by consolidating the exact `DECISIONS.md`
+  entry or RCA report Phase 11A had already tagged for it, not from general memory of
+  the project. For the CV bullets, I ran the quality checklist from the plan against
+  all three tiers before considering them done — no 'production-ready,' no Kubernetes/
+  cloud claims, every claim traceable to a real phase. The retrospective document is
+  where the honest limitations live in full, specifically so the README and CV bullets
+  don't have to awkwardly hedge every sentence — they can be confident, and the
+  retrospective is where the honest counterweight lives instead."
+- **Likely question 5:** "What's the one sentence you'd want a recruiter to read if they
+  only read one thing?"
+  **Answer:** "The README's opening line: every claim in this project links to real,
+  saved command output, and nothing is simulated or described from memory. That's not a
+  feature of this particular project — it's the whole reason the RCA reports, the
+  troubleshooting runbooks, and the decisions log all exist in the first place, and I
+  wanted the final packaging to lead with that instead of burying it."

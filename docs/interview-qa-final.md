@@ -1,69 +1,96 @@
-<!--
-OUTLINE ONLY — Phase 11A planning artifact, not final content.
-See docs/phase-11-plan.md §7. Phase 11B writes each real answer by consolidating the
-cited source below, not from memory — cross-check against the cited file before
-finalizing, same discipline as the RCA evidence cross-check in Phase 10B.
--->
-
 # Final Interview Q&A
-
-Each question below is tagged with exactly where its real answer already lives in this
-repo. Phase 11B's job is consolidation into one interview-ready document, not inventing
-new justifications.
 
 ## Why did you choose HAProxy (over Nginx)?
 
-**Source:** `DECISIONS.md` — "Load balancer: HAProxy vs Nginx" entry.
-<Phase 11B: consolidated answer here.>
+Both are valid per the target JD. HAProxy is a purpose-built load balancer, not a
+general-purpose web server that also happens to load balance — that keeps the "one job
+per component" story simple. It ships with a built-in stats page and a built-in
+Prometheus exporter, giving immediate, visual evidence of backend health and request
+distribution without extra tooling. Its health-check configuration (`option httpchk`,
+`rise`/`fall` thresholds) is explicit and easy to explain line by line, which matters
+more here than Nginx's broader feature set (TLS termination, static file serving) that
+this lab doesn't need.
 
-## Why Prometheus/Grafana?
+## Why Prometheus and Grafana?
 
-**Source:** `monitoring/phase-03-plan.md`, `DECISIONS.md`'s Phase 3 entries.
-<Phase 11B: consolidated answer here.>
+They're the JD's named tools and the standard pairing for pull-based metrics collection
+plus visualization in this space. Prometheus scrapes each service's own `/metrics`
+endpoint on an interval; Grafana turns that time-series data into dashboards a human
+can actually read. I used HAProxy's built-in Prometheus exporter rather than a separate
+sidecar exporter, since it's a one-line config change to a tool already deployed,
+instead of adding a second tool whose only job is translating the first tool's stats
+page.
 
 ## Why Loki/Alloy instead of ELK?
 
-**Source:** `DECISIONS.md` — "Logging stack: Loki + Grafana Alloy vs ELK/EFK" and
-"Log collector: Grafana Alloy, not Promtail."
-<Phase 11B: consolidated answer here.>
+Loki only indexes labels, not full log text, so its disk footprint is far smaller than
+Elasticsearch's full inverted index — a real constraint on lab VMs with limited disk.
+It also reuses the Grafana instance already deployed for metrics, instead of
+introducing a second query UI (Kibana). Elasticsearch and Logstash are both JVM
+processes that typically want multiple GB of heap even at small scale — heavier than
+this lab's constrained VMs comfortably support. For the log collector specifically, I
+used Grafana Alloy rather than the more commonly-tutorialed Promtail, because Promtail
+is end-of-life as of 2026 and Alloy is Grafana Labs' current, supported replacement —
+building a portfolio project around an already-deprecated tool is a weak position in an
+interview.
 
 ## Why dnsmasq instead of bind9?
 
-**Source:** `DECISIONS.md` — "Internal DNS: dnsmasq vs bind9."
-<Phase 11B: consolidated answer here.>
+`dnsmasq` is the simplest tool that still counts as a real, running DNS server, which is
+the actual point of that phase — versus the static `/etc/hosts` bootstrap used before
+it. `bind9`'s zone-file model and feature set (DNSSEC, zone transfers, split-horizon)
+solve problems a 2-node lab doesn't have; using it would mean explaining machinery that
+adds no real value here.
 
 ## Why chrony instead of systemd-timesyncd?
 
-**Source:** `DECISIONS.md` — "Time sync: chrony vs systemd-timesyncd."
-<Phase 11B: consolidated answer here.>
+`chrony` is the tool the target JD names explicitly, and it re-converges after a clock
+gap better than `timesyncd`'s simpler algorithm — directly relevant since this lab's own
+VMs were found powered off partway through the project and had to resync after being
+restarted.
 
 ## What did Ansible add beyond the Bash/Python scripts?
 
-**Source:** `INTERVIEW_NOTES.md` Phase 8A section, `ansible/phase-08-plan.md` §1.
-<Phase 11B: consolidated answer here.>
+Bash and Python (Phase 7) are suited to jobs reachable directly: SSH for Docker/systemd
+state, direct HTTP calls for Prometheus/Loki's own APIs. Ansible (Phase 8) adds a
+structured way to describe *which hosts, grouped how* (an inventory with
+`app_nodes`/`observability_nodes`/`dns_nodes` groups) and to check state using
+purpose-built modules (`service_facts`, `uri`) instead of hand-rolled `grep`/`curl`
+parsing. It's a different tool for a related job, not a replacement — I kept both
+layers because they demonstrate distinct, real skills the JD lists separately.
 
 ## What was the hardest bug you ran into?
 
-**Source:** candidates — `rca/incident-05-ssh-hardening-config-order.md` (OpenSSH
-Include ordering) or `rca/incident-04-automation-false-positive.md` (the `grep`
-false positive). <Phase 11B: pick one as the primary answer, mention the other
-briefly as a runner-up — don't try to tell both stories at full length in one answer.>
+The SSH hardening config-ordering bug (`rca/incident-05-ssh-hardening-config-order.md`):
+a new SSH drop-in file was supposed to override a cloud-init-managed setting, and it
+silently didn't — the file existed, the syntax was valid, nothing errored, but the
+setting never took effect on one node. The cause was OpenSSH's file-loading order
+combined with "first value wins" semantics. It's the hardest one because it's the kind
+of bug that looks like success at a glance; I only caught it by checking the *effective*
+configuration (`sshd -T`) before ever reloading the live service, and by comparing two
+nodes' results side by side instead of assuming they'd behave identically. A close
+second is the automation false positive
+(`rca/incident-04-automation-false-positive.md`) — a health-check script that lies is
+arguably more dangerous than one that crashes, since people trust a green check mark.
 
 ## How did you avoid locking yourself out during SSH/UFW hardening?
 
-**Source:** `troubleshooting/case-07-hardening-lockout-or-service-breakage.md`,
-`hardening/phase-09-plan.md` §6, `rca/incident-06-firewall-rollout-validation.md`.
-<Phase 11B: consolidated answer here — the "keep the old session open, verify a new one
-before closing it" discipline is the core of this answer.>
+Three rules, followed without exception: never close the current SSH session until a
+brand-new one is confirmed working; apply the change to one node at a time, fully
+verifying the first before touching the second; and for SSH specifically, check the
+effective configuration (`sshd -T`) before ever reloading the live daemon, not just a
+syntax check (`sshd -t`). For the firewall, the SSH allow rule always went in and got
+confirmed before the firewall was ever enabled — never the other way around. See
+`troubleshooting/case-07-hardening-lockout-or-service-breakage.md` for the full runbook
+this was based on.
 
 ## What would you improve if this were production?
 
-**Source:** `docs/project-retrospective.md` §4/§5 (this round's outline).
-<Phase 11B: consolidated answer here — must say "production-style"/"lab-scale," never
-imply this lab is itself production-ready.>
-
-## (Reserve slot) Any question the interviewer asks that isn't listed above
-
-<Phase 11B note: this document covers the anticipated core questions; it is not meant
-to be exhaustive. If a real interview surfaces a good question not listed here, add it
-after the fact rather than trying to predict every possible question in advance.>
+I'd say "production-style, not production-ready" clearly up front. Concretely, I'd add
+redundancy for DNS/NTP instead of a single point of failure on one node, scope the
+observability services that currently bind to all interfaces down to the host-only
+interface specifically, resolve the one Docker/UFW interaction question my firewall
+rollout left open rather than assumed safe, and move from a single shared admin account
+to a proper least-privilege multi-user model. None of these were oversights — they're
+documented tradeoffs in `docs/project-retrospective.md`, made deliberately to keep this
+project's scope explainable in the time available.

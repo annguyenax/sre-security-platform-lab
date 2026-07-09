@@ -1218,7 +1218,8 @@ verified with real evidence)
 
 ## Phase 11 — README + CV bullets + interview notes
 
-**Status:** IN PROGRESS (Phase 11A planning done, Phase 11B final content not started)
+**Status:** DONE (Phase 11A planning and Phase 11B final content both complete,
+verified with real evidence — this closes out the project's full phase list)
 
 - **Done — Phase 11A (planning):** Read CLAUDE.md, PROJECT_BRIEF.md, README.md,
   AGENT_PROGRESS.md, TODO.md, DECISIONS.md, INTERVIEW_NOTES.md,
@@ -1293,3 +1294,70 @@ verified with real evidence)
   `architecture/ascii-diagram.md` to reflect the tools actually built, then run the
   5-step final verification and save the 4 planned evidence files under
   `screenshots/phase-11/`.
+- **Done — Phase 11B (final README, CV bullets, skills mapping, interview package):**
+  Corrected `architecture/ascii-diagram.md` and `architecture/architecture.md` (the
+  real, flagged gap from Phase 11A) to name the tools actually built — HAProxy (not
+  Nginx/still-open), `dnsmasq` (not `bind9`), Grafana Alloy (not Promtail) — with a
+  "what changed from the original design" table added directly to the diagram, and the
+  fallback single-VM diagram's tool names corrected too even though that mode was never
+  built. Rewrote the top-level `README.md` from scratch, in small, individually-verified
+  sections (title/summary, architecture, tech stack, phase highlights, evidence/RCA
+  links, how-to-verify, key incidents, skills, limitations, project-management links,
+  repo map, learning write-ups, status) rather than one large write — each section
+  checked immediately after writing (line count, head/tail, a mojibake grep) before the
+  next was added, per this round's explicit process requirement after an earlier
+  attempt in this same round was interrupted by an API error mid-response and the user
+  restored the file from git before handing control back. Wrote real, final content
+  (not outlines) for all six `docs/*.md` files: `final-project-summary.md` (the fuller
+  narrative version), `cv-bullets.md` (three tiers: one-liner, 2–3 bullet, detailed
+  portfolio version, each with a quality checklist applied), `skills-mapping.md` (16 JD
+  keywords mapped to specific real files), `interview-demo-script.md` (2-minute/
+  5-minute/deep-dive versions plus "what to show first" and "how to explain mistakes
+  honestly"), `interview-qa-final.md` (9 consolidated answers, each drawn from the exact
+  `DECISIONS.md` entry or RCA report cited in Phase 11A's plan, not written fresh from
+  memory), and `project-retrospective.md` (what went well, what surprised us, tradeoffs,
+  what's intentionally not production-grade, what's next). Every mention of the
+  project's maturity uses "production-style"/"lab-scale," never "production-ready," per
+  this round's explicit quality rule. **Real finding during this round's own
+  verification pass:** `docs/skills-mapping.md`'s Bash/Python rows initially used the
+  same ambiguous comma-separated shorthand ("`automation/scripts/health-check.sh`,
+  `collect-evidence.sh`, ...") that Phase 10B's `incident-02` RCA report had already
+  been caught making once before — a mechanical link-check flagged 4 "MISSING" files
+  that were real files referenced with an incomplete implied path. Fixed by spelling
+  out the full path for every filename individually, then re-ran the check to confirm
+  0 missing. Ran the full 5-step final verification: `automation/scripts/
+  health-check.sh` (`ALL CHECKS PASSED`), `ansible-playbook validate-all.yml`
+  (`failed=0` both hosts), a real link-check across all 30 unique link targets in the
+  rewritten README (0 missing), the skills-mapping evidence cross-check described above
+  (0 missing after the fix), and a manual re-read of `docs/cv-bullets.md`/
+  `docs/interview-qa-final.md` against Phase 11A's quality rules before considering them
+  final.
+- **Files changed:** `README.md` (full rewrite), `architecture/ascii-diagram.md`
+  (corrected to the as-built stack), `architecture/architecture.md` (§3's service
+  placement table corrected), `docs/final-project-summary.md`,
+  `docs/cv-bullets.md`, `docs/skills-mapping.md` (written, then corrected for the
+  shorthand-path bug), `docs/interview-demo-script.md`, `docs/interview-qa-final.md`,
+  `docs/project-retrospective.md` (all six: outline → real final content), `TODO.md`,
+  `INTERVIEW_NOTES.md`, `AGENT_PROGRESS.md`.
+- **Commands run:** `vmrun list`; `automation/scripts/health-check.sh` (twice: baseline
+  and final); `ansible-playbook validate-all.yml` (final); a `grep`-based extraction of
+  every README link target followed by a real existence check for each; the same
+  extraction-and-check pattern applied to `docs/skills-mapping.md`'s file references
+  (run twice — once catching the shorthand-path bug, once confirming the fix); `wc -l`/
+  `head`/`tail`/a mojibake `grep` run after every section written to `README.md` and
+  after every `docs/*.md` file, per this round's explicit small-sections-and-verify
+  process. No `sudo`, no destructive command, no service stop/restart/modification —
+  this phase was pure documentation work.
+- **Verification:** All real. `health-check.sh` and `validate-all.yml` both clean.
+  30 of 30 README links resolved. 18 of 18 skills-mapping references resolved (after
+  the one real fix). No mojibake or truncation found in any file touched this round.
+- **Errors:** One real, self-caught documentation issue (the ambiguous shorthand file
+  references in `docs/skills-mapping.md`, described above) — found by the same
+  mechanical cross-check discipline used throughout this project, fixed before
+  finalizing, not left in place. No other errors; the mid-round API-error/README-restore
+  event reported by the user was handled by rewriting cleanly in small, verified
+  sections as instructed, not by attempting to patch a possibly-corrupted file.
+- **Next step:** None — this closes Phase 11 and the project's full planned phase list
+  (2 through 11). Any further work (e.g. resolving the still-open Docker/UFW question,
+  or the `docs/project-retrospective.md` §5 improvement list) would be a new, explicitly
+  requested round, not an automatic continuation.

@@ -1,0 +1,49 @@
+=== skills-mapping-check.txt - Phase 11B - 2026-07-09 16:38:35 UTC ===
+
+--- Extract every backtick-quoted file/path reference from docs/skills-mapping.md ---
+DECISIONS.md
+automation/scripts/check-dns-time.sh
+automation/scripts/check-docker-stack.sh
+automation/scripts/check_loki_query.py
+automation/scripts/check_prometheus_targets.py
+automation/scripts/collect-evidence.sh
+automation/scripts/health-check.sh
+dns-time/dnsmasq/dnsmasq.conf
+hardening/firewall-plan.md
+hardening/ssh/01-lab-hardening.conf
+rca/
+rca/incident-01-haproxy-backend-failure.md
+rca/incident-02-prometheus-target-down.md
+rca/incident-03-logging-pipeline-down.md
+rca/incident-05-ssh-hardening-config-order.md
+rca/incident-06-firewall-rollout-validation.md
+rca/incident-summary-table.md
+troubleshooting/case-04-dns-time-sync-issues.md
+
+--- Checked against real files on disk ---
+OK      - DECISIONS.md
+OK      - automation/scripts/check-dns-time.sh
+OK      - automation/scripts/check-docker-stack.sh
+OK      - automation/scripts/check_loki_query.py
+OK      - automation/scripts/check_prometheus_targets.py
+OK      - automation/scripts/collect-evidence.sh
+OK      - automation/scripts/health-check.sh
+OK      - dns-time/dnsmasq/dnsmasq.conf
+OK      - hardening/firewall-plan.md
+OK      - hardening/ssh/01-lab-hardening.conf
+OK      - rca/
+OK      - rca/incident-01-haproxy-backend-failure.md
+OK      - rca/incident-02-prometheus-target-down.md
+OK      - rca/incident-03-logging-pipeline-down.md
+OK      - rca/incident-05-ssh-hardening-config-order.md
+OK      - rca/incident-06-firewall-rollout-validation.md
+OK      - rca/incident-summary-table.md
+OK      - troubleshooting/case-04-dns-time-sync-issues.md
+
+--- Result: 0 missing out of 18 checked ---
+
+--- Note: an earlier pass found 4 'MISSING' results caused by ambiguous shorthand
+    ('automation/scripts/health-check.sh, collect-evidence.sh, ...' - only the
+    first filename had the full path). Fixed by spelling out the full path for
+    each file individually before this final check, same fix pattern already
+    applied once in Phase 10B's incident-02 RCA report.

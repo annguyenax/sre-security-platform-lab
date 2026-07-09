@@ -1,53 +1,77 @@
-<!--
-OUTLINE ONLY — Phase 11A planning artifact, not final content.
-See docs/phase-11-plan.md §8. Phase 11B writes honest, specific content under each
-heading — this document exists specifically so limitations have a clear home instead of
-being omitted from the README/CV materials.
--->
-
 # Project Retrospective
 
 ## 1. What went well
 
-<Phase 11B: the evidence-based discipline (never fabricating output, since Phase 1),
-the phase-by-phase structure with explicit planning-before-implementation, the habit of
-writing troubleshooting runbooks proactively before inducing a failure.>
+The evidence-based discipline held up across all 11 phases: every claim of "it works"
+is backed by a real, saved command output, and every place reality differed from the
+plan (there were several) got documented rather than quietly edited to match the
+original assumption. The phase-by-phase structure, with an explicit plan sub-phase
+before every implementation sub-phase, meant risky changes (SSH hardening, the UFW
+firewall rollout) were never improvised — the rollback plan existed before the first
+command ran. The habit of writing a proactive troubleshooting runbook *before*
+deliberately inducing a failure, established from Phase 2 onward, meant every
+deliberate test had a diagnostic plan ready, not one written after the fact to explain
+what happened.
 
-## 2. What surprised you
+## 2. What surprised us
 
-<Phase 11B: collect this project's own real, already-documented surprises into one
-place — HAProxy 502→503 (`rca/incident-01`), Alloy's retroactive log recovery
-(`rca/incident-03`), the `ufw`/`systemctl is-active` gap (Phase 9B), the SSH
-config-ordering bug (`rca/incident-05`). Not new content — a curated collection of what
-already exists.>
+- HAProxy returned `503 Service Unavailable`, not the `502 Bad Gateway` originally
+  planned for, when both backends were stopped — a more precise HAProxy behavior than
+  assumed (`rca/incident-01`).
+- Grafana Alloy recovered a log line from an outage window *retroactively* once it
+  restarted, rather than the permanent loss the original plan assumed
+  (`rca/incident-03`).
+- `systemctl is-active ufw` reported "active" on both nodes well before any firewall
+  rule was ever written — a misleading signal from a systemd oneshot unit, not an
+  actual "is UFW enforcing anything" answer (found during Phase 9B's audit).
+- A new SSH hardening config file silently failed to override an existing setting on
+  one node, due to how OpenSSH loads config files in order — caught before any live
+  reload (`rca/incident-05`).
+- A health-check script's own `grep` pattern matched SSH's own error text, producing a
+  false positive discovered while testing something unrelated (`rca/incident-04`).
 
-## 3. What tradeoffs you made
+## 3. What tradeoffs were made
 
-<Phase 11B: e.g. a single-admin-account model instead of least-privilege multi-user;
-no redundant DNS/NTP server (single point of failure on `sre-node-2`, accepted per
-`DECISIONS.md`'s own stated reasoning); accepting `*`-bound observability services
-rather than scoping every listener to the host-only interface (Phase 9B finding, not
-yet acted on).>
+- A single shared admin account (`sre`) on both nodes, rather than a proper
+  least-privilege multi-user model — acceptable for a 2-node lab with one operator, not
+  something a real multi-user production environment should copy.
+- No redundant DNS or NTP server — `sre-node-2` is a deliberate single point of failure
+  for both, matching this lab's 2-node scope rather than building out redundancy a
+  small lab doesn't need.
+- Several observability services (Prometheus, Grafana, Loki, `node_exporter`) still
+  bind to all interfaces (`0.0.0.0`) rather than the host-only interface specifically —
+  UFW now provides a network-layer control on top of this, but the services' own bind
+  addresses were not narrowed as a separate step.
+- `fail2ban` and `auditd` were both deliberately not installed — no evidence of
+  brute-force SSH attempts existed to justify `fail2ban`, and `auditd`'s verbose,
+  continuous logging risked refilling disk space that had just been freed up on
+  `sre-node-2`.
 
 ## 4. What is intentionally not production-grade
 
-<Phase 11B: no Kubernetes, no public cloud (PROJECT_BRIEF.md's explicit non-goals); no
-HA for the observability node itself (`sre-node-2` is a single point of failure by
-design, per `DECISIONS.md`'s "DNS server placement" entry); no `fail2ban`/`auditd`
-(deferred per `DECISIONS.md`'s own stated reasoning — no evidence of brute-force
-attempts, disk still limited — not an oversight); the still-open Docker/UFW deny-side
-question from `rca/incident-06`.>
+This project explicitly does not use Kubernetes, a public cloud provider, Terraform, or
+any CI/CD pipeline — all out of scope by design, not by oversight (see
+`PROJECT_BRIEF.md`'s non-goals). There is no high-availability path for the
+observability node itself (`sre-node-2`) — if it goes down, monitoring, logging, DNS,
+and the Ansible control node all go down together, a real single point of failure
+accepted for a 2-node lab's scope. One Docker/UFW interaction question — whether
+Docker's own `iptables` rules could let genuinely denied traffic through for a
+Docker-published port — was left honestly unresolved after the firewall rollout, rather
+than assumed safe without a way to test it (`rca/incident-06`).
 
-## 5. What you would improve next
+## 5. What would be improved next
 
-<Phase 11B: a short, honest, prioritized list — e.g. (1) scope `*`-bound services to
-the host-only interface, (2) resolve the Loki gRPC allow/deny decision with a real use
-case instead of leaving it open, (3) add `fail2ban` if real brute-force evidence ever
-appears, (4) consider a second control node or DNS/NTP redundancy if this lab's scope
-ever grows beyond 2 nodes.>
+In priority order: (1) scope the `*`-bound observability services to the host-only
+interface specifically, closing the gap UFW currently covers only at the network layer;
+(2) resolve the still-open decision on Loki's gRPC port (`9096`) — currently
+deliberately not firewall-allowed since nothing uses it, but worth a concrete decision
+if a real use case appears; (3) add `fail2ban` if real evidence of brute-force attempts
+ever appears in the auth logs; (4) if this lab's scope ever grows past 2 nodes,
+introduce redundancy for DNS/NTP rather than a single control/observability node.
 
-## Quality note for Phase 11B
+## A note on framing
 
-This document is the honest counterweight to the README/CV bullets' necessarily
-promotional framing — it should say "production-style, not production-ready" in its own
-words at least once, matching `docs/phase-11-plan.md` §9's quality rule.
+This is a **production-style, lab-scale** project: it uses the same tools and
+operational patterns a small production environment would, deployed and verified with
+real evidence — but it is not itself production-ready, and every section above exists
+so that distinction is never left implicit.
