@@ -793,3 +793,60 @@ Good for a last read-through the night before an interview.
   live. That's exactly why I built automation before hardening in this project's phase
   order: I wanted a fast, already-trusted way to detect a hardening mistake before
   hardening itself became a risk worth worrying about."
+
+---
+
+## Phase 9B — OS hardening: read-only audit (real evidence)
+
+- **What I built:** Ran the full 12-category read-only audit for real against both live
+  nodes — no changes, no `sudo` by me — and found two genuinely useful things: the
+  clearest, most actionable hardening candidate in the whole project so far (SSH
+  password auth is still enabled), and a real bug in my own audit method for checking
+  the firewall.
+- **Why:** Same discipline as every phase — the Phase 9A plan only proves itself once
+  it's actually run against the live infrastructure and produces real findings, not just
+  a well-organized checklist.
+- **Likely question 1:** "What was the single most useful finding from this audit?"
+  **Answer:** "That password-based SSH login is still enabled on both nodes, hiding in a
+  root-only cloud-init drop-in file I couldn't even read without asking for a `sudo`
+  command. I confirmed it two ways: reading the file's contents directly, and checking
+  `sshd -T`, which shows the *effective*, merged configuration — both agreed:
+  `PasswordAuthentication yes`. That's the clearest, lowest-risk-to-fix candidate this
+  audit produced, precisely because I could also show, from the auth logs, that key-based
+  login has worked exclusively and successfully across this entire project — so
+  disabling the password fallback removes a real option an attacker has, without
+  removing anything I actually use."
+- **Likely question 2:** "You said you found a bug in your own audit — what happened?"
+  **Answer:** "My plan proposed `systemctl is-active ufw` as a way to check firewall
+  status without needing `sudo`. It reported 'active' on both nodes — which would have
+  meant a firewall was already running, unexpectedly. I didn't take that at face value; I
+  asked for the one command that actually answers the question, `sudo ufw status`, and
+  that came back 'inactive' on both. The systemd unit is a oneshot — it reports 'active'
+  just because it ran once at boot and exited without error, completely independent of
+  whether UFW's own enabled flag is set. That's a real gap in my own plan's audit method,
+  not a hypothetical one, and I corrected the runbook rather than quietly using the right
+  command from then on without noting why."
+- **Likely question 3:** "How did you decide which of the two `sudo`-gated reads to ask
+  for, instead of just working around them?"
+  **Answer:** "I don't run `sudo` through automation, full stop — that's a rule from day
+  one of this project. So when I hit a root-only file and a command that needs root, I
+  didn't try to infer the answer indirectly or skip the question; I stopped, explained
+  exactly what I couldn't see and why it mattered, gave the exact commands, and waited
+  for the user to run them and paste real output. Both turned out to matter a lot — the
+  password-auth finding and the firewall correction both came from those two reads."
+- **Likely question 4:** "Did you find anything wrong with the port table itself?"
+  **Answer:** "Yes — Loki exposes a gRPC port, 9096, that was never listed in the
+  project's port table from Phase 1 onward. It's not a new risk today, since this lab
+  runs a single Loki instance with no clustering, so nothing actually uses that port for
+  real traffic — but it's a real documentation gap: if I'd written a firewall rule set
+  from the existing table without checking real `ss -tulnp` output first, I'd have missed
+  a port that's genuinely open. That's exactly why the plan called for re-verifying the
+  port table against reality in this phase, instead of trusting notes from four phases
+  ago."
+- **Likely question 5:** "How do you know this audit itself didn't affect anything?"
+  **Answer:** "I ran Phase 7's health-check and Phase 8's Ansible validation before I
+  touched anything, and again as the very last step — identical all-clear results both
+  times. Every single command in this audit was read-only by design (`cat`, `ss`,
+  `systemctl is-active`, `ps aux`, `df -h`, and so on), so that result was expected, not
+  a surprise — but I verified it rather than assumed it, the same standard this project
+  has held to since Phase 2."

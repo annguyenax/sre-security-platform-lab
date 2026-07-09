@@ -700,7 +700,7 @@ its content lives here now. Phase numbering for Phase 7 onward is unchanged.
 
 ## Phase 9 — OS hardening
 
-**Status:** IN PROGRESS (Phase 9A planning done, Phase 9B/9C not started)
+**Status:** IN PROGRESS (Phase 9A planning done, Phase 9B read-only audit done, Phase 9C not started)
 
 - **Done — Phase 9A (planning):** Read CLAUDE.md, PROJECT_BRIEF.md, AGENT_PROGRESS.md,
   TODO.md, DECISIONS.md, INTERVIEW_NOTES.md, README.md, architecture/network-plan.md,
@@ -763,10 +763,76 @@ its content lives here now. Phase numbering for Phase 7 onward is unchanged.
 - **Verification:** N/A yet — nothing has been implemented. All planned checks are
   documented in `hardening/phase-09-plan.md` §3–§7 but not executed.
 - **Errors:** None.
-- **Next step:** Start Phase 9B (read-only audit) only on explicit instruction: run the
-  12-category audit on both nodes, save evidence under `screenshots/phase-09/`, write
-  `hardening-audit-summary.md`, and only then decide which Phase 9C changes are actually
-  justified.
+- **Done — Phase 9B (read-only audit):** Before touching anything, confirmed both VMs
+  running (`vmrun list`), then ran `automation/scripts/health-check.sh` (`ALL CHECKS
+  PASSED`) and `ansible-playbook validate-all.yml` (`failed=0` both hosts) as the
+  pre-audit baseline. Ran all 12 audit categories for real on both nodes, entirely
+  read-only, no `sudo` by the agent. **OS/kernel:** identical Ubuntu 22.04.5 LTS,
+  `5.15.0-185-generic` on both. **Listening ports:** matched the plan's port table
+  almost exactly, with two real findings — Alloy's 12345 confirmed genuinely
+  loopback-only on both nodes (not just assumed), and Loki's gRPC port `9096/tcp` found
+  listening on `sre-node-2` but **missing from the original port table** (a
+  documentation gap, not a new risk, since this lab runs single-instance Loki with no
+  clustering). Also noted node_exporter/Prometheus/Grafana/Loki all bind to `*` (all
+  interfaces), not just the host-only IP. **Services:** exactly the expected set on both
+  nodes. **SSH config:** found `/etc/ssh/sshd_config.d/50-cloud-init.conf` is root-only
+  (`600`) and unreadable without `sudo` — stopped and asked the user to run
+  `sudo ufw status verbose` and `sudo cat .../50-cloud-init.conf` (+ `sudo sshd -T`) on
+  both nodes rather than guess; user ran them and shared real output. **Real, most
+  actionable finding:** the effective SSH config (`sshd -T`) confirms
+  `PasswordAuthentication yes` on both nodes (from the cloud-init drop-in) — password
+  login is currently possible alongside key-based auth. `PermitRootLogin` is already
+  `without-password` (safe). **Users/sudo:** exactly one human account (`sre`) on each
+  node, in `sudo` and `adm` (the latter is what allowed the auth-log read with no
+  `sudo`). **Firewall — a real correction to the Phase 9A plan's own audit method:**
+  `systemctl is-active ufw` reported `active` on both nodes; the user-run
+  `sudo ufw status verbose` showed **`inactive`** on both instead. Root cause:
+  `ufw.service` is a systemd oneshot unit that reports `active (exited)` simply because
+  it ran at boot, regardless of whether UFW's own `ENABLED=` state is actually `yes` —
+  `systemctl is-active` is not a reliable proxy for "is a firewall enforced," a
+  correction now documented in `case-07` and `hardening/README.md`. **Package updates:**
+  2 minor upgradable packages on `sre-node-1`, 0 on `sre-node-2`; `unattended-upgrades`
+  confirmed installed/enabled/running on both. **Auth logs:** zero failed/invalid SSH
+  attempts found in the available journal history on either node — every event was a
+  real, expected `Accepted publickey`. **File permissions:** all correct
+  (`/etc/shadow` 640, `sshd_config` 644, the cloud-init drop-in 600, `~/.ssh` 700, keys
+  600). **Processes:** every Phase 3/4/5 service runs as its own dedicated non-root
+  system user, not `root` — a positive least-privilege finding. **Disk:** `sre-node-1`
+  2.9 GB free (69% used), `sre-node-2` 2.1 GB free (79% used) — both with headroom for
+  Phase 9C's planned (tiny) config edits. Wrote `hardening-audit-summary.md` by hand,
+  listing justified Phase 9C candidates (disable SSH password login, correct the 9096
+  port-table gap, consider scoping observability services off `*`) and explicitly
+  NOT-justified ones (further `PermitRootLogin` restriction, `ufw` enablement,
+  `fail2ban`, `auditd`, package removal — none had supporting evidence). Re-ran
+  `health-check.sh` and `validate-all.yml` after the audit: identical all-clear results,
+  confirming the audit itself changed nothing.
+- **Files changed:** `hardening/README.md` (rewritten with real Phase 9B results),
+  `troubleshooting/case-07-hardening-lockout-or-service-breakage.md` (updated with the
+  real `ufw`/`systemctl is-active` finding), `TODO.md`, `INTERVIEW_NOTES.md`,
+  `AGENT_PROGRESS.md`.
+- **Commands run (real, via SSH, no `sudo` by the agent — two exceptions run by the user
+  directly):** `lsb_release`/`uname`, `ss -tulnp`, `systemctl list-unit-files`/
+  `list-units`, `cat /etc/ssh/sshd_config`, `awk`/`getent group sudo`/`id`/`groups`,
+  `systemctl is-active ufw`, `ufw status` (no-sudo attempt, correctly denied), `apt list
+  --upgradable`, `journalctl -u ssh`, `ls -l` on critical files, `ps aux`, `df -h` — all
+  on both nodes. User-run, `sudo`-gated: `sudo ufw status verbose` and
+  `sudo cat /etc/ssh/sshd_config.d/50-cloud-init.conf` + `sudo sshd -T` on both nodes.
+  Full real output saved under `screenshots/phase-09/`: `os-version.txt`,
+  `listening-ports.txt`, `enabled-services.txt`, `ssh-config-review.txt`,
+  `users-sudo-review.txt`, `firewall-status.txt`, `package-update-check.txt`,
+  `auth-log-review.txt`, `hardening-audit-summary.md`.
+- **Verification:** All real. Every category in `hardening/phase-09-plan.md` §3 audited
+  against the live lab; before/after health checks identical, confirming zero impact.
+- **Errors:** No errors in the sense of something breaking — but two real findings,
+  both documented rather than hidden: (1) `systemctl is-active ufw` is not a reliable
+  proxy for "is UFW enforced" (see above); (2) Loki's `9096/tcp` gRPC port was missing
+  from the original port table. Neither blocked the audit; both are noted as follow-up
+  items (the port table itself, in `architecture/network-plan.md`, was not edited this
+  round — out of this round's explicit file-update scope).
+- **Next step:** Start Phase 9C (safe hardening changes) only on explicit instruction:
+  apply only the audit-justified candidates, one at a time, with `health-check.sh` +
+  `validate-all.yml` run before and after each, starting with the lowest-risk change and
+  saving SSH/firewall changes for last.
 
 ---
 

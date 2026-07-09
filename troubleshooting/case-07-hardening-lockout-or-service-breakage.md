@@ -1,10 +1,11 @@
 # Case 07 — Hardening Lockout or Service Breakage
 
-Status: **Planned runbook only — not yet reproduced.** Written during Phase 9A
-(planning), before any hardening command has been run. Per this project's practice (same
-as cases 01–06 before their first real reproduction), the symptoms and fixes below are
-the expected diagnostic and rollback approach; they will be updated with real command
-output once Phase 9B/9C actually run against the live lab.
+Status: **Phase 9B (read-only audit) found one real, worth-documenting correction to this
+runbook's own assumptions — see "Real finding from Phase 9B" below.** No SSH lockout or
+service breakage has actually happened (Phase 9C, the only sub-phase that could cause
+one, has not started) — the scenarios and fixes below remain the planned diagnostic and
+rollback approach, not yet exercised for real, same as the untested scenarios in cases
+01–06 before their first real reproduction.
 
 **This case is different in severity from every prior one.** Cases 01–06 covered
 application/observability/automation failures that could always be diagnosed and fixed
@@ -238,6 +239,39 @@ curl -s --max-time 5 http://192.168.56.12:9090/api/v1/targets
    second, matching real incident-response priority and this project's own established
    troubleshooting-case order.
 
+---
+
+## Real finding from Phase 9B: `systemctl is-active ufw` is not a reliable firewall check
+
+**This doesn't fit neatly under Scenarios 1–5 above** — it's not a lockout or a broken
+service, it's a correction to *this runbook's own diagnostic method*, found during the
+Phase 9B read-only audit, before Phase 9C had touched anything.
+
+`hardening/phase-09-plan.md` §3 originally proposed `systemctl is-active ufw` as a
+no-`sudo` way to answer "is a firewall currently enforced?" Phase 9B's real audit ran
+this on both nodes and got `active` on both — which, taken at face value, would have
+meant a firewall was already running before Phase 9C ever started, unexpectedly. A
+user-run `sudo ufw status verbose` (the actual authoritative check) showed
+**`Status: inactive`** on both nodes instead.
+
+**Root cause:** `ufw.service` is a systemd **oneshot** unit — it runs once at boot,
+applies whatever `/etc/ufw/ufw.conf`'s `ENABLED=` setting says to do, and then reports
+`active (exited)` simply because it *executed without error*. It does **not** mean UFW's
+own administrative state is "enabled" — that's a separate question `systemctl is-active`
+cannot answer. On both of this lab's nodes, UFW has never actually been enabled
+(`ENABLED=no`, the default), so `ufw.service` ran, did nothing, and still reported
+`active`.
+
+**Why this matters for every future scenario above:** any diagnostic step in this
+runbook that says "check via `systemctl is-active ufw`" should be read as **insufficient
+on its own** — the real answer always requires `sudo ufw status` (or reading
+`/etc/ufw/ufw.conf` directly). This is now assumed `sudo`-gated from the start in any
+future hardening work, not attempted read-only first. `hardening/README.md` and
+`screenshots/phase-09/hardening-audit-summary.md` document this finding now;
+`hardening/phase-09-plan.md` §3 itself still describes the original (incorrect)
+assumption and is flagged here for correction in a future update pass, rather than
+silently rewritten.
+
 ## Interview talking point
 
 "Hardening is the one phase in this project where a mistake could be effectively
@@ -250,3 +284,16 @@ post-change check fails, the priority is rolling back that one change immediatel
 debugging with a hardening change still live. That ordering — automation before
 hardening, so you have a fast way to detect a hardening mistake — was a deliberate choice
 in how I sequenced this whole project, not an accident of timing."
+
+### Additional interview talking point — the real finding
+
+"During the read-only audit, before touching anything, `systemctl is-active ufw` told me
+a firewall was already active on both nodes — which surprised me, since I hadn't
+expected one yet. Rather than trust that and write it into my findings, I asked for the
+one command that actually answers the question — `sudo ufw status` — and it said
+inactive on both. The systemd unit is a oneshot that reports 'active' just because it ran
+at boot, regardless of whether UFW itself is actually enabled. It's a small thing, but
+it's exactly the kind of gap that matters in a real audit: the tool that's easiest to
+check without elevated privileges isn't always the tool that answers the real question,
+and I'd rather catch that during a calm, planned audit than discover it later while
+troubleshooting an actual incident under pressure."

@@ -1,0 +1,36 @@
+=== listening-ports.txt - Phase 9B audit - 2026-07-09 06:02:31 UTC ===
+# ss -tulnp run without sudo -> Process column will be empty (same known limitation as Phase 1/2's ss -tulnp evidence)
+
+--- sre-node-1 ---
+Netid State  Recv-Q Send-Q        Local Address:Port  Peer Address:PortProcess
+udp   UNCONN 0      0                 127.0.0.1:323        0.0.0.0:*          
+udp   UNCONN 0      0             127.0.0.53%lo:53         0.0.0.0:*          
+udp   UNCONN 0      0      192.168.77.142%ens33:68         0.0.0.0:*          
+udp   UNCONN 0      0                     [::1]:323           [::]:*          
+tcp   LISTEN 0      4096          127.0.0.53%lo:53         0.0.0.0:*          
+tcp   LISTEN 0      128                 0.0.0.0:22         0.0.0.0:*          
+tcp   LISTEN 0      4096                0.0.0.0:80         0.0.0.0:*          
+tcp   LISTEN 0      4096                0.0.0.0:8404       0.0.0.0:*          
+tcp   LISTEN 0      4096              127.0.0.1:12345      0.0.0.0:*          
+tcp   LISTEN 0      4096                      *:9100             *:*          
+tcp   LISTEN 0      128                    [::]:22            [::]:*          
+tcp   LISTEN 0      4096                   [::]:80            [::]:*          
+tcp   LISTEN 0      4096                   [::]:8404          [::]:*          
+
+--- sre-node-2 ---
+Netid State  Recv-Q Send-Q        Local Address:Port  Peer Address:PortProcess
+udp   UNCONN 0      0                 127.0.0.1:323        0.0.0.0:*          
+udp   UNCONN 0      0             192.168.56.12:53         0.0.0.0:*          
+udp   UNCONN 0      0             127.0.0.53%lo:53         0.0.0.0:*          
+udp   UNCONN 0      0      192.168.77.143%ens33:68         0.0.0.0:*          
+udp   UNCONN 0      0                     [::1]:323           [::]:*          
+tcp   LISTEN 0      4096              127.0.0.1:12345      0.0.0.0:*          
+tcp   LISTEN 0      4096          127.0.0.53%lo:53         0.0.0.0:*          
+tcp   LISTEN 0      32            192.168.56.12:53         0.0.0.0:*          
+tcp   LISTEN 0      128                 0.0.0.0:22         0.0.0.0:*          
+tcp   LISTEN 0      4096                      *:3000             *:*          
+tcp   LISTEN 0      4096                      *:9096             *:*          
+tcp   LISTEN 0      4096                      *:9100             *:*          
+tcp   LISTEN 0      4096                      *:9090             *:*          
+tcp   LISTEN 0      4096                      *:3100             *:*          
+tcp   LISTEN 0      128                    [::]:22            [::]:*          

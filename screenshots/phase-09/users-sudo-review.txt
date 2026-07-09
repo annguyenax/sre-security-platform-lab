@@ -1,0 +1,23 @@
+=== users-sudo-review.txt - Phase 9B audit - 2026-07-09 06:04:29 UTC ===
+
+--- sre-node-1: human user accounts (UID >= 1000) ---
+sre:x:1000:1000:an:/home/sre:/bin/bash
+
+--- sre-node-1: sudo group membership ---
+sudo:x:27:sre
+
+--- sre-node-1: current user's own groups ---
+uid=1000(sre) gid=1000(sre) groups=1000(sre),4(adm),24(cdrom),27(sudo),30(dip),46(plugdev),110(lxd),999(docker)
+sre adm cdrom sudo dip plugdev lxd docker
+
+==================================================================
+
+--- sre-node-2: human user accounts (UID >= 1000) ---
+sre:x:1000:1000:an:/home/sre:/bin/bash
+
+--- sre-node-2: sudo group membership ---
+sudo:x:27:sre
+
+--- sre-node-2: current user's own groups ---
+uid=1000(sre) gid=1000(sre) groups=1000(sre),4(adm),24(cdrom),27(sudo),30(dip),46(plugdev),110(lxd)
+sre adm cdrom sudo dip plugdev lxd

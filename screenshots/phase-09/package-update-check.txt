@@ -1,0 +1,21 @@
+=== package-update-check.txt - Phase 9B audit - 2026-07-09 06:05:05 UTC ===
+
+--- sre-node-1: upgradable packages ---
+Listing...
+fwupd/jammy-updates 2.0.20-1ubuntu2~22.04.1 amd64 [upgradable from: 1.7.9-1~22.04.3]
+tzdata/jammy-updates 2026b-0ubuntu0.22.04.1 all [upgradable from: 2026a-0ubuntu0.22.04.1]
+
+--- sre-node-1: unattended-upgrades config presence ---
+-rw-r--r-- 1 root root 6155 Jan 14  2022 50unattended-upgrades
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+
+==================================================================
+
+--- sre-node-2: upgradable packages ---
+Listing...
+
+--- sre-node-2: unattended-upgrades config presence ---
+-rw-r--r-- 1 root root 6155 Jan 14  2022 50unattended-upgrades
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";

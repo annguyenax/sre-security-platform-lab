@@ -1,0 +1,38 @@
+=== firewall-status.txt - Phase 9B audit - 2026-07-09 06:04:42 UTC ===
+
+--- sre-node-1: is ufw active? ---
+active
+enabled
+
+--- sre-node-1: attempt ufw status (no sudo, expect permission failure) ---
+ERROR: You need to be root to run this script
+
+==================================================================
+
+--- sre-node-2: is ufw active? ---
+active
+enabled
+
+--- sre-node-2: attempt ufw status (no sudo, expect permission failure) ---
+ERROR: You need to be root to run this script
+
+==================================================================
+Real sudo-gated read, provided by the user (2026-07-09):
+
+--- sre-node-1: sudo ufw status verbose ---
+Status: inactive
+
+--- sre-node-2: sudo ufw status verbose ---
+Status: inactive
+
+REAL FINDING: `systemctl is-active ufw` reported "active" on both nodes (see the
+non-sudo check earlier in this file), but the actual `sudo ufw status` shows
+"inactive" on both. This is not a contradiction once investigated: `ufw.service` is a
+oneshot systemd unit that runs at boot and reports "active (exited)" simply because it
+executed without error - NOT because ufw's own ENABLED= state is "yes". The real,
+authoritative answer to "is a firewall actually being enforced" is `ufw status` (or
+checking /etc/ufw/ufw.conf's ENABLED= value), not `systemctl is-active ufw`. Conclusion:
+no firewall is currently enforced on either node - `phase-09-plan.md`'s §3 audit table
+treated `systemctl is-active ufw` as a viable no-sudo proxy for this question; this real
+result shows that assumption was wrong, and the plan/case-07 have been corrected to
+reflect it (systemctl is-active only confirms the *unit ran*, not that ufw is enabled).

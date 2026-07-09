@@ -1,0 +1,111 @@
+=== auth-log-review.txt - Phase 9B audit - 2026-07-09 06:05:17 UTC ===
+
+--- sre-node-1: journalctl -u ssh (last 50 lines, no sudo - sre user is in adm group) ---
+Jul 09 06:02:01 sre-node-1 sshd[37106]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:02:01 sre-node-1 sshd[37106]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:02:01 sre-node-1 sshd[37157]: Accepted publickey for sre from 192.168.56.12 port 39158 ssh2: ED25519 SHA256:LrZcekimsZUg/b73qzJoGlDjfGhRbNhnKbQRuyK5d5o
+Jul 09 06:02:01 sre-node-1 sshd[37157]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:02:01 sre-node-1 sshd[37157]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:02:01 sre-node-1 sshd[37208]: Accepted publickey for sre from 192.168.56.12 port 39160 ssh2: ED25519 SHA256:LrZcekimsZUg/b73qzJoGlDjfGhRbNhnKbQRuyK5d5o
+Jul 09 06:02:01 sre-node-1 sshd[37208]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:02:02 sre-node-1 sshd[37208]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:02:22 sre-node-1 sshd[37259]: Accepted publickey for sre from 192.168.56.1 port 63684 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:02:22 sre-node-1 sshd[37259]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:02:22 sre-node-1 sshd[37259]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:02:39 sre-node-1 sshd[37320]: Accepted publickey for sre from 192.168.56.1 port 49198 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:02:39 sre-node-1 sshd[37320]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:02:39 sre-node-1 sshd[37320]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:03:09 sre-node-1 sshd[37373]: Accepted publickey for sre from 192.168.56.1 port 49542 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:03:09 sre-node-1 sshd[37373]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:03:10 sre-node-1 sshd[37422]: Accepted publickey for sre from 192.168.56.1 port 49558 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:03:10 sre-node-1 sshd[37422]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:03:10 sre-node-1 sshd[37422]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:04:08 sre-node-1 sshd[37471]: Accepted publickey for sre from 192.168.56.1 port 56932 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:04:08 sre-node-1 sshd[37471]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:04:08 sre-node-1 sshd[37471]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:04:08 sre-node-1 sshd[37530]: Accepted publickey for sre from 192.168.56.1 port 56939 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:04:08 sre-node-1 sshd[37530]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:04:08 sre-node-1 sshd[37530]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:04:08 sre-node-1 sshd[37581]: Accepted publickey for sre from 192.168.56.1 port 56943 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:04:08 sre-node-1 sshd[37581]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:04:09 sre-node-1 sshd[37581]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:04:36 sre-node-1 sshd[37631]: Accepted publickey for sre from 192.168.56.1 port 57261 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:04:36 sre-node-1 sshd[37631]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:04:36 sre-node-1 sshd[37631]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:04:36 sre-node-1 sshd[37680]: Accepted publickey for sre from 192.168.56.1 port 57266 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:04:36 sre-node-1 sshd[37680]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:04:36 sre-node-1 sshd[37680]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:04:36 sre-node-1 sshd[37729]: Accepted publickey for sre from 192.168.56.1 port 57270 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:04:36 sre-node-1 sshd[37729]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:04:37 sre-node-1 sshd[37729]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:04:49 sre-node-1 sshd[37779]: Accepted publickey for sre from 192.168.56.1 port 57414 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:04:49 sre-node-1 sshd[37779]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:04:49 sre-node-1 sshd[37779]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:04:49 sre-node-1 sshd[37829]: Accepted publickey for sre from 192.168.56.1 port 57418 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:04:49 sre-node-1 sshd[37829]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:04:49 sre-node-1 sshd[37829]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:05:12 sre-node-1 sshd[37879]: Accepted publickey for sre from 192.168.56.1 port 57683 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:05:12 sre-node-1 sshd[37879]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:05:13 sre-node-1 sshd[37941]: Accepted publickey for sre from 192.168.56.1 port 57699 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:05:13 sre-node-1 sshd[37941]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:05:13 sre-node-1 sshd[37941]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:05:25 sre-node-1 sshd[37993]: Accepted publickey for sre from 192.168.56.1 port 57832 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:05:25 sre-node-1 sshd[37993]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+
+--- sre-node-1: failed auth attempts (grep Failed/Invalid) ---
+
+==================================================================
+
+--- sre-node-2: journalctl -u ssh (last 50 lines, no sudo - sre user is in adm group) ---
+Jul 09 06:01:23 sre-node-2 sshd[23279]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:01:23 sre-node-2 sshd[23279]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:01:24 sre-node-2 sshd[23329]: Accepted publickey for sre from 192.168.56.1 port 63027 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:01:24 sre-node-2 sshd[23329]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:01:24 sre-node-2 sshd[23329]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:01:30 sre-node-2 sshd[23379]: Accepted publickey for sre from 192.168.56.1 port 63099 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:01:30 sre-node-2 sshd[23379]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:02:22 sre-node-2 sshd[25560]: Accepted publickey for sre from 192.168.56.1 port 63691 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:02:22 sre-node-2 sshd[25560]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:02:23 sre-node-2 sshd[25560]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:02:39 sre-node-2 sshd[25614]: Accepted publickey for sre from 192.168.56.1 port 49205 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:02:39 sre-node-2 sshd[25614]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:02:39 sre-node-2 sshd[25614]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:03:11 sre-node-2 sshd[25684]: Accepted publickey for sre from 192.168.56.1 port 49563 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:03:11 sre-node-2 sshd[25684]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:03:12 sre-node-2 sshd[25734]: Accepted publickey for sre from 192.168.56.1 port 49581 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:03:12 sre-node-2 sshd[25734]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:03:12 sre-node-2 sshd[25734]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:04:09 sre-node-2 sshd[25784]: Accepted publickey for sre from 192.168.56.1 port 56948 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:04:09 sre-node-2 sshd[25784]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:04:09 sre-node-2 sshd[25784]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:04:09 sre-node-2 sshd[25844]: Accepted publickey for sre from 192.168.56.1 port 56954 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:04:09 sre-node-2 sshd[25844]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:04:09 sre-node-2 sshd[25844]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:04:10 sre-node-2 sshd[25897]: Accepted publickey for sre from 192.168.56.1 port 56960 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:04:10 sre-node-2 sshd[25897]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:04:10 sre-node-2 sshd[25897]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:04:37 sre-node-2 sshd[25949]: Accepted publickey for sre from 192.168.56.1 port 57275 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:04:37 sre-node-2 sshd[25949]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:04:37 sre-node-2 sshd[25949]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:04:37 sre-node-2 sshd[25999]: Accepted publickey for sre from 192.168.56.1 port 57280 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:04:37 sre-node-2 sshd[25999]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:04:37 sre-node-2 sshd[25999]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:04:37 sre-node-2 sshd[26049]: Accepted publickey for sre from 192.168.56.1 port 57284 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:04:37 sre-node-2 sshd[26049]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:04:38 sre-node-2 sshd[26049]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:04:50 sre-node-2 sshd[26100]: Accepted publickey for sre from 192.168.56.1 port 57424 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:04:50 sre-node-2 sshd[26100]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:04:50 sre-node-2 sshd[26100]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:04:50 sre-node-2 sshd[26151]: Accepted publickey for sre from 192.168.56.1 port 57429 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:04:50 sre-node-2 sshd[26151]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:04:50 sre-node-2 sshd[26151]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:05:13 sre-node-2 sshd[26202]: Accepted publickey for sre from 192.168.56.1 port 57704 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:05:13 sre-node-2 sshd[26202]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:05:14 sre-node-2 sshd[26202]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:05:14 sre-node-2 sshd[26265]: Accepted publickey for sre from 192.168.56.1 port 57710 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:05:14 sre-node-2 sshd[26265]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+Jul 09 06:05:14 sre-node-2 sshd[26265]: pam_unix(sshd:session): session closed for user sre
+Jul 09 06:05:25 sre-node-2 sshd[26320]: Accepted publickey for sre from 192.168.56.1 port 57841 ssh2: ED25519 SHA256:Cb9kUeIwGvomwWSk9jYZqxQFjlDwkIRHKQgd+IsiG7o
+Jul 09 06:05:25 sre-node-2 sshd[26320]: pam_unix(sshd:session): session opened for user sre(uid=1000) by (uid=0)
+
+--- sre-node-2: failed auth attempts (grep Failed/Invalid) ---
