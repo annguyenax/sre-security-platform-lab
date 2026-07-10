@@ -6,8 +6,8 @@ Prometheus, Grafana, and Node Exporter configuration and dashboards.
 design rationale.
 **Phase 3B (implementation) done** — deployed and verified for real across both nodes.
 See [../docs/phase-02-commands.md](../docs/phase-02-commands.md)-style real command
-records in `AGENT_PROGRESS.md`'s Phase 3 entry, and evidence under
-[../screenshots/phase-03/](../screenshots/phase-03/).
+records in [docs/final-project-summary.md](../docs/final-project-summary.md)'s Phase 3
+entry, and evidence under [../screenshots/phase-03/](../screenshots/phase-03/).
 
 ## Contents
 
@@ -35,7 +35,8 @@ records in `AGENT_PROGRESS.md`'s Phase 3 entry, and evidence under
   built-in Prometheus exporter on the already-reserved stats port `:8404`. Applying it
   required `docker compose restart lb` (not just `up -d`, which does not reload a
   bind-mounted config file — a real correction made during Phase 3B, documented in
-  `AGENT_PROGRESS.md`). `sre-app1`/`sre-app2` were confirmed unaffected throughout.
+  [docs/final-project-summary.md](../docs/final-project-summary.md)). `sre-app1`/`sre-app2`
+  were confirmed unaffected throughout.
 
 ## Verified (real evidence, see `../screenshots/phase-03/`)
 

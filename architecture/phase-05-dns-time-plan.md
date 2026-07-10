@@ -37,11 +37,10 @@ something already applied.
   outage was detected *after* a 75-second delay, when really both events happened at the
   same real-world instant — the clocks just disagreed.
 - **This lab already has a concrete reason to worry about drift.** The VMs were found
-  powered off at the start of Phase 4B and had to be restarted (see
-  `AGENT_PROGRESS.md`'s Phase 4B entry) — VM suspend/power-off is one of the most common
-  real-world causes of clock drift, since a stopped VM's clock doesn't advance while the
-  host does something else. This isn't a hypothetical risk for this specific lab; it
-  already happened once.
+  powered off at the start of Phase 4B and had to be restarted — VM suspend/power-off is
+  one of the most common real-world causes of clock drift, since a stopped VM's clock
+  doesn't advance while the host does something else. This isn't a hypothetical risk for
+  this specific lab; it already happened once.
 
 ## 3. DNS options — brief comparison
 
@@ -59,9 +58,9 @@ running DNS server (not just a static file) — which is what Phase 5 is suppose
 `bind9` is a legitimate alternative but its zone-file model and feature set (DNSSEC, zone
 transfers, split-horizon, etc.) are built for problems this 2-node lab doesn't have; using
 it here would mean explaining machinery that adds no real value, which conflicts with
-"keep it interview-explainable" (CLAUDE.md rule 10). `/etc/hosts` stays as a *fallback*,
-not because it's removed, but because DNS resolution failing over to it is itself a
-useful, realistic failure mode to be aware of (see §9, Symptom B).
+this project's own "keep it simple and explainable" guardrail. `/etc/hosts` stays as a
+*fallback*, not because it's removed, but because DNS resolution failing over to it is
+itself a useful, realistic failure mode to be aware of (see §9, Symptom B).
 
 ## 4. Time sync options — brief comparison
 
@@ -71,10 +70,11 @@ useful, realistic failure mode to be aware of (see §9, Symptom B).
 | Already present | Likely yes, enabled by default on Ubuntu 22.04 | Not installed yet |
 | Precision / drift handling | Adequate for basic use; simpler algorithm | Better at re-converging quickly after a gap (e.g. VM suspend/resume) — directly relevant given this lab's actual VM power-off incident |
 | Can serve time to other hosts | No — client only | Yes, if ever needed (not required for this plan) |
-| JD keyword match | Not mentioned in the JD | Explicitly named in PROJECT_BRIEF.md's JD keyword list ("NTP/chrony") |
+| Common in SRE job postings | Rarely named explicitly | Frequently named explicitly ("NTP/chrony") |
 
-**Recommendation: `chrony`, on both nodes.** It's explicitly the tool the target JD names,
-it handles the "clock resumes after being stopped" scenario better than `timesyncd`
+**Recommendation: `chrony`, on both nodes.** It's the tool most commonly named in
+SRE/infrastructure job postings for this exact responsibility, it handles the "clock
+resumes after being stopped" scenario better than `timesyncd`
 (relevant given this lab's real VM power-off history), and it's still a single, simple
 package install with a short config file — not over-engineering. Both nodes will sync
 independently to public NTP pool servers over the NAT adapter (already confirmed working

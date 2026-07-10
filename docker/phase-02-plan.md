@@ -53,7 +53,7 @@ stats page on `:8404`).
 | Item | Value | Why |
 |---|---|---|
 | App container names | `app1`, `app2` | Matches naming already used in the fallback single-VM IP table in network-plan.md — no new naming scheme to learn. |
-| App image | `traefik/whoami` (official, tiny Go HTTP server) | Not building custom app code (PROJECT_BRIEF.md non-goal: "not an app project"). `whoami` responds on any path with plaintext body including its own `Hostname:` — this is what lets `curl` prove *which* backend answered, without writing a single line of app code. |
+| App image | `traefik/whoami` (official, tiny Go HTTP server) | Not building custom app code — this project is scoped as infrastructure/platform work, not an app project. `whoami` responds on any path with plaintext body including its own `Hostname:` — this is what lets `curl` prove *which* backend answered, without writing a single line of app code. |
 | App port (internal) | `80` inside each container, not published to the host | Backends should only be reachable through the LB, matching how a real edge/backend split works — also removes the temptation to accidentally curl a backend directly and call it "the load balancer working." |
 | LB container name | `lb` | Same fallback-table naming reuse as `app1`/`app2`. |
 | LB image | `haproxy:2.8-alpine` (official) | Small, well-documented, matches Ubuntu-package version conceptually (this is the Docker Compose implementation of the "HAProxy on sre-node-1" design). |

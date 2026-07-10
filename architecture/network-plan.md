@@ -1,8 +1,8 @@
 # Network Plan — Phase 1
 
-Status: **design only** — these tables define the target state. Nothing below has been
-created yet; actual VM creation happens as a follow-up action (see TODO.md), tracked
-separately from this design doc.
+Status: **as-built** — this started as a design-only document before any VM existed;
+every IP, port, and hostname below has since been created and confirmed against the
+real, running lab (see the "Confirmed" annotations throughout).
 
 ## Hostname table
 
@@ -72,7 +72,7 @@ Docker bridge network `sre-lab`, subnet `172.20.0.0/24` (Compose-managed, not ye
 
 Final LB choice (HAProxy vs Nginx) and DNS choice (dnsmasq vs bind9) are recorded as
 decisions in [DECISIONS.md](../DECISIONS.md) during Phase 2 and Phase 5 respectively —
-this table uses the current default assumptions from PROJECT_BRIEF.md.
+this table reflects those final choices.
 
 ## Service placement summary
 
@@ -123,8 +123,7 @@ DECISIONS.md.
 ```
 
 This is intentionally simple and matches how many real small environments bootstrap name
-resolution before central DNS exists — a legitimate interview talking point (see
-INTERVIEW_NOTES.md).
+resolution before central DNS exists.
 
 **Confirmed:** both VMs have this exact `/etc/hosts` block applied, and `ping sre-node-1`
 / `ping sre-node-2` (by hostname, not just IP) succeed in both directions — see

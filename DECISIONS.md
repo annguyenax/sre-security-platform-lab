@@ -21,8 +21,8 @@ Format:
 **Options considered:** Build everything in one pass vs. phase-by-phase with explicit
 memory files.
 
-**Decision:** Phase-by-phase, with dedicated project memory files (this file,
-AGENT_PROGRESS.md, PROJECT_BRIEF.md, TODO.md, INTERVIEW_NOTES.md) maintained continuously.
+**Decision:** Phase-by-phase, with a dedicated decisions log (this file) and a private
+internal progress log maintained continuously throughout the build.
 
 **Why:** Keeps the project interview-explainable at every step, avoids over-engineering,
 and produces a verifiable trail of what was actually built vs. planned.
@@ -157,7 +157,7 @@ doesn't need yet.
 
 **Revisit if:** A later phase needs TLS termination or serving static content directly
 from the edge node — at that point Nginx (or adding Nginx in front of HAProxy) might be
-reconsidered, but that's out of scope for the current project scope in PROJECT_BRIEF.md.
+reconsidered, but that's out of this project's current scope.
 
 ---
 
@@ -219,7 +219,7 @@ or skip it for now.
 
 **Decision:** Skip cAdvisor for the Phase 3 baseline.
 
-**Why:** PROJECT_BRIEF's success criteria only requires host-level CPU/memory/disk plus
+**Why:** This project's success criteria only require host-level CPU/memory/disk plus
 HTTP latency/error rate dashboards — both already covered by `node_exporter` (host) and
 HAProxy's built-in metrics (request-level). Adding cAdvisor now would mean another
 container and port to run and explain without a concrete dashboard requirement driving
@@ -316,7 +316,7 @@ interview-explainable." `/etc/hosts` stays in place as a fallback and as a legit
 example of a DNS-resolution failure mode (see `troubleshooting/case-04`), not removed.
 
 **Revisit if:** A later phase needs DNS features `dnsmasq` doesn't support well (e.g. real
-zone delegation, DNSSEC) — none are anticipated given PROJECT_BRIEF's scope.
+zone delegation, DNSSEC) — none are anticipated given this project's scope.
 
 ---
 
@@ -329,13 +329,13 @@ syncing independently to public NTP pool servers over the already-verified NAT/i
 path. No internal NTP server hierarchy is being built — both nodes are simple NTP
 clients.
 
-**Why:** `chrony` is the tool explicitly named in the target JD ("NTP/chrony"), and it
-handles re-converging after a clock gap (e.g. a suspended/powered-off VM) better than
-`timesyncd`'s simpler algorithm — directly relevant since this lab's VMs were found
-powered off once already, during Phase 4B. `systemd-timesyncd` would have been "good
-enough" in the abstract, but doesn't match the JD keyword and is the weaker choice for a
-project whose VMs have already demonstrated they get suspended/restarted between
-sessions.
+**Why:** `chrony` is the tool most commonly named in SRE/infrastructure job postings for
+this exact responsibility ("NTP/chrony"), and it handles re-converging after a clock gap
+(e.g. a suspended/powered-off VM) better than `timesyncd`'s simpler algorithm — directly
+relevant since this lab's VMs were found powered off once already, during Phase 4B.
+`systemd-timesyncd` would have been "good enough" in the abstract, but doesn't match
+common job-posting terminology and is the weaker choice for a project whose VMs have
+already demonstrated they get suspended/restarted between sessions.
 
 **Revisit if:** Outbound UDP 123 turns out to be blocked in this network in a way that
 can't be fixed, forcing a fallback to `timesyncd` or a different sync strategy.
@@ -358,7 +358,7 @@ redundant second DNS server would be over-engineering for a 2-node lab with no
 high-availability requirement on DNS itself.
 
 **Revisit if:** `sre-node-2` becomes a single point of failure that matters for a later
-phase's demonstration goals — not anticipated given PROJECT_BRIEF's scope.
+phase's demonstration goals — not anticipated given this project's scope.
 
 ---
 
@@ -473,9 +473,9 @@ inventory + read-only validation + drift detection only, treat enforcement as a 
 optional extension.
 
 **Decision:** (b) — Phase 8's baseline is read-only. No playbook in this baseline
-installs a package, writes a config file, or restarts a service. `PROJECT_BRIEF.md`'s
-"Ansible can reproduce VM configuration from scratch" success criterion is deferred to a
-later, explicitly optional phase, not attempted now.
+installs a package, writes a config file, or restarts a service. The broader goal of
+"Ansible can reproduce VM configuration from scratch" is deferred to a later, explicitly
+optional phase, not attempted now.
 
 **Why:** The lab is already healthy — Phases 2 through 5 were built and verified by hand,
 and Phase 7 already proved out fast read-only health checks. Having Ansible immediately
@@ -536,8 +536,8 @@ itself produces concrete evidence justifying them.
 1.9 GB free — still limited. A security scanner or CIS automation tool adds an install
 and typically a sizable rule database/report for a 2-node lab that a manual, targeted
 audit covering the same 12 categories can match without the extra footprint, and a
-hand-written audit is more directly explainable line-by-line in an interview (matching
-CLAUDE.md's over-engineering guardrail). `fail2ban` and `auditd` are both reasonable,
+hand-written audit is more directly explainable line-by-line and matches this project's
+own guardrail against over-engineering. `fail2ban` and `auditd` are both reasonable,
 common tools in general, but `auditd` specifically produces verbose, continuous logs that
 could refill the disk space just freed up if enabled without a sizing plan, and
 `fail2ban` would be a solution without a confirmed problem unless the Phase 9B auth-log
@@ -546,4 +546,4 @@ audit actually shows repeated failed SSH attempts.
 **Revisit if:** Phase 9B's audit finds real evidence of brute-force SSH attempts
 (`fail2ban` would then be justified) or a concrete compliance/audit-trail requirement
 emerges that only `auditd` can satisfy (with a disk-sizing plan attached) — neither is
-anticipated given `PROJECT_BRIEF.md`'s scope.
+anticipated given this project's scope.

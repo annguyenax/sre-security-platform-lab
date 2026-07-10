@@ -147,7 +147,7 @@ ansible sre-node-1 -m setup -i ansible/inventory.ini -a "filter=ansible_python*"
 
 | Root cause | Fix |
 |---|---|
-| Python 3 genuinely missing | This would need a `sudo apt install python3` on the affected node — user-run, per the no-sudo-by-agent rule, same as every package install since Phase 3 |
+| Python 3 genuinely missing | This would need a `sudo apt install python3` on the affected node — run manually, same as every package install since Phase 3 |
 | Wrong interpreter path guessed | Set `ansible_python_interpreter=/usr/bin/python3` explicitly for that host in `inventory.ini` |
 
 ---
@@ -160,8 +160,8 @@ committed to a baseline that never needs `become: true`.
 
 ### Why this matters more than a normal bug
 
-This is the Ansible-specific version of the project's standing "the agent never runs
-`sudo`" rule (see `CLAUDE.md`). If a validation task actually needs `become: true` to
+This is the Ansible-specific version of the project's standing "never run `sudo`
+through automation" rule. If a validation task actually needs `become: true` to
 succeed, that's a sign the *check itself* was designed wrong for this project's
 constraints — not a case where adding `become: true` and moving on is the right fix.
 

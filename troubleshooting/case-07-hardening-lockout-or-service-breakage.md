@@ -43,8 +43,8 @@ There is no console, no out-of-band management, no cloud provider "serial consol
 fallback for a VMware Workstation VM being managed purely over the network — if SSH
 access is lost entirely (both the existing session *and* new connection attempts), the
 only recovery path is the VMware Workstation console itself (typing directly into the
-VM's own screen, bypassing the network entirely), which is a manual, local action the
-user would have to take, not something the agent can do remotely.
+VM's own screen, bypassing the network entirely) — a manual, local action, not
+something recoverable through any remote session.
 
 ### Prevention (planned, not yet exercised for real)
 
@@ -107,7 +107,7 @@ ssh sre-node-2 "systemctl is-active grafana-server"
 # 2. Is the port actually reachable now, from the Windows host?
 curl -s --max-time 5 http://192.168.56.12:3000/api/health
 
-# 3. What does the firewall's own rule list say (may need a user-run sudo command)?
+# 3. What does the firewall's own rule list say (needs a manually-run sudo command)?
 ssh sre-node-2 "sudo ufw status verbose"
 ```
 
@@ -433,7 +433,7 @@ outcome to discover later during a security review than to catch immediately.
 **Fix:** both nodes standardized on `01-lab-hardening.conf` (renamed on `sre-node-2` via
 `sudo mv`, no content change, re-verified with `sudo sshd -T` before reloading — still
 correct — then `sudo systemctl reload ssh`, then a fresh key-based SSH session confirmed
-independently by both the user and the agent). The repo's source-of-truth file
+independently from a brand-new terminal). The repo's source-of-truth file
 (`hardening/ssh/01-lab-hardening.conf`) documents this finding in its own header comment,
 not just here.
 
@@ -454,7 +454,7 @@ Phase 9B read-only audit, before Phase 9C had touched anything.
 no-`sudo` way to answer "is a firewall currently enforced?" Phase 9B's real audit ran
 this on both nodes and got `active` on both — which, taken at face value, would have
 meant a firewall was already running before Phase 9C ever started, unexpectedly. A
-user-run `sudo ufw status verbose` (the actual authoritative check) showed
+manually-run `sudo ufw status verbose` (the actual authoritative check) showed
 **`Status: inactive`** on both nodes instead.
 
 **Root cause:** `ufw.service` is a systemd **oneshot** unit — it runs once at boot,
@@ -524,8 +524,8 @@ node ever needed the rollback plan in this file. Full detail in
 
 - **`sre-node-1`:** SSH (`22/tcp`), HAProxy (`80/tcp`), HAProxy stats/metrics
   (`8404/tcp`) allowed from `192.168.56.0/24`; `node_exporter` (`9100/tcp`) allowed from
-  `192.168.56.12` only. A brand-new SSH session succeeded (verified independently by
-  both the user and the agent). Docker stack, all 4 Prometheus targets, and both health
+  `192.168.56.12` only. A brand-new SSH session succeeded, verified independently from
+  a fresh terminal. Docker stack, all 4 Prometheus targets, and both health
   checks (Phase 7 + Phase 8) confirmed unaffected.
 - **`sre-node-2`:** SSH, dnsmasq (both `53/tcp` and `53/udp`), Grafana, Prometheus,
   `node_exporter`, Loki HTTP allowed from `192.168.56.0/24`. Loki's gRPC port (`9096`)

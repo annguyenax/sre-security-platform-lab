@@ -50,8 +50,8 @@ what happened.
 ## 4. What is intentionally not production-grade
 
 This project explicitly does not use Kubernetes, a public cloud provider, Terraform, or
-any CI/CD pipeline — all out of scope by design, not by oversight (see
-`PROJECT_BRIEF.md`'s non-goals). There is no high-availability path for the
+any CI/CD pipeline — all out of scope by design, not by oversight. There is no
+high-availability path for the
 observability node itself (`sre-node-2`) — if it goes down, monitoring, logging, DNS,
 and the Ansible control node all go down together, a real single point of failure
 accepted for a 2-node lab's scope. One Docker/UFW interaction question — whether

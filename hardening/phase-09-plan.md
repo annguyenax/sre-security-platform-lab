@@ -42,11 +42,12 @@ work, gated on the audit being done first.
   `~/.ssh/authorized_keys`, `sshd_config`) are correct — the same principle already
   applied inside this project's own automation (no `sudo` through SSH automation),
   extended to the OS itself.
-- **Prepare for production-like operations.** `PROJECT_BRIEF.md`'s success criterion #7
-  calls for "a documented OS hardening pass (with before/after evidence)" — this is also
-  the JD-relevant skill itself ("OS hardening" is an explicit keyword), and the
-  read-audit-first, change-one-thing-at-a-time discipline mirrors how a real production
-  hardening pass should be run, not a checklist applied blindly all at once.
+- **Prepare for production-like operations.** This project's success criteria call for
+  "a documented OS hardening pass (with before/after evidence)" — this is also a skill
+  commonly named in SRE/infrastructure job postings ("OS hardening" is a frequent
+  keyword), and the read-audit-first, change-one-thing-at-a-time discipline mirrors how a
+  real production hardening pass should be run, not a checklist applied blindly all at
+  once.
 
 ## 2. Phase 9 baseline: three sub-phases, not one
 
@@ -79,7 +80,7 @@ flagged explicitly rather than assumed away.
 | 8 | Package update status | `apt list --upgradable` | No |
 | 9 | Disk usage | `df -h` | No |
 | 10 | Critical file permissions | `ls -l /etc/shadow /etc/ssh/sshd_config ~/.ssh/authorized_keys ~/.ssh` | No — checking *permission bits* doesn't need to read `/etc/shadow`'s contents |
-| 11 | Failed login/auth logs | First check group membership (`groups`/`id`) — Ubuntu restricts `/var/log/journal` reads to the `adm`/`systemd-journal` groups; if the `sre` user is already in one of those, `journalctl -u ssh` works with no `sudo`. If not, this is another read that would need a one-time user-run `sudo journalctl` | **Possibly**, depends on group membership — checked first, not assumed |
+| 11 | Failed login/auth logs | First check group membership (`groups`/`id`) — Ubuntu restricts `/var/log/journal` reads to the `adm`/`systemd-journal` groups; if the `sre` user is already in one of those, `journalctl -u ssh` works with no `sudo`. If not, this is another read that would need a one-time manual `sudo journalctl` | **Possibly**, depends on group membership — checked first, not assumed |
 | 12 | Running processes overview | `ps aux` | No |
 
 **Honesty note carried over from every prior phase's audit-style checks (e.g. Phase 1's
@@ -161,7 +162,7 @@ running an NTP server themselves, so this needs an outbound allow, never an inbo
 - **Phase 9A (this document): plan only.** No firewall tool has been installed or
   enabled. This section defines the *strategy*, not a ruleset ready to apply.
 - **Phase 9B: audit current exposure.** Confirm via `systemctl is-active ufw` (and,
-  if needed, a user-run `sudo ufw status verbose`) whether any firewall is currently
+  if needed, a manually-run `sudo ufw status verbose`) whether any firewall is currently
   enforced at all, and independently re-verify §5's port table against real `ss -tulnp`
   output — don't assume the plan's port list is still 100% accurate without checking.
 - **Phase 9C: `ufw` may be enabled only after the exact allow-rule set is written down
@@ -191,7 +192,7 @@ running an NTP server themselves, so this needs an outbound allow, never an inbo
 | `enabled-services.txt` | `systemctl list-unit-files --state=enabled` (both nodes) |
 | `ssh-config-review.txt` | `cat /etc/ssh/sshd_config` + notes on `PasswordAuthentication`/`PermitRootLogin`/`PubkeyAuthentication` (both nodes) |
 | `users-sudo-review.txt` | `cut -d: -f1,3 /etc/passwd`, `getent group sudo` (both nodes) |
-| `firewall-status.txt` | `systemctl is-active ufw` (+ user-run `sudo ufw status verbose` if active) (both nodes) |
+| `firewall-status.txt` | `systemctl is-active ufw` (+ manually-run `sudo ufw status verbose` if active) (both nodes) |
 | `package-update-check.txt` | `apt list --upgradable` (both nodes) |
 | `auth-log-review.txt` | `journalctl -u ssh` (or the equivalent, depending on #11's group-membership finding) (both nodes) |
 | `hardening-audit-summary.md` | Written by hand after Phase 9B, summarizing all 12 categories' findings across both nodes, plus a recommended, justified Phase 9C candidate list (not all of §4's candidates may turn out to be needed) |
@@ -240,8 +241,8 @@ would meaningfully add to that pressure:
   rule databases and produce sizable reports; Phase 9B's manual, targeted audit (§3)
   covers the same 12 categories a scanner would flag, without an extra install.
 - **No CIS benchmark automation yet** — same reasoning: valuable in a larger production
-  fleet, but for a 2-node lab, the manual audit is both lighter and more
-  interview-explainable line by line (matching CLAUDE.md's "avoid over-engineering" rule).
+  fleet, but for a 2-node lab, the manual audit is both lighter and easier to explain
+  line by line, matching this project's own "avoid over-engineering" guardrail.
 - **No `fail2ban` unless justified later** — `fail2ban` is a reasonable, common tool, but
   it needs its own log-parsing state and daemon; without evidence of actual repeated
   failed SSH attempts from the Phase 9B audit (#11), installing it now would be a
@@ -276,7 +277,7 @@ Vì SSH là **con đường duy nhất** để quản lý 2 máy ảo trong lab 
 không có bàn phím cắm trực tiếp vào máy ảo. Nếu tắt đăng nhập bằng mật khẩu (password
 login) trong khi việc đăng nhập bằng khóa SSH (key-based) chưa được xác nhận hoạt động
 đúng, hoặc bật tường lửa (firewall) mà quên cho phép cổng 22 (SSH) trước, thì **sẽ không
-còn cách nào để vào lại máy ảo đó nữa** — kể cả agent hay chính người dùng. Đây là lý do
+còn cách nào để vào lại máy ảo đó nữa** — dù có cố gắng thế nào đi nữa. Đây là lý do
 Phase 9 tách "chỉ đọc, kiểm tra trước" (Phase 9B) ra khỏi "thực sự thay đổi" (Phase 9C),
 và luôn giữ 1 phiên SSH đang mở làm "lưới an toàn" trước khi thử bất kỳ thay đổi rủi ro nào.
 

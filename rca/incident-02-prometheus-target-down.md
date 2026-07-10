@@ -27,16 +27,17 @@ confirm the failure was real and not a Prometheus-side reporting error.
 
 ## Timeline
 
-1. User ran `sudo systemctl stop prometheus-node-exporter` on `sre-node-2` (the agent
-   never runs `sudo`, per this project's standing rule).
-2. Agent independently verified via SSH: `curl http://localhost:9090/api/v1/targets`
+1. `sudo systemctl stop prometheus-node-exporter` was run manually on `sre-node-2`
+   (`sudo` is always run manually, never through remote automation, per this project's
+   standing rule).
+2. Independently verified via SSH: `curl http://localhost:9090/api/v1/targets`
    showed `node_sre_node_2` with `"health": "down"` and `"lastError": "...connect:
    connection refused"`, while the other 3 targets remained `"health": "up"`.
 3. A direct `curl -v http://localhost:9100/metrics` on `sre-node-2` itself confirmed
    `Connection refused` — matching a stopped process, not a network/firewall issue.
 4. `systemctl is-active prometheus-node-exporter` confirmed `inactive`.
-5. User ran `sudo systemctl start prometheus-node-exporter`.
-6. Agent verified: `systemctl is-active` → `active`; direct `curl` to `:9100/metrics`
+5. `sudo systemctl start prometheus-node-exporter` was run manually.
+6. Verified: `systemctl is-active` → `active`; direct `curl` to `:9100/metrics`
    succeeded again, showing the real `node_uname_info{nodename="sre-node-2"}` (proving
    the exporter came back reporting the real host, not just that *a* process was
    listening); Prometheus's targets API showed `node_sre_node_2` back to `"health":

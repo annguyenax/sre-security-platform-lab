@@ -66,10 +66,10 @@ Prometheus (on `sre-node-2`) scrapes across the host-only network to `sre-node-1
 
 | Exporter | Included? | Why |
 |---|---|---|
-| `node_exporter` on `sre-node-1` | Yes (Docker, `quay.io/prometheus/node-exporter:latest`, host-namespace config — see §4a) | Host CPU/memory/disk/network metrics for the edge node — required by PROJECT_BRIEF success criteria. |
-| `node_exporter` on `sre-node-2` | Yes (native systemd) | Same host-level metrics for the monitoring node itself — "who watches the watcher." Not in the original `network-plan.md` port table (which only listed it for `sre-node-1`); this plan extends it to `sre-node-2` too, flagged as a doc gap to reconcile in Phase 3B (see TODO.md). |
+| `node_exporter` on `sre-node-1` | Yes (Docker, `quay.io/prometheus/node-exporter:latest`, host-namespace config — see §4a) | Host CPU/memory/disk/network metrics for the edge node — required by this project's success criteria. |
+| `node_exporter` on `sre-node-2` | Yes (native systemd) | Same host-level metrics for the monitoring node itself — "who watches the watcher." Not in the original `network-plan.md` port table (which only listed it for `sre-node-1`); this plan extends it to `sre-node-2` too, a doc gap reconciled in Phase 3B. |
 | HAProxy metrics | Yes, via **HAProxy's built-in Prometheus exporter** (not a separate exporter container) | `haproxy:2.8-alpine` (already running) ships a native Prometheus exporter service, enabled with one line in `haproxy.cfg`. This gives backend up/down and request-distribution metrics — directly reusable for the "HAProxy/backend health" dashboard panel — without deploying a second tool (the community `haproxy-exporter` sidecar) just to translate the first tool's CSV stats output. See DECISIONS.md. |
-| cAdvisor | **No, not in this baseline** | Would add per-container CPU/mem granularity, but PROJECT_BRIEF's success criteria only requires host-level CPU/memory/disk + HTTP latency/error rate — both already covered by `node_exporter` + HAProxy metrics. Adding cAdvisor now would be another container/port to run and explain without a concrete dashboard requirement driving it — conflicts with "avoid over-engineering." Revisit only if a later phase (e.g. Phase 10 RCA) needs per-container attribution. |
+| cAdvisor | **No, not in this baseline** | Would add per-container CPU/mem granularity, but this project's success criteria only require host-level CPU/memory/disk + HTTP latency/error rate — both already covered by `node_exporter` + HAProxy metrics. Adding cAdvisor now would be another container/port to run and explain without a concrete dashboard requirement driving it — conflicts with "avoid over-engineering." Revisit only if a later phase (e.g. Phase 10 RCA) needs per-container attribution. |
 
 ### 4a. Why containerized `node_exporter` needs host-namespace access (sre-node-1)
 
@@ -104,7 +104,7 @@ alone doesn't prove the host-namespace access is configured correctly.
 | Prometheus | sre-node-2 | `9090` | Matches `network-plan.md`'s existing reservation. |
 | Grafana | sre-node-2 | `3000` | Matches `network-plan.md`'s existing reservation. |
 | `node_exporter` | sre-node-1 | `9100` | Matches `network-plan.md`'s existing reservation. |
-| `node_exporter` | sre-node-2 | `9100` | **New** — not in the original port table; to be added in Phase 3B (see §8/TODO.md). |
+| `node_exporter` | sre-node-2 | `9100` | **New** — not in the original port table; added in Phase 3B (see §8). |
 | HAProxy Prometheus metrics | sre-node-1 | `8404` (path `/metrics`) | Reuses the existing stats port already reserved — no new port, just a new path on it. |
 
 ## 6. Prometheus scrape targets (planned `prometheus.yml`, not created yet)

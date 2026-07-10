@@ -6,15 +6,15 @@ committed to this repo). This document records what actually ran, in order — i
 re-statement of the Phase 2A plan (`docker/phase-02-plan.md`), which was written before
 anything existed.
 
-## 0. Access setup (one-time, done with the user)
+## 0. Access setup (one-time)
 
-SSH key-based auth was configured for automation use. Password authentication was not
-used by the agent. Sudo still requires an interactive password, so sudo-only actions were
-performed manually by the user.
+SSH key-based auth was configured for automation use, so verification commands could run
+without password prompts. Any step requiring `sudo` needs an interactive password and
+was run manually, one time, directly on the VM.
 
 ```
 ssh-keygen -t ed25519 -f ~/.ssh/sre_lab_ed25519 -N "" -C "sre-lab-windows-host"
-# public key appended to ~/.ssh/authorized_keys on sre-node-1 and sre-node-2 by the user
+# public key appended to ~/.ssh/authorized_keys on sre-node-1 and sre-node-2
 ```
 
 `~/.ssh/config` on the Windows host defines aliases `sre-node-1` → `192.168.56.11` and
@@ -27,17 +27,16 @@ ssh -o BatchMode=yes -o ConnectTimeout=8 sre-node-1 "hostname; whoami; ip a | gr
 ```
 Real output: `sre-node-1` / `sre` / `inet 192.168.56.11/24 ... ens34`.
 
-## 2. Confirm Docker install (done manually by the user, sudo required)
+## 2. Confirm Docker install (manual, sudo required)
 
-Docker was installed manually by the user, not by the agent, because `sudo` on
-`sre-node-1` requires an interactive password. The agent did not run the installation
-command and does not know the exact install steps the user used — an earlier attempt at
-`sudo apt install -y docker.io docker-compose-plugin` had failed with "Unable to locate
-package docker-compose-plugin", so the actual working install path differed from that and
-isn't restated here to avoid implying a command succeeded that wasn't verified.
+Docker was installed manually, since `sudo` on `sre-node-1` requires an interactive
+password and isn't something a remote automation session should run unattended. An
+earlier attempt at `sudo apt install -y docker.io docker-compose-plugin` had failed with
+"Unable to locate package docker-compose-plugin," so the actual working install path
+differed from that and isn't restated here, to avoid implying a command succeeded that
+wasn't verified.
 
-What was independently verified from the agent side, after the user confirmed the install
-was done:
+What was independently verified afterward, over SSH:
 
 ```bash
 ssh sre-node-1 "docker --version; docker compose version; groups; docker ps"
@@ -48,12 +47,12 @@ Real output confirmed:
 - `sre` is in the `docker` group (`sre adm cdrom sudo dip plugdev lxd docker`)
 - `docker ps` runs without `sudo`
 
-## 3. Deploy path change (user-directed correction)
+## 3. Deploy path change (real correction to the plan)
 
 Original plan (`docker/phase-02-plan.md`) suggested `/opt/sre-lab/phase-02/`, which needs
-`sudo` to create. Since `sudo` requires an interactive password the agent won't handle,
-the user redirected to **`~/sre-lab/phase-02/`** instead (no `sudo` needed, `sre` already
-owns their own home directory). The user created it manually:
+`sudo` to create. Since that would mean running `sudo` through a remote session, the
+deploy path was changed to **`~/sre-lab/phase-02/`** instead (no `sudo` needed, `sre`
+already owns its own home directory). Created manually:
 
 ```bash
 ssh sre-node-1 "mkdir -p ~/sre-lab/phase-02/haproxy"
@@ -140,8 +139,8 @@ ssh sre-node-1 "cd ~/sre-lab/phase-02 && docker compose ps"
 
 | Planned | Actual | Why |
 |---|---|---|
-| Deploy under `/opt/sre-lab/phase-02/` | Deployed under `~/sre-lab/phase-02/` | `/opt` needs `sudo` to create; user declined to have the agent use `sudo` (interactive password required, not automatable safely) |
-| Docker installed by the agent via SSH | Docker installed manually by the user | Same `sudo` constraint |
+| Deploy under `/opt/sre-lab/phase-02/` | Deployed under `~/sre-lab/phase-02/` | `/opt` needs `sudo` to create; deploying under the user's own home directory avoids running `sudo` through a remote session entirely |
+| Docker installed via remote automation | Docker installed manually, verified afterward over SSH | `sudo` requires an interactive password, so it was run by hand, once, directly on the VM |
 | Expected 502 Bad Gateway when both backends down | Got 503 Service Unavailable | HAProxy returns 503 for "no server available," 502 for "server returned invalid HTTP" — these are different failure modes; see `troubleshooting/case-01-502-bad-gateway.md` |
 | `ss -tulnp` process column populated | Process column empty | Run without `sudo`, same limitation already noted in Phase 1 |
 

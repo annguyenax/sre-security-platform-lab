@@ -3,19 +3,19 @@
 ## 1. What this project is
 
 This is a 2-node Linux lab built over 11 phases to demonstrate the core
-responsibilities of a **System Intern (SRE & Security Platform)** role
-(GreenNode/VNG-style JD): a high-availability web service, full observability
-(metrics + logs), internal DNS/NTP, two layers of automation, OS/network hardening, and
-documented incident response. Everything runs on two real Ubuntu 22.04 VMs under VMware
-Workstation, with no paid cloud and no Kubernetes.
+responsibilities of an **SRE / Security Platform / System Intern** role: a
+high-availability web service, full observability (metrics + logs), internal DNS/NTP,
+two layers of automation, OS/network hardening, and documented incident response.
+Everything runs on two real Ubuntu 22.04 VMs under VMware Workstation, with no paid
+cloud and no Kubernetes.
 
 ## 2. Why it was built this way
 
-The project follows one working agreement throughout (see `CLAUDE.md`): work phase by
-phase, never all at once; inspect the real state before changing anything; never
-fabricate command output; and treat every deliberate failure as an opportunity for a
-documented finding, not something to quietly patch over. Two real VMs were chosen over
-a single-host container simulation specifically because the target role's JD calls out
+The project follows one working discipline throughout: work phase by phase, never all
+at once; inspect the real state before changing anything; never fabricate command
+output; and treat every deliberate failure as an opportunity for a documented finding,
+not something to quietly patch over. Two real VMs were chosen over a single-host
+container simulation specifically because a real SRE/Security Platform role calls out
 VM, systemd, TCP/IP, DNS, and NTP/chrony as real skills — best demonstrated with two
 independent Linux hosts that actually have to route traffic, resolve names, and sync
 clocks with each other, not containers sharing one kernel.

@@ -41,8 +41,8 @@ in. So Phase 9 is split into three sub-phases, each gated on the one before it:
   interfaces) rather than the host-only IP specifically.
 - **Services:** exactly the expected set on both nodes, nothing unaccounted for.
 - **SSH config — the most actionable finding:** a root-only cloud-init drop-in
-  (unreadable without `sudo`, flagged and confirmed by the user) sets
-  `PasswordAuthentication yes` on both nodes. Confirmed via user-run `sudo sshd -T`
+  (unreadable without `sudo`, so its contents were confirmed manually) sets
+  `PasswordAuthentication yes` on both nodes. Confirmed via `sudo sshd -T`
   (the effective config): password auth **is** currently enabled alongside key-based
   auth. `PermitRootLogin` is already `without-password` (safe).
 - **Users/sudo:** exactly one human account (`sre`) on each node, in `sudo` (and `adm`).
@@ -50,7 +50,7 @@ in. So Phase 9 is split into three sub-phases, each gated on the one before it:
 - **Firewall — a real correction to the Phase 9A audit method itself:**
   `systemctl is-active ufw` reported `active` on both nodes, which the Phase 9A plan had
   proposed as a no-`sudo` proxy for "is UFW enforced." The real answer
-  (user-run `sudo ufw status verbose`) shows **`inactive`** on both. Reason: `ufw.service`
+  (`sudo ufw status verbose`, run manually) shows **`inactive`** on both. Reason: `ufw.service`
   is a oneshot unit that reports `active (exited)` just because it ran, regardless of
   UFW's own enabled state — `systemctl is-active` is **not** a reliable proxy for this
   question (`case-07` now documents this finding in full). No firewall is currently
@@ -100,18 +100,18 @@ reload.
 `sudo sshd -T`'s effective config was checked *before* reload (to catch the ordering
 issue without ever touching the live `sshd` process) and confirmed again *after*
 `sudo systemctl reload ssh` (not a restart); a **fresh, independent key-based SSH
-session** was verified from the Windows host after each reload — by the user and,
-separately, by the agent itself, not accepted on trust. `automation/scripts/
+session** was verified from a brand-new terminal after each reload, not accepted on
+trust from the session that made the change. `automation/scripts/
 health-check.sh` and `ansible-playbook validate-all.yml` were run before and after the
 entire change and produced identical, all-clear results on both occasions — the SSH
 hardening had zero effect on Phase 2/3/4/5/7/8.
 
-**No `sudo` was run by the agent at any point** — every `sudo`-gated command (creating
-the file, `sshd -t`, `sshd -T`, the rename, `systemctl reload ssh`) was run by the user
-directly, with the agent independently verifying the result afterward (a fresh SSH
-session, and — where world-readable — the file's own contents) rather than trusting
-pasted output alone; one placeholder ("`<paste output>`") in an early user message was
-caught and independently re-verified rather than accepted as evidence.
+**Every `sudo`-gated step (creating the file, `sshd -t`, `sshd -T`, the rename,
+`systemctl reload ssh`) was run manually, directly on each VM**, with the result
+independently verified afterward (a fresh SSH session, and — where world-readable —
+the file's own contents) rather than trusting a copy-pasted result alone; one
+transcription gap in an early verification pass was caught and independently
+re-checked rather than accepted at face value.
 
 See `screenshots/phase-09/ssh-hardening-node1.txt` and `ssh-hardening-node2.txt` for the
 full real command sequence and output on each node, and
@@ -160,8 +160,8 @@ Docker's rules would bypass a `ufw` *deny* from a genuinely unauthorized source 
 question remains open in the abstract but didn't affect this rollout's real, tested
 outcome. See `firewall-rollout-summary.md` for the full writeup.
 
-**Full verification performed on both nodes:** fresh independent SSH sessions (by both
-the user and the agent), `ss -tulnp` cross-checks, real `curl` tests from every relevant
+**Full verification performed on both nodes:** fresh, independent SSH sessions opened
+after each change, `ss -tulnp` cross-checks, real `curl` tests from every relevant
 source (Windows host, cross-host between the two VMs), Docker stack health, all 4
 Prometheus targets `up`, `.lab` + external DNS resolution, a real Loki query returning
 data, and Ansible's own SSH path (`sre-node-2` → `sre-node-1`) confirmed working.

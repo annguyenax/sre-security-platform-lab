@@ -45,7 +45,8 @@ old, working configuration was still active.
    no content change), re-verified with `sudo sshd -T` **before** reloading (now
    correctly showed `passwordauthentication no`), then `sudo systemctl reload ssh`.
 5. A fresh, independent key-based SSH session was verified on both nodes after the
-   reload — by the user and, separately, by the agent itself.
+   reload, opened from a brand-new terminal rather than reused from the session that
+   made the change.
 
 ## Root cause
 

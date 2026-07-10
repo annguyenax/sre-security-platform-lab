@@ -7,7 +7,8 @@ Centralized logging — **Loki + Grafana Alloy** (Promtail explicitly excluded, 
 design.
 **Phase 4B (implementation) done** — deployed and verified for real across both nodes.
 Evidence under [../screenshots/phase-04/](../screenshots/phase-04/); real commands and
-results in `AGENT_PROGRESS.md`'s Phase 4 entry.
+results in [docs/final-project-summary.md](../docs/final-project-summary.md)'s Phase 4
+entry.
 
 ## What runs where (real, verified)
 

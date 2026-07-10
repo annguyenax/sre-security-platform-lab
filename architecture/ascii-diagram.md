@@ -6,8 +6,8 @@ from Phase 1, before anything existed, and listed several still-open tool choice
 one of those choices has since been made, built, and verified with real evidence across
 Phases 2–9 — this version reflects the actual, final stack, not the original options
 list. See [DECISIONS.md](../DECISIONS.md) for why each tool was chosen over its
-alternative, and [AGENT_PROGRESS.md](../AGENT_PROGRESS.md) for the phase that built and
-verified it.
+alternative, and [docs/final-project-summary.md](../docs/final-project-summary.md) for
+the phase that built and verified it.
 
 ## Primary mode: 2 Ubuntu VMs (as built)
 

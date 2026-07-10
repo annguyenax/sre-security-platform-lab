@@ -144,7 +144,7 @@ Phase 4B, not vague guidance:
   or later. If a future need arises to filter on one of those, it stays in the log line
   body and gets filtered with a LogQL text/regex match, not a label.
 - **Storage backend: local filesystem**, not object storage (S3/GCS) — no extra
-  infrastructure, matches "no paid cloud services" from PROJECT_BRIEF.md.
+  infrastructure, matches this project's "no paid cloud services" constraint.
 - **Ingestion limits kept at conservative defaults** (`ingestion_rate_mb`,
   `ingestion_burst_size_mb`) — not raised, since this lab's log volume is intentionally
   small (2–3 containers, 2 hosts' journals).
@@ -260,7 +260,7 @@ Phases 2B/3B):**
 sudo apt update
 sudo apt install -y loki alloy
 # Alloy's config file (/etc/alloy/config.alloy) will need sudo to write — content
-# provided by the agent, applied by the user, same pattern as prometheus.yml in Phase 3B.
+# drafted in this repo, applied manually, same pattern as prometheus.yml in Phase 3B.
 sudo systemctl enable --now loki
 sudo systemctl enable --now alloy
 ```

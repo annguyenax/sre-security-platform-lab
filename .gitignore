@@ -10,3 +10,16 @@ screenshots/raw/
 secrets/
 *.pem
 *.key
+id_rsa*
+id_ed25519*
+*.ppk
+.ansible/
+ansible/*.retry
+Thumbs.db
+desktop.ini
+notes-local/
+internal/
+screenshots/unreviewed/
+*.draft.md
+
+_private_learning_archive/

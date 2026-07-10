@@ -2,8 +2,8 @@
 
 Status: **Phase 7A (planning) done. Phase 7B (implementation) done** — all scripts
 written, run for real from the Windows host, and verified. See `automation/README.md`
-and `AGENT_PROGRESS.md` for the real results; the rest of this document is preserved as
-the original design record.
+and `docs/final-project-summary.md` for the real results; the rest of this document is
+preserved as the original design record.
 
 **Folder boundary — plan vs. what actually happened:** this planning document originally
 said the actual scripts would go in **`scripts/`** — the folder Phase 0's skeleton had
@@ -39,10 +39,10 @@ explicitly rather than quietly edited away.
 - **Reduces human error.** Manually reading `docker compose ps` output to decide "is
   everything actually Up?" is a judgment call every time; a script that greps for `Up` and
   sets an exit code removes the judgment call and makes the answer reproducible.
-- **Demonstrates real Bash/Python operational ability.** This is explicitly a JD keyword
-  (`PROJECT_BRIEF.md`: "Bash, Python" under target JD keywords) — a small, honest,
-  well-explained set of operational scripts is a stronger interview artifact than a
-  single flashy one, because it's easy to walk through line by line.
+- **Demonstrates real Bash/Python operational ability.** Bash and Python are commonly
+  named in SRE/infrastructure job postings — a small, honest, well-explained set of
+  operational scripts is a stronger interview artifact than a single flashy one, because
+  it's easy to walk through line by line.
 
 ## 2. Where scripts should run
 
@@ -222,8 +222,8 @@ every other tool choice in this project has gotten, not a silent `import request
 ## 9. Script style
 
 - **Readable, beginner-friendly code** — no clever one-liners where a few plain lines
-  are clearer. This project has consistently favored explainability over cleverness
-  (CLAUDE.md rule 10); scripts follow the same rule.
+  are clearer. This project has consistently favored explainability over cleverness;
+  scripts follow the same rule.
 - **Comments explain *why* a check exists**, not just what the command does — e.g. not
   `# run dig` but `# confirm sre-lb.lab still resolves — this is the exact regression
   case-04's Symptom A covers`.

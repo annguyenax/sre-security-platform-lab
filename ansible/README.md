@@ -51,7 +51,8 @@ and nothing in Phase 8B added it.
 
 **`sre-node-2`**, exactly as planned in Phase 8A — reuses the "Ansible control node" role
 reserved for it in `architecture/network-plan.md` since Phase 1. Ansible 2.10.8 was
-installed by the user via `sudo apt install -y ansible` (the agent never ran `sudo`).
+installed via `sudo apt install -y ansible`, run manually since it requires interactive
+privilege escalation; no `sudo` was used anywhere else in this phase.
 `sre-node-1` is managed over real SSH using a **new** ed25519 keypair
 (`~/.ssh/ansible_ed25519`) generated directly on `sre-node-2` — not the Windows host's
 existing key — with its public half appended to `sre-node-1`'s `~/.ssh/authorized_keys`

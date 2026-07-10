@@ -31,8 +31,8 @@ line is now slightly stale and flagged here for correction in a future pass.
 - **RCA shows operational maturity.** The ability to say "here's what I expected, here's
   what actually happened, here's why, here's what I changed as a result" is a specific,
   demonstrable skill distinct from "I can deploy a service" — and it's exactly what
-  `PROJECT_BRIEF.md`'s success criterion #8 (deliberately induced incidents with RCA
-  reports) asks for.
+  this project's own success criteria (deliberately induced incidents with RCA reports)
+  ask for.
 - **Real evidence is stronger than theoretical claims.** This project's central
   discipline since Phase 1 — never fabricate output, always show the real command result
   — is precisely what makes its RCA reports credible in a way a generic "here's how I'd
@@ -68,7 +68,7 @@ the reusable skeleton):
 | **Resolution** | The actual fix applied, with the real command/evidence that confirmed recovery |
 | **Prevention / follow-up** | What changes as a result — a monitoring check, a corrected doc, a design decision — not just "we fixed it and moved on" |
 | **Evidence files** | Exact filenames under `screenshots/phase-0N/`, linked, not pasted in full |
-| **Interview talking point** | A short, spoken-language version of the story — this project already writes these throughout `INTERVIEW_NOTES.md`, reused/adapted here |
+| **Interview talking point** | A short, spoken-language version of the story, in the same style used throughout this project's other write-ups |
 
 ## 4. Strongest real cases considered
 

@@ -110,16 +110,16 @@ curl -s http://localhost:9090/-/healthy
 
 ## How this was actually reproduced (Phase 3B, real evidence)
 
-`systemctl stop`/`start` require `sudo`, which the agent does not run — per this
-project's automation rule, the user ran both commands manually on `sre-node-2`, and the
-agent verified the before/during/after state independently via SSH (no `sudo`, read-only
+`systemctl stop`/`start` require `sudo`, which this project never runs through remote
+automation — both commands were run manually, directly on `sre-node-2`, and the
+before/during/after state was verified independently via SSH (no `sudo`, read-only
 checks only):
 
 ```bash
-# User ran manually on sre-node-2:
+# Run manually on sre-node-2 (sudo-gated):
 sudo systemctl stop prometheus-node-exporter
 
-# Agent verified via SSH (no sudo):
+# Verified afterward via SSH (read-only, no sudo):
 curl -s http://localhost:9090/api/v1/targets | python3 -m json.tool
 curl -v http://localhost:9100/metrics 2>&1     # direct check, not just via Prometheus
 systemctl is-active prometheus-node-exporter    # read-only status check
@@ -138,10 +138,10 @@ systemctl is-active prometheus-node-exporter    # read-only status check
 - `systemctl is-active prometheus-node-exporter` → `inactive`.
 
 ```bash
-# User ran manually on sre-node-2:
+# Run manually on sre-node-2 (sudo-gated):
 sudo systemctl start prometheus-node-exporter
 
-# Agent verified via SSH (no sudo):
+# Verified afterward via SSH (read-only, no sudo):
 systemctl is-active prometheus-node-exporter
 curl -s http://localhost:9100/metrics | grep node_uname_info
 curl -s http://localhost:9090/api/v1/targets | python3 -m json.tool

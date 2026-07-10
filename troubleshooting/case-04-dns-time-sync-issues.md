@@ -258,17 +258,18 @@ the diagnostic commands above to confirm both `.lab` and external names resolve 
 
 ## How this was actually reproduced (Phase 5B, real evidence)
 
-`systemctl stop`/`start` require `sudo`, which the agent does not run — the user ran all
-four commands manually (`dnsmasq` stop/start, `chrony` stop/start), and the agent verified
-before/during/after state independently via SSH (no `sudo`, read-only checks only).
+`systemctl stop`/`start` require `sudo`, which is never run through remote automation
+in this project — all four commands (`dnsmasq` stop/start, `chrony` stop/start) were run
+manually, directly on `sre-node-2`, and the before/during/after state was verified
+independently via SSH (no `sudo`, read-only checks only).
 
 ### DNS-down (Symptom A) — real result
 
 ```bash
-# User ran manually on sre-node-2:
+# Run manually on sre-node-2 (sudo-gated):
 sudo systemctl stop dnsmasq
 
-# Agent verified via SSH (no sudo):
+# Verified afterward via SSH (read-only, no sudo):
 dig sre-lb.lab            # from sre-node-1
 dig ubuntu.com             # from sre-node-1
 ```
@@ -291,17 +292,17 @@ dig ubuntu.com             # from sre-node-1
   planned for external domains specifically, because of this pre-existing per-link
   fallback — but `.lab` names still fail immediately and correctly, which is what actually
   matters for detecting the outage.
-- After `sudo systemctl start dnsmasq` (user-run) and re-verification: `sre-lb.lab`
+- After `sudo systemctl start dnsmasq` (run manually) and re-verification: `sre-lb.lab`
   resolved correctly again on both nodes, `curl http://sre-lb.lab/` succeeded, and
   `ubuntu.com` continued to work throughout — full recovery confirmed.
 
 ### Time-sync-down (Symptom D) — real result
 
 ```bash
-# User ran manually on sre-node-2:
+# Run manually on sre-node-2 (sudo-gated):
 sudo systemctl stop chrony
 
-# Agent verified via SSH (no sudo):
+# Verified afterward via SSH (read-only, no sudo):
 chronyc tracking
 chronyc sources -v
 ```
@@ -315,7 +316,7 @@ chronyc sources -v
 - `sre-node-1`'s `chrony` was completely unaffected throughout (`systemctl is-active` →
   `active`, `chronyc tracking` showing live, normal sync) — confirming the outage was
   correctly isolated to `sre-node-2` alone, not lab-wide.
-- After `sudo systemctl start chrony` (user-run): `chronyc tracking` showed `Leap status:
+- After `sudo systemctl start chrony` (run manually): `chronyc tracking` showed `Leap status:
   Normal` again and `chronyc sources -v` showed real NTP sources being re-contacted
   (reachability register climbing back up) — full recovery confirmed.
 

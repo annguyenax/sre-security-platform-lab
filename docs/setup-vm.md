@@ -122,4 +122,5 @@ the `-Encoding utf8` reminder from the original plan wasn't applied yet. Apply
 ## 6. Status
 
 §0–5 above are done for Phase 1. Remaining before Phase 1 is fully closed out: none — see
-`AGENT_PROGRESS.md` for the final Phase 1 status and `TODO.md` for the Phase 2 next steps.
+`docs/final-project-summary.md` for the final Phase 1 status and the Phase 2 work that
+followed it.

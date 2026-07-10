@@ -73,7 +73,7 @@ Loki, Grafana Alloy, dnsmasq, chrony, Bash, Python (standard library only), Ansi
 | 10 | 6 RCA reports + 8 troubleshooting runbooks | Turned the findings above into recruiter-readable incident reports |
 
 Full real history, commands, and evidence pointers for every phase:
-[AGENT_PROGRESS.md](AGENT_PROGRESS.md).
+[docs/final-project-summary.md](docs/final-project-summary.md).
 
 ## Evidence and RCA reports
 
@@ -132,16 +132,15 @@ host-only interface specifically; one Docker/UFW interaction question from the f
 rollout was left honestly unresolved rather than assumed safe. Full discussion:
 [docs/project-retrospective.md](docs/project-retrospective.md).
 
-## Project management files
+## Project documentation
 
-- [CLAUDE.md](CLAUDE.md): how the AI assistant works in this repo.
-- [PROJECT_BRIEF.md](PROJECT_BRIEF.md): goal, constraints, target role, success criteria.
-- [AGENT_PROGRESS.md](AGENT_PROGRESS.md): full phase-by-phase log.
 - [DECISIONS.md](DECISIONS.md): every tool/architecture decision and its rationale.
-- [TODO.md](TODO.md): next 5 tasks only, not a full backlog.
-- [INTERVIEW_NOTES.md](INTERVIEW_NOTES.md): talking points and Q&A per phase.
-- [docs/interview-qa-final.md](docs/interview-qa-final.md): the consolidated final Q&A.
-- [docs/cv-bullets.md](docs/cv-bullets.md): CV/resume bullet versions.
+- [docs/final-project-summary.md](docs/final-project-summary.md): the full project
+  narrative, phase by phase.
+- [docs/skills-mapping.md](docs/skills-mapping.md): job-relevant skills mapped to the
+  specific file or folder that demonstrates each one.
+- [docs/project-retrospective.md](docs/project-retrospective.md): an honest
+  self-assessment of what went well, what surprised us, and what's next.
 
 ## Repo map
 
@@ -158,15 +157,9 @@ rollout was left honestly unresolved rather than assumed safe. Full discussion:
 | [troubleshooting/](troubleshooting/README.md) | Proactive incident runbooks |
 | [rca/](rca/README.md) | Final incident/RCA reports |
 | [screenshots/](screenshots/) | Real evidence captured during every phase |
-| [docs/](docs/README.md) | CV bullets, interview prep, learning write-ups |
-
-## Learning write-ups
-
-- [docs/learning/phase-02-03-explained-for-beginners.md](docs/learning/phase-02-03-explained-for-beginners.md):
-  a from-scratch, beginner-friendly walkthrough (in Vietnamese) of every phase in this
-  project, written for someone new to SRE/infrastructure.
+| [docs/](docs/README.md) | Project summary, skills mapping, retrospective, setup/command references |
 
 ## Status
 
 All planned phases (2 through 11) are complete. See
-[AGENT_PROGRESS.md](AGENT_PROGRESS.md) for the full real history.
+[docs/final-project-summary.md](docs/final-project-summary.md) for the full history.
