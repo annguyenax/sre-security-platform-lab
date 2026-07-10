@@ -23,5 +23,5 @@ screenshots/unreviewed/
 *.draft.md
 
 _private_learning_archive/
-PUBLIC_CLEANUP_SUMMARY.md
-DECISIONS.md
+*.PUBLIC_CLEANUP_SUMMARY.md
+*.DECISIONS.md
